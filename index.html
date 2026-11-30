@@ -2245,7 +2245,6 @@ ITEMS.filter((i) => i.kind === 'biz').forEach((cfg, n) => {
   workCards.sort((a, b) => rank(a) - rank(b));
   workCards.forEach((c, i) => { grid.appendChild(c); c.querySelector('.mw-no').textContent = String(i + 1).padStart(2, '0'); });
 }
-{ const next = document.createElement('div'); next.className = 'mw-next'; next.innerHTML = '<b>Next project</b><span>In the works. Check back soon.</span>'; grid.appendChild(next); }
 
 /* ===== Footer mini game: me, running, jumping blocks and ducking floating bars ===== */
 (() => {
@@ -2689,7 +2688,7 @@ function openDetail(cfg) {
   for (const [k, v] of cfg.facts || []) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
   const links = document.getElementById('pdLinks');
   links.innerHTML = pr ? [['Live demo ↗', pr.live], ['View on GitHub ↗', pr.url], ...pr.extra.map(([t, u]) => [t + ' ↗', u])]
-    .map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('') : '<p class="mp-note">Code coming soon.</p>';
+    .map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('') : '';
   document.getElementById('pdGallery').innerHTML = pr ? pr.shots.map(([src, cap, w, h]) => `<figure><img src="${src}" alt="${esc(cap)}" width="${w}" height="${h}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>`).join('') : '';
   buildRepo(pr); buildBrand(cfg.id, cfg.title);
   resetReveal(detail); detail.classList.add('enter'); detail.hidden = false; applyTheme(cfg.id); detail.scrollTop = 0; if (pr) pr.cover = cfg.front; buildPreview(pr);
