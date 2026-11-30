@@ -341,8 +341,8 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
     <p>I put it all into a short brand handbook, in the same style as the one I made for Stack: the logo's story and anatomy, how to use it, the colours and contrast pairs, and the type.</p>
   </div></div>
   <div class="viewer rv">
-    <div class="vscreen"><iframe id="glFrame" src="../brand/guidelines.html?embed&v=2" title="Greener brand guidelines" width="1600" height="900" scrolling="no" loading="lazy"></iframe></div>
-    <div class="vbar"><button type="button" id="glPrev" aria-label="Previous page">←</button><span id="glNum">1 / 11</span><button type="button" id="glNext" aria-label="Next page">→</button><a href="../brand/guidelines.html?v=2">Open full size ↗</a><a href="../brand/greener-brand-guidelines.pdf" download style="margin-left:18px">Download PDF ↓</a></div>
+    <div class="vscreen"><iframe id="glFrame" src="../brand/guidelines.html?embed&v=3" title="Greener brand guidelines" width="1600" height="900" scrolling="no" loading="lazy"></iframe></div>
+    <div class="vbar"><button type="button" id="glPrev" aria-label="Previous page">←</button><span id="glNum">1 / 12</span><button type="button" id="glNext" aria-label="Next page">→</button><a href="../brand/guidelines.html?v=3">Open full size ↗</a><a href="../brand/greener-brand-guidelines.pdf" download style="margin-left:18px">Download PDF ↓</a></div>
   </div>
 </div></section>
 
@@ -379,7 +379,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 <script>
 (() => {
   const f = document.getElementById('glFrame'), box = f.parentElement, num = document.getElementById('glNum');
-  let i = 0, n = 11;
+  let i = 0, n = 12;
   const fit = () => { f.style.transform = `scale(${box.clientWidth / 1600})`; };
   const go = (k) => { i = (k + n) % n; num.textContent = `${i + 1} / ${n}`; try { f.contentWindow.scrollTo(0, i * 900); } catch (e) {} };
   f.addEventListener('load', () => { try { n = f.contentDocument.querySelectorAll('.pg').length || n; } catch (e) {} go(i); });
