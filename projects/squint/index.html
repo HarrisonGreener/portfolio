@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Squint: a font you read from across the room · Harrison Greener</title>
+<meta name="description" content="Squint is a geometric display font by Harrison Greener. Every letter is a black square with circles cut out of it, and it reads best from a distance. Type anything, then download it free.">
+<link rel="canonical" href="https://harrisongreener.co.uk/projects/squint/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Squint · A font you read from across the room">
+<meta property="og:description" content="Squares with circles cut out of them. Up close it's a pattern; step back and it's a word. Type anything, download it free.">
+<meta name="author" content="Harrison Greener">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="fonts/Squint-Regular.woff" as="font" type="font/woff" crossorigin>
+<style>
+@font-face{font-family:'Squint';src:url("fonts/Squint-Regular.woff") format("woff"),url("fonts/Squint-Regular.otf") format("opentype");font-display:block}
+@font-face{font-family:Archivo;src:url("../../cv/fonts/Archivo.ttf") format("truetype");font-weight:100 900;font-stretch:62% 125%}
+:root{--ink:#1F1F1F;--soft:#5C5C59;--paper:#F2F2F0;--card:#FBFBF9;--green:#73956F;--moss:#46663F;--line:rgba(31,31,31,.14);
+  --hand:image-set(url("../../assets/cursor/hand-point.png") 1x,url("../../assets/cursor/hand-point@2x.png") 2x) 9 1,url("../../assets/cursor/hand-point.png") 9 1,auto;
+  --w:1180px;--g:clamp(16px,4vw,48px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 18px/1.6 Archivo,Arial,sans-serif;cursor:var(--hand);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a,button{cursor:var(--hand);color:inherit}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 var(--g)}
+.sq{font-family:'Squint',Archivo,sans-serif;text-transform:uppercase;line-height:1}
+.top{position:sticky;top:0;z-index:5;background:var(--green);border-bottom:1px solid rgba(31,31,31,.08)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.top img{height:22px;width:auto;display:block}
+.back{font-weight:700;font-size:15px;text-decoration:none;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;transition:transform .2s ease}
+.back:hover{transform:translateX(-3px)}
+.hero{background:var(--green);padding:56px 0 64px;overflow:hidden}
+.kick{font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px}
+.hero h1{font-stretch:115%;font-weight:800;font-size:clamp(54px,9vw,124px);line-height:.9;letter-spacing:-.04em;margin:0}
+.strip{display:block;font-size:clamp(46px,9.4vw,128px);margin:30px 0 0;white-space:nowrap;color:var(--ink)}
+.lede{font-size:clamp(19px,2.1vw,25px);line-height:1.38;max-width:40ch;margin:28px 0 0;font-weight:500}
+.dl{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:28px 0 0}
+.dlb{font-weight:800;font-size:17px;text-decoration:none;background:var(--ink);color:var(--paper);padding:14px 22px;border-radius:999px;transition:transform .2s ease}
+.dlb:hover{transform:translateY(-2px)}
+.dl span{font-size:15px;font-weight:600}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin:40px 0 0;padding:20px 0 0;border-top:2px solid var(--ink);font-size:15px}
+.meta b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+@media (max-width:700px){.meta{grid-template-columns:1fr 1fr}}
+.tester{padding:56px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{all:unset;cursor:var(--hand);font-weight:700;font-size:14px;padding:8px 14px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--line);background:var(--card)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);box-shadow:none}
+.chip:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.squint{all:unset;cursor:var(--hand);font-weight:800;font-size:14px;padding:8px 16px;border-radius:999px;background:var(--green);color:var(--ink);transition:transform .2s ease}
+.squint:hover{transform:translateY(-2px)}
+.squint[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.size{display:flex;align-items:center;gap:10px;margin-left:auto;font-weight:700;font-size:14px}
+.size input{accent-color:var(--ink);width:160px}
+.sheet{position:relative;background:var(--card);border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.05),0 18px 40px -16px rgba(0,0,0,.25);overflow:hidden}
+#type{display:block;width:100%;min-height:clamp(260px,40vh,460px);border:0;outline:0;resize:vertical;background:transparent;font-family:'Squint',Archivo,sans-serif;text-transform:uppercase;color:var(--ink);font-size:var(--fs);line-height:1.05;padding:clamp(24px,4vw,48px) var(--g);caret-color:var(--green);transition:filter .5s ease}
+.sheet.blur #type{filter:blur(var(--bl,6px))}
+#type::placeholder{color:rgba(31,31,31,.3)}
+.hint{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13.5px;color:var(--soft);margin:12px 0 0}
+.hint button{all:unset;cursor:var(--hand);font-weight:700;text-decoration:underline;color:var(--ink)}
+section{padding:clamp(70px,9vw,110px) 0 0}
+.sec-head{border-top:2px solid var(--ink);padding-top:18px;margin-bottom:30px}
+h2{font-stretch:112%;font-weight:800;font-size:clamp(34px,5vw,60px);line-height:.95;letter-spacing:-.035em;margin:0}
+h2 em{font-style:normal;color:var(--moss)}
+.prose{max-width:64ch}.prose p{margin:0 0 1.1em}
+/* step back: the same word, smaller and smaller */
+.far{display:flex;flex-direction:column;gap:22px;margin:30px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:30px clamp(18px,4vw,40px)}
+.far div{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:18px}
+.far small{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+@media (max-width:600px){.far div{grid-template-columns:1fr;gap:6px}}
+/* how it's built */
+.sizes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:30px 0 0}
+.sizes figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;place-items:center;gap:14px;aspect-ratio:1}
+.sizes i{display:block;border-radius:50%;background:var(--ink)}
+.sizes figcaption{font-size:14px;font-weight:700}
+@media (max-width:700px){.sizes{grid-template-columns:1fr 1fr}}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:16px 0 0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.step .n{display:block;font-weight:800;font-stretch:115%;font-size:40px;line-height:1;color:var(--green);margin-bottom:10px}
+.step b{display:block;font-size:19px;margin-bottom:4px}
+.step p{margin:0;font-size:15.5px;color:var(--soft);line-height:1.5}
+@media (max-width:760px){.steps{grid-template-columns:1fr}}
+/* every letter */
+.glyphs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:30px 0 0}
+.glyphs button{all:unset;cursor:var(--hand);background:var(--card);aspect-ratio:1;display:grid;place-items:center;align-content:center;gap:6px;box-shadow:inset -1px -1px 0 var(--line);transition:background .15s ease}
+.glyphs button .sq{font-size:38px}
+.glyphs button small{font-size:12px;font-weight:700;color:var(--soft)}
+.glyphs button:hover,.glyphs button:focus-visible{background:var(--green)}
+.glyphs button:hover small,.glyphs button:focus-visible small{color:var(--ink)}
+.big{display:grid;grid-template-columns:auto 1fr;gap:32px;align-items:center;margin:20px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 28px}
+.big .g{font-size:clamp(110px,15vw,180px)}
+.big p{margin:0;color:var(--soft);font-size:15px}
+.big b{display:block;color:var(--ink);font-size:22px}
+/* uses */
+.uses{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin:30px 0 0}
+.pattern{border-radius:14px;overflow:hidden;background:var(--ink);padding:3px;display:flex;flex-direction:column;gap:3px;min-height:360px;justify-content:center}
+.pattern span{display:block;white-space:nowrap;font-size:clamp(34px,4.2vw,56px);color:var(--paper);letter-spacing:.02em}
+.pattern span:nth-child(2n){transform:translateX(-1.2em)}
+.pattern span:nth-child(3n){color:var(--green)}
+.poster{border-radius:14px;background:var(--green);padding:28px;display:flex;flex-direction:column;justify-content:space-between;min-height:360px}
+.poster .sq{font-size:clamp(40px,5.2vw,72px);color:var(--ink)}
+.poster p{margin:0;font-weight:800;font-stretch:112%;font-size:15px;letter-spacing:.02em}
+.poster p span{display:block;font-weight:500;font-stretch:100%;opacity:.8}
+.uses figcaption{font-size:14px;color:var(--soft);margin-top:10px}
+@media (max-width:760px){.uses{grid-template-columns:minmax(0,1fr)}}
+.foot{border-top:1px solid var(--line);margin-top:clamp(80px,10vw,120px);padding:28px 0 40px;font-size:14px;color:var(--soft)}
+.foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.foot a{color:inherit}
+</style>
+<meta property="og:url" content="https://harrisongreener.co.uk/projects/squint/">
+<meta property="og:site_name" content="Harrison Greener">
+<meta property="og:locale" content="en_GB">
+<meta property="og:image" content="https://harrisongreener.co.uk/projects/squint/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SQUINT set in Squint: black squares with circles cut out, on green">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Squint · A font you read from across the room">
+<meta name="twitter:description" content="Squares with circles cut out of them. Up close it's a pattern; step back and it's a word.">
+<meta name="twitter:image" content="https://harrisongreener.co.uk/projects/squint/img/og.jpg">
+<meta name="twitter:image:alt" content="SQUINT set in Squint: black squares with circles cut out, on green">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CreativeWork", "@id": "https://harrisongreener.co.uk/projects/squint/#work", "name": "Squint", "headline": "Squint · A font you read from across the room", "description": "Squint is a geometric display font by Harrison Greener. Every letter is a black square with circles cut out of it, and it reads best from a distance.", "url": "https://harrisongreener.co.uk/projects/squint/", "image": "https://harrisongreener.co.uk/projects/squint/img/og.jpg", "inLanguage": "en-GB", "genre": "Typeface design", "keywords": "display font, geometric typeface, free font, type design, Bauhaus", "author": {"@type": "Person", "@id": "https://harrisongreener.co.uk/#me", "name": "Harrison Greener", "url": "https://harrisongreener.co.uk/"}, "isPartOf": {"@type": "WebSite", "@id": "https://harrisongreener.co.uk/#site", "name": "Harrison Greener", "url": "https://harrisongreener.co.uk/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Harrison Greener", "item": "https://harrisongreener.co.uk/"}, {"@type": "ListItem", "position": 2, "name": "Squint", "item": "https://harrisongreener.co.uk/projects/squint/"}]}]}</script>
+<script>
+/* Visitor stats (GoatCounter, no cookies). Only counts on the live domain; add #toggle-goatcounter to a URL to stop counting your own visits */
+(function(){var on=location.hostname==='harrisongreener.co.uk';
+window.gc=function(p,t){try{if(on&&window.goatcounter&&goatcounter.count)goatcounter.count({path:p,title:t||p,event:true})}catch(e){}};
+if(!on)return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://harrygreener.goatcounter.com/count');document.head.appendChild(s);
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var u;try{u=new URL(a.href,location.href)}catch(x){return}
+if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol==='mailto:')gc('contact/email');else if(/^https?:$/.test(u.protocol)&&u.hostname!==location.hostname)gc('out/'+u.hostname+u.pathname.replace(/\/$/,''))},true)})();
+</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="../../" aria-label="Harrison Greener, home"><img src="../../brand/greener-solid-black.svg" alt="Greener" width="120" height="31"></a>
+  <a data-back class="back" href="../../">← Back to the wallet</a>
+</div></header>
+
+<section class="hero" style="padding-top:56px"><div class="wrap">
+  <p class="kick">Typeface · Free download</p>
+  <h1>Squint</h1>
+  <span class="sq strip" aria-hidden="true">SQUINT</span>
+  <p class="lede">Every letter is a black square with circles cut out of it. Up close it's a pattern. Step back, or squint, and the word appears.</p>
+  <div class="dl"><a class="dlb" href="fonts/Squint.zip" download>Download Squint ↓</a><span>Free for anything. A credit is appreciated.</span></div>
+  <div class="meta">
+    <div><b>Style</b>Regular</div>
+    <div><b>Characters</b>Capitals A to Z</div>
+    <div><b>Built from</b>One square, four circles</div>
+    <div><b>Best for</b>Posters, patterns and big type</div>
+  </div>
+</div></section>
+
+<main>
+<div class="tester"><div class="wrap">
+  <div class="bar">
+    <div class="chips" role="group" aria-label="Sample text">
+      <button class="chip" type="button" data-s="hello" aria-pressed="true">Greener</button>
+      <button class="chip" type="button" data-s="squint" aria-pressed="false">Squint</button>
+      <button class="chip" type="button" data-s="abc" aria-pressed="false">Alphabet</button>
+      <button class="chip" type="button" data-s="poster" aria-pressed="false">A poster</button>
+    </div>
+    <button class="squint" type="button" id="squintBtn" aria-pressed="false">Squint at it</button>
+    <label class="size">Size <input type="range" id="size" min="16" max="200" value="96" aria-label="Text size"></label>
+  </div>
+  <div class="sheet" id="sheet">
+    <textarea id="type" spellcheck="false" aria-label="Type here to see it in Squint" placeholder="TYPE ANYTHING…"></textarea>
+  </div>
+  <p class="hint"><span>Click and type. Can't read it? Shrink the size, press "Squint at it", or lean back from your screen. <a href="fonts/Squint.zip" download style="color:inherit;font-weight:700">Download Squint</a>, it's free.</span><button type="button" id="clear">Clear</button></p>
+</div></div>
+
+<section id="far"><div class="wrap">
+  <div class="sec-head"><h2>The further away, <em>the clearer it gets</em></h2></div>
+  <div class="prose"><p>Most fonts get harder to read the smaller they are. This one goes the other way. Up close your eye catches on the circles. Further away the circles blur together and your brain fills in the black shapes left behind, so the letters come through.</p></div>
+  <div class="far" aria-label="The word GREENER at five sizes, from close up to far away">
+    <div><small>Close up</small><span class="sq" style="font-size:clamp(56px,8vw,112px)">GREENER</span></div>
+    <div><small>Arm's length</small><span class="sq" style="font-size:clamp(40px,4vw,56px)">GREENER</span></div>
+    <div><small>Across a desk</small><span class="sq" style="font-size:30px">GREENER</span></div>
+    <div><small>Across a room</small><span class="sq" style="font-size:16px">GREENER</span></div>
+    <div><small>Down a corridor</small><span class="sq" style="font-size:9px">GREENER</span></div>
+  </div>
+</div></section>
+
+<section id="built"><div class="wrap">
+  <div class="sec-head"><h2>One square, <em>four circles</em></h2></div>
+  <div class="prose"><p>The rule is simple: every letter starts as the same black square, and the only thing I'm allowed to do is cut circles out of it. I drew the alphabet first, then tidied it into a system so the letters sit together.</p></div>
+  <div class="sizes">
+    <figure><i style="width:18%;aspect-ratio:1"></i><figcaption>Small</figcaption></figure>
+    <figure><i style="width:24%;aspect-ratio:1"></i><figcaption>Medium</figcaption></figure>
+    <figure><i style="width:30%;aspect-ratio:1"></i><figcaption>Large</figcaption></figure>
+    <figure><i style="width:46%;aspect-ratio:1"></i><figcaption>Extra large</figcaption></figure>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">1</span><b>Draw it</b><p>Every letter sketched as a square with circles taken out, keeping just enough of the real letter shape to read.</p></div>
+    <div class="step"><span class="n">2</span><b>Make the rules</b><p>Only four circle sizes. Circles snap to a grid, and the ones that run off an edge cut a notch into it.</p></div>
+    <div class="step"><span class="n">3</span><b>Fix the hard ones</b><p>G was the toughest. It took a few rounds to make it read as a G and not a C: a mouth cut in at the top right, and a notch low on the left.</p></div>
+  </div>
+</div></section>
+
+<section id="glyphs"><div class="wrap">
+  <div class="sec-head"><h2>Every <em>letter</em></h2></div>
+  <div class="prose"><p>Hover over or tap any letter to see it big, with its name underneath to help you crack the code.</p></div>
+  <div class="big" aria-live="polite"><span class="sq g" id="bigG">G</span><p><b id="bigN">Capital G</b>One of the 26 letters in Squint.</p></div>
+  <div class="glyphs" id="glyphGrid"></div>
+</div></section>
+
+<section id="uses"><div class="wrap">
+  <div class="sec-head"><h2>What it's <em>for</em></h2></div>
+  <div class="prose"><p>Squint isn't for paragraphs. It's for the places where type can be a texture first and a word second: posters, patterns, packaging, signs you read from the other side of the street.</p></div>
+  <div class="uses">
+    <figure style="margin:0"><div class="pattern" aria-label="A pattern made from the words GREENER SQUINT, repeated">
+      <span class="sq">SQUINT STEP BACK SQUINT</span><span class="sq">STEP BACK SQUINT STEP</span><span class="sq">SQUINT STEP BACK SQUINT</span><span class="sq">STEP BACK SQUINT STEP</span><span class="sq">SQUINT STEP BACK SQUINT</span>
+    </div><figcaption>As a pattern: set tight, the words turn into a texture.</figcaption></figure>
+    <figure style="margin:0"><div class="poster">
+      <span class="sq">STEP<br>BACK</span>
+      <p>Squint<span>A typeface by Harrison Greener, 2026</span></p>
+    </div><figcaption>As a poster: the message only lands from across the room.</figcaption></figure>
+  </div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="wrap"><span><a data-back href="../../">← Back to the wallet</a></span><span>Squint © 2026 Harrison Greener · Free for anything, credit appreciated</span></div></footer>
+
+<script>
+(() => {
+  const ta = document.getElementById('type'), sheet = document.getElementById('sheet'), size = document.getElementById('size');
+  const SAMPLES = { hello: 'GREENER', squint: 'SQUINT AT ME', abc: 'ABCDEFGHIJKLM\nNOPQRSTUVWXYZ', poster: 'STEP BACK\nAND READ THIS' };
+  ta.value = SAMPLES.hello;
+  const setSize = () => { sheet.style.setProperty('--fs', size.value + 'px'); sheet.style.setProperty('--bl', Math.max(2, size.value / 16) + 'px'); };
+  const sBtns = [...document.querySelectorAll('[data-s]')];
+  const press = (btn) => sBtns.forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+  sBtns.forEach((b) => b.addEventListener('click', () => { ta.value = SAMPLES[b.dataset.s]; press(b); }));
+  ta.addEventListener('input', () => press(null));
+  document.getElementById('clear').addEventListener('click', () => { ta.value = ''; press(null); ta.focus(); });
+  const sq = document.getElementById('squintBtn');
+  sq.addEventListener('click', () => { const on = sheet.classList.toggle('blur'); sq.setAttribute('aria-pressed', String(on)); sq.textContent = on ? 'Open your eyes' : 'Squint at it'; });
+  size.addEventListener('input', setSize);
+  if (innerWidth < 600) size.value = 56;
+  setSize();
+
+  const grid = document.getElementById('glyphGrid'), bigG = document.getElementById('bigG'), bigN = document.getElementById('bigN');
+  const show = (c) => { bigG.textContent = c; bigN.textContent = 'Capital ' + c; };
+  [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach((c) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Capital ' + c);
+    b.innerHTML = `<span class="sq" aria-hidden="true">${c}</span><small>${c}</small>`;
+    b.addEventListener('mouseenter', () => show(c)); b.addEventListener('focus', () => show(c)); b.addEventListener('click', () => show(c));
+    grid.appendChild(b);
+  });
+})();
+(() => {   // Back goes to wherever you came from: the projects in the menu, or the desk
+  let r = null; try { r = JSON.parse(sessionStorage.getItem('wcv-return') || 'null'); } catch (e) {}
+  const same = document.referrer && new URL(document.referrer).origin === location.origin;
+  document.querySelectorAll('a[data-back]').forEach((a) => {
+    if (r && r.menu) a.textContent = '← All projects';
+    a.addEventListener('click', (e) => { if (same && history.length > 1) { e.preventDefault(); history.back(); } });
+  });
+})();
+</script>
+</body>
+</html>

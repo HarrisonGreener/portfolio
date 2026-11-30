@@ -353,6 +353,19 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 .gd-lines{position:absolute;inset:0;background:linear-gradient(90deg,transparent 14%,#E3A6A0 14% calc(14% + 2px),transparent calc(14% + 2px)),repeating-linear-gradient(transparent 0 calc(9cqw - 1px),#B9CBD9 calc(9cqw - 1px) 9cqw)}
 .gd-hibble{position:absolute;left:20%;top:22%;font-family:Hibble,cursive;font-size:22cqw;line-height:1;color:#2A2A2A}
 @font-face{font-family:'Greener Sans';src:url("projects/greener-sans/fonts/GreenerSans-Black.woff") format("woff");font-display:swap}
+@font-face{font-family:'Squint';src:url("projects/squint/fonts/Squint-Regular.woff") format("woff");font-display:swap}
+/* Squint cover: an optician's eye chart set in the font, the smaller rows read best, which is the whole point */
+.gd-sq{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,#FBFBF9 0 55%,#E9E9E5 100%);font-family:'Squint',sans-serif;color:#1F1F1F}
+.gd-sq .chart{position:absolute;left:50%;top:5cqw;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2.1cqw;line-height:.7}
+.gd-sq .chart span{display:block;white-space:nowrap;letter-spacing:.06em}
+.gd-sq .r1{font-size:22cqw}.gd-sq .r2{font-size:12.5cqw}.gd-sq .r3{font-size:8cqw}.gd-sq .r4{font-size:5cqw}.gd-sq .r5{font-size:3.3cqw}.gd-sq .r6{font-size:2.2cqw}
+.gd-sq .line{width:44cqw;height:.45cqw;background:#73956F;margin:-.6cqw 0}
+.gd-sq .num,.gd-sq .ratio{position:absolute;top:5cqw;display:flex;flex-direction:column;gap:2.1cqw;font-family:'IBM Plex Mono',monospace;font-size:1.7cqw;font-weight:500;color:#5C5C59;line-height:1}
+.gd-sq .num{left:7cqw}.gd-sq .ratio{right:7cqw;text-align:right}
+.gd-sq .num i,.gd-sq .ratio i{font-style:normal;display:flex;align-items:center}
+.gd-sq .duo{position:absolute;left:0;right:0;bottom:0;height:6.5cqw;display:flex}
+.gd-sq .duo b{flex:1;display:grid;place-items:center;font-weight:400;font-size:3.2cqw;letter-spacing:.06em}
+.gd-sq .duo b:first-child{background:#73956F;color:#1F1F1F}.gd-sq .duo b:last-child{background:#1F1F1F;color:#73956F}
 .gd-gs{position:absolute;inset:0;font-family:'Greener Sans',sans-serif;color:#1F1F1F}
 .gd-gs .big{position:absolute;right:1cqw;bottom:-10cqw;font-size:50cqw;line-height:.8;letter-spacing:-.01em}
 .gd-gs .set{position:absolute;left:13cqw;top:6cqw;width:46cqw;font-size:3.7cqw;line-height:1.22;letter-spacing:.06em;color:#1F1F1F}
@@ -571,7 +584,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
   var c = document.createElement('canvas'), gl = null;
   try { gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (e) {}
   if (gl) return;
-  var P = [['stack','Stack'],['quotable','Quotable'],['myface','MyFace'],['seo','How I do SEO'],['rolla','Rolla'],['folio','Folio'],['brandomizer','The Great Brandomizer'],['hibble','Hibble'],['greener-sans','Greener Sans'],['posters','Posters'],['big-brother','Big Brother Inc.'],['fly','Can a fly play Tetris?'],['pat','Pat']];
+  var P = [['stack','Stack'],['quotable','Quotable'],['myface','MyFace'],['seo','How I do SEO'],['rolla','Rolla'],['folio','Folio'],['brandomizer','The Great Brandomizer'],['hibble','Hibble'],['greener-sans','Greener Sans'],['squint','Squint'],['posters','Posters'],['big-brother','Big Brother Inc.'],['fly','Can a fly play Tetris?'],['pat','Pat']];
   addEventListener('DOMContentLoaded', function () {
     var d = document.createElement('main'); d.className = 'nogl';
     d.innerHTML = '<h2>Harrison Greener, designer</h2><p>This portfolio is a 3D wallet, but your browser can\'t show 3D right now. Here\'s everything inside it.</p>' +
@@ -2261,6 +2274,8 @@ ITEMS.filter((i) => i.kind === 'biz').forEach((cfg, n) => {
       art: '<div class="gd-lines"></div><span class="gd-hibble">Hibble</span><span class="gd-sub">Harry\'s scribble</span>' },
     { href: 'projects/greener-sans/', title: 'Greener Sans', cats: ['Graphic design', 'Type'], bg: '#E6E6E2', label: 'Greener Sans: a typeface built from my logo. Type anything in it',
       art: '<div class="gd-gs"><span class="set">ABCDEFGHIJKLM<br>NOPQRSTUVWXYZ<br><i>0123456789</i> &amp;@?!</span><span class="big">GS</span></div>' },
+    { href: 'projects/squint/', title: 'Squint', cats: ['Graphic design', 'Type'], bg: '#73956F', label: 'Squint: a font made of squares and circles that reads best from across the room',
+      art: '<div class="gd-sq" aria-hidden="true"><div class="chart"><span class="r1">S</span><span class="r2">QU</span><span class="r3">INT</span><span class="r4">STEP</span><i class="line"></i><span class="r5">BACK TO</span><span class="r6">READ THIS</span></div><div class="num"><i style="position:absolute;top:6.85cqw">1</i><i style="position:absolute;top:21.02cqw">2</i><i style="position:absolute;top:30.30cqw">3</i><i style="position:absolute;top:36.95cqw">4</i><i style="position:absolute;top:43.30cqw">5</i><i style="position:absolute;top:47.33cqw">6</i></div><div class="ratio"><i style="position:absolute;right:0;top:6.85cqw">6/60</i><i style="position:absolute;right:0;top:21.02cqw">6/36</i><i style="position:absolute;right:0;top:30.30cqw">6/24</i><i style="position:absolute;right:0;top:36.95cqw">6/18</i><i style="position:absolute;right:0;top:43.30cqw">6/12</i><i style="position:absolute;right:0;top:47.33cqw">6/6</i></div><div class="duo"><b>SQUINT</b><b>SQUINT</b></div></div>' },
   ];
   LINKS.forEach((l) => {
     const b = document.createElement('a'); b.className = 'mw-card'; b.href = l.href; const n = workCards.length;
@@ -2271,7 +2286,7 @@ ITEMS.filter((i) => i.kind === 'biz').forEach((cfg, n) => {
   });
 }
 { // strongest work first: what an employer should see before they stop scrolling
-  const ORDER = ['quotable', 'myface', 'stack', 'wallet', 'rolla', 'folio', 'brandomizer', 'hibble', 'greener-sans', 'posters', 'big-brother', 'fly', 'pat', 'seo'];
+  const ORDER = ['quotable', 'myface', 'stack', 'wallet', 'rolla', 'folio', 'brandomizer', 'hibble', 'greener-sans', 'squint', 'posters', 'big-brother', 'fly', 'pat', 'seo'];
   const rank = (c) => { const i = ORDER.indexOf(c.dataset.id); return i < 0 ? ORDER.length : i; };
   workCards.sort((a, b) => rank(a) - rank(b));
   workCards.forEach((c, i) => { grid.appendChild(c); c.querySelector('.mw-no').textContent = String(i + 1).padStart(2, '0'); });
