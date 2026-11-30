@@ -58,7 +58,7 @@ body{background:var(--table);color:var(--ink);font-family:var(--display);overflo
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
 .brand .logo{display:block;width:clamp(150px,18vw,220px);height:auto;margin:8px 0 0;color:var(--ink);transition:color .3s ease}   /* ink to match the menu pill; green on hover */
 body.item-out .brand .logo{color:var(--ink)}
-.brand .logo{pointer-events:auto;cursor:var(--hand,pointer);overflow:visible}   /* so the tilted G isn't clipped at the edge */
+.brand .logo{pointer-events:auto;cursor:var(--hand-point);overflow:visible}   /* so the tilted G isn't clipped at the edge */
 .brand .logo path{stroke:transparent;stroke-width:10px;stroke-linejoin:round;paint-order:stroke;transition:transform .5s cubic-bezier(.3,1.6,.5,1),stroke .3s ease}
 body.logo-over .brand .logo path{stroke:var(--green)}   /* outline only while the logo sits over something on the desk */
 body.logo-over .brand .logo:hover path{stroke:var(--ink)}
@@ -208,7 +208,7 @@ canvas.can-grab{cursor:var(--hand-grab)}
 /* Quick links on the desk, so nobody has to find the menu to see the work or hire me */
 /* Quick links: one ink pill, bold wide type, numbered like the menu sections; each link lifts and flips to paper on hover */
 .quick{position:fixed;z-index:9;top:calc(env(safe-area-inset-top,0px) + 24px);right:calc(max(16px,env(safe-area-inset-right,0px)) + 66px);height:48px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:5px;background:#1F1F1F;border-radius:999px;box-shadow:0 14px 30px -16px rgba(0,0,0,.55);transition:opacity .4s ease}
-.quick button,.quick a{all:unset;cursor:var(--hand,pointer);display:inline-flex;align-items:baseline;gap:6px;height:38px;box-sizing:border-box;padding:12px 16px 0;font:800 14px/1 Archivo,Arial,sans-serif;font-stretch:118%;letter-spacing:-.005em;color:#F2F2F0;border-radius:999px;transition:background .25s ease,color .25s ease,transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s ease}
+.quick button,.quick a{all:unset;cursor:var(--hand-point);display:inline-flex;align-items:baseline;gap:6px;height:38px;box-sizing:border-box;padding:12px 16px 0;font:800 14px/1 Archivo,Arial,sans-serif;font-stretch:118%;letter-spacing:-.005em;color:#F2F2F0;border-radius:999px;transition:background .25s ease,color .25s ease,transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s ease}
 .quick .q-n{font-size:10px;font-weight:700;font-stretch:100%;letter-spacing:.04em;color:#73956F;transition:color .25s ease}
 .quick button:hover{background:#F2F2F0;color:#1F1F1F;transform:translateY(-2px) rotate(-1.5deg)}
 .quick button:hover .q-n{color:#46663F}
@@ -888,12 +888,13 @@ controls.minDistance = 16;
 controls.maxDistance = 90;
 
 const VIEW_DIR = new THREE.Vector3(0, 31, 21).normalize();
+let restDist = 40, intro = null;   // intro: the page opens zoomed out on the whole desk, then drifts in to the wallet
 function fitCamera() {
   const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
   const needW = 36 / (2 * Math.tan(halfFov) * camera.aspect);
   const needH = 23 / (2 * Math.tan(halfFov));
   const d = Math.max(40, needW, needH);
-  controls.maxDistance = Math.max(90, d * 1.4);
+  controls.maxDistance = Math.max(90, d * 1.6); restDist = d;
   camera.position.copy(controls.target).addScaledVector(VIEW_DIR, d);
   camera.lookAt(controls.target);
 }
@@ -3047,7 +3048,7 @@ function needsDraw(now) {
   if (!menu.hidden) { if (!menuShownAt) menuShownAt = now; return now - menuShownAt < 700; }   // menu covers the desk once it has faded in
   if (menuShownAt) { menuShownAt = 0; poke(); }
   if (SOFT) return now - lastPoke < 1500 || openVal !== openTarget || !!active || walletWobble > 0 || phoneP !== phoneTarget;   // software drawing: only when something moves
-  return now < 9000 || now - lastPoke < 6000 || openVal !== openTarget || !!active || walletWobble > 0 || phoneP !== phoneTarget || phoneP > 0;
+  return now < 9000 || !!intro || now - lastPoke < 6000 || openVal !== openTarget || !!active || walletWobble > 0 || phoneP !== phoneTarget || phoneP > 0;
 }
 function frame() {
   requestAnimationFrame(frame);
@@ -3093,6 +3094,12 @@ function frame() {
   walletWobble = Math.max(0, walletWobble - dt);
   { const k = walletWobble, a = k > 0 && openTarget === 0 ? Math.sin(k * 28) * 0.035 * k : 0;
     wallet.rotation.z = a; wallet.rotation.x = a * 0.6; wallet.position.y = Math.abs(a) * 3; }
+  if (intro) {
+    if (intro.t0 == null) intro.t0 = now;
+    const k = Math.min(1, (now - intro.t0) / intro.ms), e = 1 - Math.pow(1 - k, 3);   // ease out: quick start, slow settle
+    camera.position.copy(controls.target).addScaledVector(VIEW_DIR, intro.from + (restDist - intro.from) * e); camera.lookAt(controls.target);
+    if (k >= 1) intro = null;
+  }
   if (controls.enabled) controls.update();
   renderer.render(scene, camera);
   logoOverlap(now);
@@ -3104,7 +3111,7 @@ function guideTick(now) {
   if (!guide) return;
   if (active || phoneTarget || phoneP > 0) guideDone = true;
   const noteUp = deskNoteEl && !deskNoteEl.hidden;   // wait until the 'best on a computer' card is closed
-  const stage = guideDone || noteUp || now < 1600 ? 0 : (openTarget === 1 ? 2 : 1);
+  const stage = guideDone || noteUp || intro || now < 1600 ? 0 : (openTarget === 1 ? 2 : 1);
   if (stage === guideStage) return; guideStage = stage;
   if (!stage) { guide.classList.remove('on'); return; }
   const set = () => {
@@ -3139,6 +3146,12 @@ addEventListener('resize', () => {
 controls.target.set(0, 0, 0);
 applyOpen();
 fitCamera();
+if (!SOFT) {
+  intro = { from: restDist * 1.55, ms: 3400, t0: null };
+  camera.position.copy(controls.target).addScaledVector(VIEW_DIR, intro.from); camera.lookAt(controls.target);
+  const stop = () => { intro = null; };   // any touch, drag or scroll hands the camera straight back
+  renderer.domElement.addEventListener('pointerdown', stop, { once: true }); renderer.domElement.addEventListener('wheel', stop, { once: true, passive: true });
+}
 updateUI();
 await Promise.race([
   Promise.all([document.fonts.load(`700 40px ${F.d}`), document.fonts.load(`500 20px ${F.m}`), document.fonts.load(`600 20px ${F.m}`)]),
