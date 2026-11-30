@@ -402,6 +402,15 @@ body.menu-on .quick{opacity:0;pointer-events:none}
   .mw-track{transform:none!important}.mw-card{width:78vw;scroll-snap-align:center}.mw-next{width:60vw}
   .mp-intro{height:auto}.mi-pin{position:static;height:auto;padding:56px 0}
 }
+/* Computers: the projects sit in a grid you scroll down normally; covers wipe in row by row as they arrive, and the orb runs down beside them */
+@media (min-width:761px) and (min-height:521px){
+  .mw-rail{height:auto!important}
+  .mw-pin{position:static;height:auto;overflow:visible;padding:clamp(80px,12vh,130px) 0 clamp(60px,9vh,100px);gap:clamp(26px,4vh,40px)}
+  .mw-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(36px,5vh,56px) clamp(18px,2vw,28px);width:auto;min-width:0;transform:none!important;will-change:auto}
+  .mw-card{width:auto}
+  .mw-par{inset:-6% 0}
+}
+@media (min-width:761px) and (max-width:1100px) and (min-height:521px){.mw-track{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* CV: a pinned green band. Scrolling plays the years from school to now: blocks grow along the timeline,
    the travelling circle parks top right as a year counter, and each step's caption drops in from above */
 .mp-cvband{background:var(--green);height:calc(100vh + 16 * 26vh);height:calc(100svh + 16 * 26svh);position:relative}
@@ -2460,7 +2469,8 @@ const mpIntro = document.getElementById('mpIntro'), miLine = document.getElement
 miLine.innerHTML = miLine.textContent.trim().split(/\s+/).map((w) => `<span class="w">${esc(w)}</span>`).join(' ');
 const miWords = [...miLine.querySelectorAll('.w')];
 let galTravel = 0, galX = 0, galRaf = 0, filter = 'All';
-const stripPinned = () => !matchMedia('(max-width:760px),(max-height:520px)').matches;
+const stripPinned = () => false;   // the sideways pinned strip is retired: a grid on computers, a swipe row on phones
+const gridMode = () => matchMedia('(min-width:761px) and (min-height:521px)').matches;
 function sizeStrip() {
   if (!stripPinned()) { mwRail.style.height = ''; grid.style.transform = ''; galTravel = 0; return; }
   galTravel = Math.max(0, grid.scrollWidth - mwPin.clientWidth);
@@ -2490,7 +2500,14 @@ function stripTick() {
   let k = 0;
   for (const card of workCards) {
     if (card.hidden) continue;
-    const r = card.getBoundingClientRect(), mid = (r.left + r.width / 2) / vw - 0.5;
+    const r = card.getBoundingClientRect();
+    if (gridMode()) {   // grid: each cover drifts gently up and down as it passes, and wipes in once its row is on screen
+      const midY = (r.top - menuBox.top + r.height / 2) / vh - 0.5;
+      if (!reduceMotion) card.querySelector('.mw-par').style.transform = `translate3d(0,${(-midY * 7).toFixed(2)}%,0)`;
+      if (!card.classList.contains('in') && r.top - menuBox.top < vh * 0.9 && r.bottom > menuBox.top) { card.style.setProperty('--d', (k++ * 0.12).toFixed(2) + 's'); card.classList.add('in'); }
+      continue;
+    }
+    const mid = (r.left + r.width / 2) / vw - 0.5;
     if (!reduceMotion) card.querySelector('.mw-par').style.transform = `translate3d(${(-mid * 9).toFixed(2)}%,0,0)`;
     if (bandOn && !card.classList.contains('in') && r.left < vw * 0.96) { card.style.setProperty('--d', (k++ * 0.12).toFixed(2) + 's'); card.classList.add('in'); }
   }
@@ -2511,13 +2528,14 @@ function orbStops() {
   const end = menu.scrollHeight - H, pinned = stripPinned() && galTravel > 0;
   const bar = document.querySelector('.mw-progress').getBoundingClientRect(), barY = bar.top + bar.height / 2 - mwPin.getBoundingClientRect().top;   // where the line sits while the strip is pinned
   const S = (s, x, y, d, c) => ({ s, x, y, d, c }), cvG = cvGeom(), introMid = introCentre(H);
+  const grid = gridMode(), gx = W - Math.max(28, (W - Math.min(W, 1180)) / 4 + 24);   // grid: the bead's lane in the right-hand margin
   return [
     S(0, bx, by, 44, C_GREEN),                                                        // behind the X
     S(Math.max(1, intro + H * 0.75), mob ? W * 0.82 : W * 0.78, introMid, (mob ? 46 : 34) * vm, C_PAPER),     // drops into the green intro, slowly
     S(Math.max(2, introEnd), mob ? W * 0.75 : W * 0.7, introMid + H * 0.02, (mob ? 60 : 50) * vm, C_PAPER),             // swells as the words light up, reaching under them
-    pinned ? S(Math.max(3, rail - H * 0.3), bar.left + W * 0.08, H * 0.62, 11 * vm, C_PAPER) : S(Math.max(3, rail - H * 0.3), W * 0.88, H * 0.3, 10 * vm, C_PAPER),   // still a clear disc as it heads into the projects
-    pinned ? S(rail, bar.left, barY, 26, C_INK) : S(rail, W * 0.9, H * 0.2, 24, C_INK),   // shrinks to a bead...
-    pinned ? S(rail + galTravel, bar.right, barY, 26, C_INK) : S(rail + mwRail.offsetHeight * 0.5, W * 0.9, H * 0.2, 24, C_INK),            // ...that runs along the strip's progress line
+    pinned ? S(Math.max(3, rail - H * 0.3), bar.left + W * 0.08, H * 0.62, 11 * vm, C_PAPER) : grid ? S(Math.max(3, rail - H * 0.3), gx, H * 0.55, 10 * vm, C_PAPER) : S(Math.max(3, rail - H * 0.3), W * 0.88, H * 0.3, 10 * vm, C_PAPER),   // still a clear disc as it heads into the projects
+    pinned ? S(rail, bar.left, barY, 26, C_INK) : grid ? S(rail + H * 0.05, gx, H * 0.16, 22, C_INK) : S(rail, W * 0.9, H * 0.2, 24, C_INK),   // shrinks to a bead...
+    pinned ? S(rail + galTravel, bar.right, barY, 26, C_INK) : grid ? S(Math.max(rail + H * 0.06, rail + mwRail.offsetHeight - H), gx, H * 0.84, 22, C_INK) : S(rail + mwRail.offsetHeight * 0.5, W * 0.9, H * 0.2, 24, C_INK),            // ...that runs along the strip's progress line (in the grid, down the right-hand margin as you scroll the projects)
     S(Math.max(rail + galTravel + 2, cvTop), cvG.x, cvG.y, cvG.d, C_PAPER),                 // parks top right of the CV as its year counter...
     S(Math.max(rail + galTravel + 3, cvTop + cv.offsetHeight - H), cvG.x, cvG.y, cvG.d, C_PAPER),   // ...and stays there while the years play
     S(Math.max(rail + galTravel + 4, foot - H * 0.05), mob ? W * 0.6 : W * 0.53, H * 1.05, (mob ? 30 : 24) * vm, C_PAPER),   // sinks into the dark footer...
