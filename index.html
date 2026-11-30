@@ -56,14 +56,14 @@ body{background:var(--table);color:var(--ink);font-family:var(--display);overflo
 
 .brand{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 20px);left:calc(max(16px,env(safe-area-inset-left,0px)) + 8px);pointer-events:none}
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
-.brand .logo{display:block;width:clamp(150px,18vw,220px);height:auto;margin:8px 0 0;color:var(--green);transition:color .4s ease}
+.brand .logo{display:block;width:clamp(150px,18vw,220px);height:auto;margin:8px 0 0;color:var(--ink);transition:color .3s ease}   /* ink to match the menu pill; green on hover */
 body.item-out .brand .logo{color:var(--ink)}
 .brand .logo{pointer-events:auto;cursor:var(--hand,pointer);overflow:visible}   /* so the tilted G isn't clipped at the edge */
-.brand .logo path{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.brand .logo path{stroke:#F2F2F0;stroke-width:9px;stroke-linejoin:round;paint-order:stroke;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}   /* paper outline keeps the ink logo readable over the phone */
 .brand .logo .lg-g{transform-box:fill-box;transform-origin:70% 90%}
-.brand .logo:hover{color:#46663F}
+.brand .logo:hover{color:var(--green)}
 .brand .logo:hover .lg-g{transform:translateX(-7px) rotate(-12deg)}   /* the G breaks away from the word, like the cut in the logo says it can */
-.brand .logo:hover .lg-r{transform:translateX(3px)}   /* black while an item is out over the dimmed desk */
+.brand .logo:hover .lg-r{transform:translateX(3px)}
 .brand p{margin:8px 0 0;font-size:14px;font-stretch:110%;color:var(--ink-soft)}
 
 .card-hint{position:fixed;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);margin:0;transform:translate(-50%,8px);font-weight:700;font-size:14px;letter-spacing:-.01em;color:var(--paper);background:var(--ink);padding:9px 16px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s ease,transform .4s ease}
