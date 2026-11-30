@@ -202,12 +202,9 @@ canvas.can-grab{cursor:var(--hand-grab)}
 /* Bottom prompts (first-visit guide and card tips) share the top menu's look: ink pill, bold wide type, green inner pill */
 .card-hint,.guide{position:fixed;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);margin:0;transform:translate(-50%,10px);display:flex;align-items:center;gap:12px;height:48px;box-sizing:border-box;padding:5px 20px;max-width:calc(100vw - 32px);background:#1F1F1F;border-radius:999px;box-shadow:0 14px 30px -16px rgba(0,0,0,.55);font:800 14px/1 Archivo,Arial,sans-serif;font-stretch:118%;letter-spacing:-.005em;color:#F2F2F0;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .45s ease,transform .45s ease}
 .card-hint.on,.guide.on{opacity:1;transform:translate(-50%,0)}
-.guide{padding-left:5px}
-.pn-tag{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;background:#73956F;color:#1F1F1F;animation:pnPulse 2s ease-out infinite}
-@keyframes pnPulse{0%{box-shadow:0 0 0 0 rgba(115,149,111,.6)}100%{box-shadow:0 0 0 9px rgba(115,149,111,0)}}
 .pn-sep{width:6px;height:6px;border-radius:50%;background:#73956F;flex:none}
 body.menu-on .guide{opacity:0}
-@media (max-width:520px){.card-hint,.guide{font-size:13px;font-stretch:105%;height:auto;min-height:44px;white-space:normal;line-height:1.2;width:max-content}.pn-tag{height:34px;white-space:nowrap}}
+@media (max-width:520px){.card-hint,.guide{font-size:13px;font-stretch:105%;height:auto;min-height:44px;white-space:normal;line-height:1.2;width:max-content}}
 .quick .q-n{font-size:10px;font-weight:700;font-stretch:100%;letter-spacing:.04em;color:#73956F;transition:color .25s ease}
 .quick button:hover{background:#F2F2F0;color:#1F1F1F;transform:translateY(-2px) rotate(-1.5deg)}
 .quick button:hover .q-n{color:#46663F}
@@ -3116,8 +3113,8 @@ function guideTick(now) {
   if (!stage) { guide.classList.remove('on'); return; }
   const set = () => {
     guide.innerHTML = stage === 1
-      ? `<b class="pn-tag">Interactive CV</b><span>${TAP} the wallet to open it</span>`
-      : `<b class="pn-tag">Interactive CV</b><span>${TAP} a card to pull it out</span>`;
+      ? `<span>Interactive CV</span><i class="pn-sep" aria-hidden="true"></i><span>${TAP} the wallet to open it</span>`
+      : `<span>Interactive CV</span><i class="pn-sep" aria-hidden="true"></i><span>${TAP} a card to pull it out</span>`;
     guide.classList.add('on');
   };
   if (guide.classList.contains('on')) { guide.classList.remove('on'); setTimeout(() => { if (guideStage === stage) set(); }, 450); } else set();
