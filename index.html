@@ -2234,7 +2234,7 @@ const COVERS = {
   rolla: { bg: '#0E0E0E', logo: 'assets/logos/rolla.png', w: '74%' },
 };
 // What each project is, for the filters. New projects: add a card to ITEMS, a cover here, and its categories.
-const CATS = ['Brand', 'App', 'Web', 'Graphic design', 'AI & experiments', 'SEO examples'];
+const CATS = ['Brand', 'App', 'Web', 'Graphic design', 'Typefaces', 'AI & experiments', 'SEO examples'];
 const PROJECT_CATS = {
   stack: ['App', 'Brand'], folio: ['App', 'Brand'], quotable: ['Web', 'Brand', 'SEO examples'], pat: ['Brand', 'Web'],
   brandomizer: ['Web'], 'big-brother': ['AI & experiments'], fly: ['AI & experiments'], rolla: ['App', 'Brand'],
@@ -2270,11 +2270,11 @@ ITEMS.filter((i) => i.kind === 'biz').forEach((cfg, n) => {
       art: '<img src="projects/myface/img/cover.webp" alt="" loading="lazy" decoding="async">' },
     { href: 'projects/posters/', title: 'Twelve Posters', cats: ['Graphic design'], bg: '#1F1F1F', label: 'Twelve Posters: twelve styles, every palette spun on the Brandomizer',
       art: `<div class="gd-fan">${['04', '03', '01', '02', '05'].map((n) => `<img src="projects/posters/img/${n}-thumb.webp" alt="" loading="lazy" decoding="async">`).join('')}</div><span class="gd-tag">12 posters · 12 styles</span>` },
-    { href: 'projects/hibble/', title: 'Hibble', cats: ['Graphic design', 'Type'], bg: '#FDFDF8', label: 'Hibble: my handwriting as a font. Type anything in it',
+    { href: 'projects/hibble/', title: 'Hibble', cats: ['Graphic design', 'Typefaces'], bg: '#FDFDF8', label: 'Hibble: my handwriting as a font. Type anything in it',
       art: '<div class="gd-lines"></div><span class="gd-hibble">Hibble</span><span class="gd-sub">Harry\'s scribble</span>' },
-    { href: 'projects/greener-sans/', title: 'Greener Sans', cats: ['Graphic design', 'Type'], bg: '#E6E6E2', label: 'Greener Sans: a typeface built from my logo. Type anything in it',
+    { href: 'projects/greener-sans/', title: 'Greener Sans', cats: ['Graphic design', 'Typefaces'], bg: '#E6E6E2', label: 'Greener Sans: a typeface built from my logo. Type anything in it',
       art: '<div class="gd-gs"><span class="set">ABCDEFGHIJKLM<br>NOPQRSTUVWXYZ<br><i>0123456789</i> &amp;@?!</span><span class="big">GS</span></div>' },
-    { href: 'projects/squint/', title: 'Squint', cats: ['Graphic design', 'Type'], bg: '#73956F', label: 'Squint: a font made of squares and circles that reads best from across the room',
+    { href: 'projects/squint/', title: 'Squint', cats: ['Graphic design', 'Typefaces'], bg: '#73956F', label: 'Squint: a font made of squares and circles that reads best from across the room',
       art: '<div class="gd-sq" aria-hidden="true"><div class="chart"><span class="r1">S</span><span class="r2">QU</span><span class="r3">INT</span><span class="r4">STEP</span><i class="line"></i><span class="r5">BACK TO</span><span class="r6">READ THIS</span></div><div class="num"><i style="position:absolute;top:6.85cqw">1</i><i style="position:absolute;top:21.02cqw">2</i><i style="position:absolute;top:30.30cqw">3</i><i style="position:absolute;top:36.95cqw">4</i><i style="position:absolute;top:43.30cqw">5</i><i style="position:absolute;top:47.33cqw">6</i></div><div class="ratio"><i style="position:absolute;right:0;top:6.85cqw">6/60</i><i style="position:absolute;right:0;top:21.02cqw">6/36</i><i style="position:absolute;right:0;top:30.30cqw">6/24</i><i style="position:absolute;right:0;top:36.95cqw">6/18</i><i style="position:absolute;right:0;top:43.30cqw">6/12</i><i style="position:absolute;right:0;top:47.33cqw">6/6</i></div><div class="duo"><b>SQUINT</b><b>SQUINT</b></div></div>' },
   ];
   LINKS.forEach((l) => {
