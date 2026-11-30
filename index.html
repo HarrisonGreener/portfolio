@@ -190,12 +190,21 @@ canvas.can-grab{cursor:var(--hand-grab)}
 .pu-note{margin:0;font-size:.62em;text-align:center;opacity:.45}
 @media (prefers-reduced-motion:reduce){.phone-ui,.pu-screen,.pu-dots i,.pu-keys b{transition:none}.pu-arrow,.pu-homebar,.pu-notif{animation:none}}
 /* Quick links on the desk, so nobody has to find the menu to see the work or hire me */
-.quick{position:fixed;z-index:9;top:calc(env(safe-area-inset-top,0px) + 24px);right:calc(max(16px,env(safe-area-inset-right,0px)) + 66px);height:48px;display:flex;align-items:center;gap:4px;transition:opacity .4s ease}
-.quick button,.quick a{all:unset;cursor:var(--hand,pointer);font:700 15px/1 Archivo,Arial,sans-serif;color:#1F1F1F;padding:11px 14px;border-radius:999px;transition:background .2s ease,color .2s ease,transform .2s ease}
-.quick button:hover,.quick .q-hire:hover{background:rgba(31,31,31,.08)}
-.quick button:focus-visible,.quick a:focus-visible{outline:2px solid #1F1F1F;outline-offset:2px}
+/* Quick links: one ink pill, bold wide type, numbered like the menu sections; each link lifts and flips to paper on hover */
+.quick{position:fixed;z-index:9;top:calc(env(safe-area-inset-top,0px) + 24px);right:calc(max(16px,env(safe-area-inset-right,0px)) + 66px);height:48px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:5px;background:#1F1F1F;border-radius:999px;box-shadow:0 14px 30px -16px rgba(0,0,0,.55);transition:opacity .4s ease}
+.quick button,.quick a{all:unset;cursor:var(--hand,pointer);display:inline-flex;align-items:baseline;gap:6px;height:38px;box-sizing:border-box;padding:12px 16px 0;font:800 14px/1 Archivo,Arial,sans-serif;font-stretch:118%;letter-spacing:-.005em;color:#F2F2F0;border-radius:999px;transition:background .25s ease,color .25s ease,transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s ease}
+.quick .q-n{font-size:10px;font-weight:700;font-stretch:100%;letter-spacing:.04em;color:#73956F;transition:color .25s ease}
+.quick button:hover{background:#F2F2F0;color:#1F1F1F;transform:translateY(-2px) rotate(-1.5deg)}
+.quick button:hover .q-n{color:#46663F}
+.quick .q-hire{position:relative;background:#73956F;color:#1F1F1F;padding:12px 22px 0;transition:background .25s ease,color .25s ease,transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s ease,padding .3s ease}
+.quick .q-hire::after{content:"\2192";position:absolute;right:14px;top:12px;opacity:0;transform:translateX(-8px);transition:opacity .25s ease,transform .3s ease}
+.quick .q-hire:hover{background:#F2F2F0;padding:12px 34px 0 10px;transform:translateY(-2px);box-shadow:0 0 0 2px #73956F}
+.quick .q-hire:hover::after{opacity:1;transform:none}
+.quick button:active,.quick a:active{transform:scale(.95)}
+.quick button:focus-visible,.quick a:focus-visible{outline:2px solid #73956F;outline-offset:2px}
 body.menu-on .quick{opacity:0;pointer-events:none}
-@media (max-width:720px){.quick button{display:none}.quick .q-hire{font-size:14px;padding:11px 15px;background:#73956F;color:#1F1F1F;font-weight:700;box-shadow:0 6px 16px -6px rgba(46,63,43,.6)}}
+@media (prefers-reduced-motion:reduce){.quick button:hover,.quick .q-hire:hover{transform:none}}
+@media (max-width:720px){.quick{background:none;box-shadow:none;padding:0}.quick button{display:none}.quick .q-hire{height:auto;font-size:14px;font-stretch:100%;padding:11px 15px;background:#73956F;color:#1F1F1F;font-weight:700;box-shadow:0 6px 16px -6px rgba(46,63,43,.6)}.quick .q-hire::after{display:none}}
 /* Menu: three uneven green bars that level out and twist into an X; the menu itself is a full green page */
 .menu-btn{position:fixed;z-index:9;top:calc(env(safe-area-inset-top,0px) + 24px);right:calc(max(16px,env(safe-area-inset-right,0px)) + 8px);width:48px;height:48px;
   border:0;background:none;padding:0;cursor:inherit}
@@ -565,8 +574,8 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 <p class="card-hint" id="cardHint" aria-live="polite"></p>
 <div class="tag" id="tag" aria-hidden="true"><span class="tag-text" id="tagText"></span><i class="tag-line" id="tagLine"></i><i class="tag-dot"></i></div>
 <nav class="quick" id="quick" aria-label="Quick links">
-  <button type="button" data-q="#mp-projects">Projects</button>
-  <button type="button" data-q="#mp-cv">CV</button>
+  <button type="button" data-q="#mp-projects"><span class="q-n" aria-hidden="true">01</span>Projects</button>
+  <button type="button" data-q="#mp-cv"><span class="q-n" aria-hidden="true">02</span>CV</button>
   <a class="q-hire" href="work-with-me/">Work with me</a>
 </nav>
 <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
