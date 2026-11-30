@@ -205,9 +205,7 @@ canvas.can-grab{cursor:var(--hand-grab)}
 .pn-sep{width:6px;height:6px;border-radius:50%;background:#73956F;flex:none}
 body.menu-on .guide{opacity:0}
 @media (max-width:520px){.card-hint,.guide{font-size:13px;font-stretch:105%;height:auto;min-height:44px;white-space:normal;line-height:1.2;width:max-content}}
-.quick .q-n{font-size:10px;font-weight:700;font-stretch:100%;letter-spacing:.04em;color:#73956F;transition:color .25s ease}
 .quick button:hover{background:#F2F2F0;color:#1F1F1F;transform:translateY(-2px) rotate(-1.5deg)}
-.quick button:hover .q-n{color:#46663F}
 .quick .q-hire{background:#73956F;color:#1F1F1F;padding:12px 20px 0;margin-right:6px}
 .quick .q-hire:hover{background:#F2F2F0;transform:translateY(-2px) rotate(1.5deg);box-shadow:0 0 0 2px #73956F}
 .quick button:active,.quick a:active{transform:scale(.95)}
@@ -594,8 +592,8 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 <div class="tag" id="tag" aria-hidden="true"><span class="tag-text" id="tagText"></span><i class="tag-line" id="tagLine"></i><i class="tag-dot"></i></div>
 <nav class="quick" id="quick" aria-label="Quick links">
   <a class="q-hire" href="work-with-me/">Work with me</a>
-  <button type="button" data-q="#mp-projects"><span class="q-n" aria-hidden="true">01</span>Projects</button>
-  <button type="button" data-q="#mp-cv"><span class="q-n" aria-hidden="true">02</span>CV</button>
+  <button type="button" data-q="#mp-projects">Projects</button>
+  <button type="button" data-q="#mp-cv">CV</button>
 </nav>
 <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
 <div class="menu-under" id="menuUnder" aria-hidden="true"></div>
