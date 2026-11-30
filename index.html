@@ -59,7 +59,9 @@ body{background:var(--table);color:var(--ink);font-family:var(--display);overflo
 .brand .logo{display:block;width:clamp(150px,18vw,220px);height:auto;margin:8px 0 0;color:var(--ink);transition:color .3s ease}   /* ink to match the menu pill; green on hover */
 body.item-out .brand .logo{color:var(--ink)}
 .brand .logo{pointer-events:auto;cursor:var(--hand,pointer);overflow:visible}   /* so the tilted G isn't clipped at the edge */
-.brand .logo path{stroke:#F2F2F0;stroke-width:9px;stroke-linejoin:round;paint-order:stroke;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}   /* paper outline keeps the ink logo readable over the phone */
+.brand .logo path{stroke:transparent;stroke-width:10px;stroke-linejoin:round;paint-order:stroke;transition:transform .5s cubic-bezier(.3,1.6,.5,1),stroke .3s ease}
+body.logo-over .brand .logo path{stroke:var(--green)}   /* outline only while the logo sits over something on the desk */
+body.logo-over .brand .logo:hover path{stroke:var(--ink)}
 .brand .logo .lg-g{transform-box:fill-box;transform-origin:70% 90%}
 .brand .logo:hover{color:var(--green)}
 .brand .logo:hover .lg-g{transform:translateX(-7px) rotate(-12deg)}   /* the G breaks away from the word, like the cut in the logo says it can */
@@ -3083,6 +3085,20 @@ function frame() {
     wallet.rotation.z = a; wallet.rotation.x = a * 0.6; wallet.position.y = Math.abs(a) * 3; }
   if (controls.enabled) controls.update();
   renderer.render(scene, camera);
+  logoOverlap(now);
+}
+/* The logo gets an outline only when something on the desk is behind it: a few rays through the logo's area */
+const logoEl = document.querySelector('.brand .logo'); let logoCheckT = 0;
+const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+function logoOverlap(now) {
+  if (!logoEl || now - logoCheckT < 150) return; logoCheckT = now;
+  const r = logoEl.getBoundingClientRect(), c = renderer.domElement.getBoundingClientRect(); let over = false;
+  for (let i = 0; i < 12 && !over; i++) for (let j = 0; j < 3 && !over; j++) {
+    const x = r.left + r.width * (i + 0.5) / 12, y = r.top + r.height * (j + 0.5) / 3;
+    ndc.set(((x - c.left) / c.width) * 2 - 1, -((y - c.top) / c.height) * 2 + 1); ray.setFromCamera(ndc, camera);
+    for (const h of ray.intersectObjects(scene.children, true)) { if (h.object === ground) break; const m = h.object.material; if (h.object.isMesh && shown(h.object) && !(m && m.transparent && m.opacity < 0.03)) { over = true; break; } }
+  }
+  document.body.classList.toggle('logo-over', over);
 }
 
 addEventListener('resize', () => {
