@@ -3113,8 +3113,8 @@ function guideTick(now) {
   if (!stage) { guide.classList.remove('on'); return; }
   const set = () => {
     guide.innerHTML = stage === 1
-      ? `<span>Interactive CV</span><i class="pn-sep" aria-hidden="true"></i><span>${TAP} the wallet to open it</span>`
-      : `<span>Interactive CV</span><i class="pn-sep" aria-hidden="true"></i><span>${TAP} a card to pull it out</span>`;
+      ? `<span>${TAP} the wallet to open it</span>`
+      : `<span>${TAP} a card to pull it out</span>`;
     guide.classList.add('on');
   };
   if (guide.classList.contains('on')) { guide.classList.remove('on'); setTimeout(() => { if (guideStage === stage) set(); }, 450); } else set();
