@@ -135,7 +135,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
    placeholder automatically; clicking it opens the poster beside its card. */
 const POSTERS = ['Psychedelia', 'Brutalism', 'Y2K', 'Memphis', 'Constructivism', 'Bauhaus',
   'Art Nouveau', 'Swiss', 'Punk zine', 'Pop Art', 'Op Art', 'Acid rave'];   // ordered for the grid, not by the day they were made
-const NOTES = { 5: 'A photo of my cat.', 11: 'Set in Squint, my own font.' };   // optional line under a poster in the viewer
+const NOTES = { 5: 'A photo of my cat.', 11: 'I broke the rule on this one: instead of the fonts from the card, it\'s set in Squint, a font I designed.' };   // optional line under a poster in the viewer
 const SHADES = [['#DADAD6', '#1F1F1F'], ['#1F1F1F', '#F2F2F0']];
 const grid = document.getElementById('grid'), lb = document.getElementById('lb'), lbCard = document.getElementById('lbCard');
 POSTERS.forEach((name, i) => {
