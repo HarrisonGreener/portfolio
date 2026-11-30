@@ -68,16 +68,6 @@ body.logo-over .brand .logo:hover path{stroke:var(--ink)}
 .brand .logo:hover .lg-r{transform:translateX(3px)}
 .brand p{margin:8px 0 0;font-size:14px;font-stretch:110%;color:var(--ink-soft)}
 
-.card-hint{position:fixed;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);margin:0;transform:translate(-50%,8px);font-weight:700;font-size:14px;letter-spacing:-.01em;color:var(--paper);background:var(--ink);padding:9px 16px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s ease,transform .4s ease}
-.card-hint.on{opacity:1;transform:translate(-50%,0)}
-/* First-visit guide: one quiet line that says what this is and what to do next, gone once you've pulled something out */
-.guide{position:fixed;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);margin:0;transform:translate(-50%,10px);display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);box-sizing:border-box;font-size:14px;letter-spacing:-.01em;color:rgba(242,242,240,.78);background:var(--ink);padding:9px 18px 9px 14px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .5s ease,transform .5s ease;box-shadow:0 14px 30px -16px rgba(0,0,0,.55)}
-.guide.on{opacity:1;transform:translate(-50%,0)}
-.guide b{color:var(--paper);font-weight:800;font-stretch:115%}
-.guide i{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none;animation:guidePulse 1.8s ease-out infinite}
-@keyframes guidePulse{0%{box-shadow:0 0 0 0 rgba(115,149,111,.7)}100%{box-shadow:0 0 0 10px rgba(115,149,111,0)}}
-body.menu-on .guide{opacity:0}
-@media (max-width:520px){.guide{font-size:13px;white-space:normal;text-align:left;width:max-content}}
 .hint{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);
   font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--ink);background:rgba(242,242,240,.85);
   border:1px solid var(--line);padding:8px 14px;border-radius:999px;white-space:nowrap;pointer-events:none;
@@ -209,6 +199,15 @@ canvas.can-grab{cursor:var(--hand-grab)}
 /* Quick links: one ink pill, bold wide type, numbered like the menu sections; each link lifts and flips to paper on hover */
 .quick{position:fixed;z-index:9;top:calc(env(safe-area-inset-top,0px) + 24px);right:calc(max(16px,env(safe-area-inset-right,0px)) + 66px);height:48px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:5px;background:#1F1F1F;border-radius:999px;box-shadow:0 14px 30px -16px rgba(0,0,0,.55);transition:opacity .4s ease}
 .quick button,.quick a{all:unset;cursor:var(--hand-point);display:inline-flex;align-items:baseline;gap:6px;height:38px;box-sizing:border-box;padding:12px 16px 0;font:800 14px/1 Archivo,Arial,sans-serif;font-stretch:118%;letter-spacing:-.005em;color:#F2F2F0;border-radius:999px;transition:background .25s ease,color .25s ease,transform .25s cubic-bezier(.3,1.6,.5,1),box-shadow .25s ease}
+/* Bottom prompts (first-visit guide and card tips) share the top menu's look: ink pill, bold wide type, green inner pill */
+.card-hint,.guide{position:fixed;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);margin:0;transform:translate(-50%,10px);display:flex;align-items:center;gap:12px;height:48px;box-sizing:border-box;padding:5px 20px;max-width:calc(100vw - 32px);background:#1F1F1F;border-radius:999px;box-shadow:0 14px 30px -16px rgba(0,0,0,.55);font:800 14px/1 Archivo,Arial,sans-serif;font-stretch:118%;letter-spacing:-.005em;color:#F2F2F0;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .45s ease,transform .45s ease}
+.card-hint.on,.guide.on{opacity:1;transform:translate(-50%,0)}
+.guide{padding-left:5px}
+.pn-tag{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;background:#73956F;color:#1F1F1F;animation:pnPulse 2s ease-out infinite}
+@keyframes pnPulse{0%{box-shadow:0 0 0 0 rgba(115,149,111,.6)}100%{box-shadow:0 0 0 9px rgba(115,149,111,0)}}
+.pn-sep{width:6px;height:6px;border-radius:50%;background:#73956F;flex:none}
+body.menu-on .guide{opacity:0}
+@media (max-width:520px){.card-hint,.guide{font-size:13px;font-stretch:105%;height:auto;min-height:44px;white-space:normal;line-height:1.2;width:max-content}.pn-tag{height:34px;white-space:nowrap}}
 .quick .q-n{font-size:10px;font-weight:700;font-stretch:100%;letter-spacing:.04em;color:#73956F;transition:color .25s ease}
 .quick button:hover{background:#F2F2F0;color:#1F1F1F;transform:translateY(-2px) rotate(-1.5deg)}
 .quick button:hover .q-n{color:#46663F}
@@ -2036,7 +2035,8 @@ function finishReturn() {
 
 /* ---------- No on-screen controls: the wallet itself is the navigation ---------- */
 const cardHint = document.getElementById('cardHint');
-function showSheet(item) { gc('wallet/' + item.id, 'Wallet: ' + item.label); cardHint.textContent = item.kind === 'biz' ? 'Click to see the project · drag to turn it' : item.kind === 'licence' ? 'Click to flip · drag to turn it' : item.kind === 'scratch' ? 'Drag over the silver to scratch · click to flip' : ''; cardHint.classList.toggle('on', !!cardHint.textContent); }
+function showSheet(item) { gc('wallet/' + item.id, 'Wallet: ' + item.label); const tip = item.kind === 'biz' ? [TAP + ' to see the project', 'Drag to turn it'] : item.kind === 'licence' ? [TAP + ' to flip', 'Drag to turn it'] : item.kind === 'scratch' ? ['Drag over the silver to scratch', TAP + ' to flip'] : [];
+  cardHint.innerHTML = tip.map((t) => `<span>${t}</span>`).join('<i class="pn-sep" aria-hidden="true"></i>'); cardHint.classList.toggle('on', tip.length > 0); }
 function hideSheet() { cardHint.classList.remove('on'); }
 function openProject(cfg) {                               // a card in your hand opens its page in the menu
   hideSheet(); setMenu(true); openDetail(cfg);
@@ -3116,8 +3116,8 @@ function guideTick(now) {
   if (!stage) { guide.classList.remove('on'); return; }
   const set = () => {
     guide.innerHTML = stage === 1
-      ? `<i></i><span><b>Interactive CV.</b> ${TAP} the wallet to open it. Everything on the desk moves.</span>`
-      : `<i></i><span>${TAP} a card to pull it out and turn it over.</span>`;
+      ? `<b class="pn-tag">Interactive CV</b><span>${TAP} the wallet to open it</span>`
+      : `<b class="pn-tag">Interactive CV</b><span>${TAP} a card to pull it out</span>`;
     guide.classList.add('on');
   };
   if (guide.classList.contains('on')) { guide.classList.remove('on'); setTimeout(() => { if (guideStage === stage) set(); }, 450); } else set();
