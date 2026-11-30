@@ -58,7 +58,7 @@ body{background:var(--table);color:var(--ink);font-family:var(--display);overflo
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
 .brand .logo{display:block;width:clamp(150px,18vw,220px);height:auto;margin:8px 0 0;color:var(--green);transition:color .4s ease}
 body.item-out .brand .logo{color:var(--ink)}
-.brand .logo{pointer-events:auto;cursor:var(--hand,pointer)}
+.brand .logo{pointer-events:auto;cursor:var(--hand,pointer);overflow:visible}   /* so the tilted G isn't clipped at the edge */
 .brand .logo path{transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
 .brand .logo .lg-g{transform-box:fill-box;transform-origin:70% 90%}
 .brand .logo:hover{color:#46663F}
