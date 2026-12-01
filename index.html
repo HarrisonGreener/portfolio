@@ -408,7 +408,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
   .mw-pin{position:static;height:auto;overflow:visible;padding:clamp(80px,12vh,130px) 0 clamp(60px,9vh,100px);gap:clamp(26px,4vh,40px)}
   .mw-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(36px,5vh,56px) clamp(18px,2vw,28px);width:auto;min-width:0;transform:none!important;will-change:auto}
   .mw-card{width:auto}
-  .mw-par{inset:-6% 0}
+  .mw-par{inset:-3% 0}
 }
 @media (min-width:761px) and (max-width:1100px) and (min-height:521px){.mw-track{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* CV: a pinned green band. Scrolling plays the years from school to now: blocks grow along the timeline,
@@ -2234,14 +2234,14 @@ const detail = document.getElementById('mpDetail');
 // Covers: each project's own logo on its brand colour; the fly gets its title and the fly itself.
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const COVERS = {
-  stack: { bg: '#E8742B', logo: 'assets/logos/stack.svg', w: '34%' },
-  folio: { bg: '#0F0D0E', logo: 'assets/logos/folio.svg', w: '22%' },
-  quotable: { bg: '#0B2742', logo: 'assets/logos/quotable.svg', w: '28%' },
-  brandomizer: { bg: '#1A0D07', logo: 'assets/logos/brandomizer.jpg', w: '78%' },
+  stack: { bg: '#E8742B', logo: 'assets/logos/stack.svg', w: '34%', cover: 'projects/stack/img/cover.webp' },
+  folio: { bg: '#0F0D0E', logo: 'assets/logos/folio.svg', w: '22%', cover: 'projects/folio/img/cover.webp' },
+  quotable: { bg: '#0B2742', logo: 'assets/logos/quotable.svg', w: '28%', cover: 'projects/quotable/img/cover.webp' },
+  brandomizer: { bg: '#1A0D07', logo: 'assets/logos/brandomizer.jpg', w: '78%', cover: 'projects/brandomizer/img/cover.webp' },
   'big-brother': { bg: '#1E2024', logo: 'assets/logos/big-brother.png', w: '76%', pixel: true },
   pat: { bg: '#FBFBF9', logo: 'assets/logos/pat.png', w: '36%' },
   fly: { bg: '#F4F4F2', fly: true },
-  rolla: { bg: '#0E0E0E', logo: 'assets/logos/rolla.png', w: '74%' },
+  rolla: { bg: '#0E0E0E', logo: 'assets/logos/rolla.png', w: '74%', cover: 'projects/rolla/img/cover.webp' },
 };
 // What each project is, for the filters. New projects: add a card to ITEMS, a cover here, and its categories.
 const CATS = ['Brand', 'App', 'Web', 'Graphic design', 'Typefaces', 'AI & experiments', 'SEO examples'];
@@ -2255,6 +2255,7 @@ ITEMS.filter((i) => i.kind === 'biz').forEach((cfg, n) => {
   const c = COVERS[cfg.id], cats = PROJECT_CATS[cfg.id] || [];
   let art;
   if (c && c.fly) art = `<span class="fly-t">Can a fly<br>play Tetris?</span><img class="fly-i" src="assets/logos/fly.webp" alt="" loading="lazy">`;
+  else if (c && c.cover) art = `<img src="${c.cover}" alt="" loading="lazy" decoding="async">`;   // a designed cover
   else if (c) art = `<img class="logo${c.pixel ? ' pixel' : ''}" src="${c.logo}" alt="" loading="lazy">`;
   else art = `<img src="${cfg.front}" alt="" loading="lazy">`;
   b.innerHTML = `<div class="mw-cover"><div class="mw-par"><div class="mw-art">${art}</div></div></div>
@@ -2504,7 +2505,7 @@ function stripTick() {
     const r = card.getBoundingClientRect();
     if (gridMode()) {   // grid: each cover drifts gently up and down as it passes, and wipes in once its row is on screen
       const midY = (r.top - menuBox.top + r.height / 2) / vh - 0.5;
-      if (!reduceMotion) card.querySelector('.mw-par').style.transform = `translate3d(0,${(-midY * 7).toFixed(2)}%,0)`;
+      if (!reduceMotion) card.querySelector('.mw-par').style.transform = `translate3d(0,${(-midY * 4).toFixed(2)}%,0)`;
       if (!card.classList.contains('in') && r.top - menuBox.top < vh * 0.9 && r.bottom > menuBox.top) { card.style.setProperty('--d', (k++ * 0.12).toFixed(2) + 's'); card.classList.add('in'); }
       continue;
     }
