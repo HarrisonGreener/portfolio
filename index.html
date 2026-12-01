@@ -270,8 +270,8 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 .mp-logo:hover path{fill:var(--green)}   /* same as the desk logo: turns green and the G breaks away (on the paths, since the reveal sets the svg's own transition) */
 .mp-logo:hover .lg-g{transform:translateX(-7px) rotate(-12deg)}
 .mp-logo:hover .lg-r{transform:translateX(3px)}
-.mp-nav{display:flex;flex-wrap:nowrap;align-items:center;gap:0;margin:48px 0 24px}   /* always one line on computers: the size follows the window width */
-.mp-nav a{color:var(--ink);text-decoration:none;font-weight:800;font-stretch:112%;letter-spacing:-.035em;font-size:clamp(26px,3.3vw,58px);white-space:nowrap;line-height:.95;display:flex;align-items:center;cursor:var(--hand-point)}
+.mp-nav{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:0;margin:48px 0 24px}   /* always one line on computers: the size follows the window width */
+.mp-nav a{color:var(--ink);text-decoration:none;font-weight:800;font-stretch:112%;letter-spacing:-.035em;font-size:clamp(26px,3.3vw,48px);white-space:nowrap;line-height:.95;display:flex;align-items:center;cursor:var(--hand-point)}
 .mp-nav a+a::before{content:"";width:.17em;height:.17em;border-radius:50%;background:var(--green);margin:0 .5em;flex:none}   /* green dots between the links, like the bottom prompts */
 @media (max-width:720px){.mp-nav{flex-direction:column;align-items:flex-start;gap:0}.mp-nav a{padding:12px 0;border-bottom:2px solid rgba(31,31,31,.1);width:100%}.mp-nav a+a::before{display:none}}   /* phones: a stacked list with rules between */
 .mp-nav .mn-t{display:inline-block;transition:color .25s ease,background .25s ease,transform .3s cubic-bezier(.3,1.6,.5,1)}   /* the same lift and tilt as the top menu */
