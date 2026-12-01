@@ -446,6 +446,9 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 .cv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-right:72px}
 .cv-top h2{margin:0;font-size:clamp(34px,5vw,64px);line-height:.95;display:flex;gap:10px;align-items:flex-start}
 .cv-top h2 span{font-size:14px;letter-spacing:0;margin-top:.45em;opacity:.55}
+.mw-head h2,.ab-h,.cv-top h2{font-family:var(--display);font-weight:800;font-stretch:112%;letter-spacing:-.035em}   /* section titles in the same wide, heavy cut as the menu links */
+.sec-t{display:inline-block;cursor:default;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.sec-t:hover{transform:translateY(-4px) rotate(-1.5deg)}   /* the same jiggle as every other pill and link */
 .cv-dl{display:flex;flex-wrap:wrap;gap:8px}
 .cv-dl .mp-btn{font-size:15px;padding:11px 18px}
 .mp-btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
@@ -457,7 +460,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 @keyframes capIn{from{opacity:0;transform:translateY(calc(-50% - 46px))}}
 @keyframes capOut{to{opacity:0;transform:translateY(calc(-50% + 30px))}}
 .cap small{display:block;font-size:14px;font-weight:700;opacity:.65;margin-bottom:8px}
-.cap strong{display:block;font-size:clamp(28px,3.6vw,52px);line-height:1;letter-spacing:-.03em}
+.cap strong{display:block;font-family:var(--display);font-weight:800;font-stretch:112%;font-size:clamp(26px,3.2vw,46px);line-height:1.02;letter-spacing:-.035em}
 .cap span{display:block;font-size:clamp(17px,1.6vw,22px);font-weight:700;margin-top:10px}
 .cap ul{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .cap li{border:2px solid var(--ink);border-radius:999px;padding:6px 13px;font-weight:700;font-size:14px}
@@ -682,7 +685,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
   <section class="mp-work" id="mp-projects" aria-labelledby="mwTitle">
     <div class="mw-rail" id="mwRail"><div class="mw-pin">
       <div class="mp-wrap mw-head">
-        <h2 data-rv="rise" id="mwTitle">Portfolio Projects</h2>
+        <h2 data-rv="rise" id="mwTitle"><span class="sec-t">Portfolio Projects</span></h2>
         <div data-rv="up" class="mw-filters" id="mwFilters" role="group" aria-label="Filter projects"></div>
       </div>
       <div class="mw-viewport" id="mwViewport"><div class="mw-track" id="mpGrid"></div></div>
@@ -692,7 +695,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 
   <section class="mp-about" id="mp-about" aria-labelledby="abTitle"><div class="mp-wrap ab-grid">
     <div class="ab-txt">
-      <h2 data-rv="rise" class="ab-h" id="abTitle">About me</h2>
+      <h2 data-rv="rise" class="ab-h" id="abTitle"><span class="sec-t">About me</span></h2>
       <p data-rv="up" class="ab-big">I’ve always been <em>making something.</em></p>
       <p data-rv="up">If I want something, my first thought is usually “I could make that”. Sometimes that’s a good idea. Sometimes I’m three days into learning a new skill for something I could have bought for a fiver.</p>
       <p data-rv="up">Honestly, creating is what drives me. Coming up with an idea that hasn’t been done before, then actually making it real, is about the most satisfying feeling I know.</p>
@@ -707,7 +710,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
   <section class="mp-cvband" id="mp-cv" aria-label="CV">
     <div class="cv-pin"><div class="mp-wrap cv-wrap">
       <div class="cv-top">
-        <h2>CV</h2>
+        <h2><span class="sec-t">CV</span></h2>
         <div class="cv-dl"><a class="mp-btn" href="cv/Harrison-Greener-CV.pdf" target="_blank" rel="noopener">Standard CV ↓</a><a class="mp-btn ghost" href="receipt/Harrison-Greener-CV-receipt.pdf" target="_blank" rel="noopener">Receipt CV ↓</a></div>
       </div>
       <div class="cv-cap" id="cvCap" aria-live="polite"></div>
