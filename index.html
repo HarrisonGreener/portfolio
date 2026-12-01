@@ -405,15 +405,15 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 /* About: a short intro, then five things I make off screen as cards you flip */
 .mp-about{background:var(--paper);padding:clamp(80px,12vh,130px) 0 clamp(70px,10vh,110px);scroll-margin-top:0}
 .ab-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(32px,6vw,90px);align-items:start}
-.ab-k{font-weight:800;font-stretch:118%;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin:0 0 14px}
-.ab-big{margin:0 0 26px;font-weight:800;font-stretch:112%;font-size:clamp(36px,4.6vw,64px);line-height:.95;letter-spacing:-.035em}
+.ab-h{margin:0 0 22px;font-size:clamp(34px,5vw,64px);line-height:.95}
+.ab-big{margin:0 0 20px;font-weight:700;font-size:clamp(22px,2.2vw,30px);line-height:1.15;letter-spacing:-.02em}
 .ab-big em{font-style:normal;color:var(--green)}
 .ab-txt p{margin:0 0 1em;font-size:clamp(17px,1.35vw,19px);line-height:1.55;max-width:44ch}
 .ab-pick{font-weight:800;font-stretch:118%;font-size:14px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
 .ab-pick i{width:8px;height:8px;border-radius:50%;background:var(--green)}
 .ab-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.ab-card{all:unset;box-sizing:border-box;cursor:var(--hand-point);position:relative;aspect-ratio:1.35;perspective:900px;border-radius:18px}
-.ab-card:nth-child(5){grid-column:1/-1;aspect-ratio:2.85}
+.ab-card{all:unset;box-sizing:border-box;cursor:var(--hand-point);position:relative;aspect-ratio:1.1;perspective:900px;border-radius:18px}
+.ab-card:nth-child(5){grid-column:1/-1;aspect-ratio:3}
 .ab-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,1.35,.5,1)}
 .ab-card.on .ab-in{transform:rotateY(180deg)}
 .ab-card:not(.on):hover .ab-in{transform:rotate(-1.5deg) translateY(-3px)}
@@ -422,11 +422,11 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 .ab-f svg{width:54px;height:54px;color:var(--green)}
 .ab-f b{font-weight:800;font-stretch:118%;font-size:22px;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:flex-end}
 .ab-f b small{font-size:12px;font-weight:700;letter-spacing:.08em;opacity:.45;text-transform:uppercase}
-.ab-b{background:var(--green);color:var(--ink);transform:rotateY(180deg);justify-content:center;font-size:clamp(17px,1.4vw,20px);line-height:1.35;font-weight:600}
+.ab-b{background:var(--green);color:var(--ink);transform:rotateY(180deg);justify-content:center;font-size:clamp(14px,1.15vw,16.5px);line-height:1.4;font-weight:600}
 .ab-b a{color:inherit;font-weight:800}
 .ab-card:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 @media (max-width:860px){.ab-grid{grid-template-columns:1fr}}
-@media (max-width:520px){.ab-cards{gap:10px}.ab-card{aspect-ratio:1}.ab-card:nth-child(5){aspect-ratio:2.1}.ab-f,.ab-b{padding:14px 16px}.ab-f svg{width:40px;height:40px}.ab-f b{font-size:18px}.ab-f b small{display:none}.ab-b{font-size:15px}}
+@media (max-width:520px){.ab-cards{gap:10px}.ab-card{aspect-ratio:.82}.ab-card:nth-child(5){aspect-ratio:2.6}.ab-f,.ab-b{padding:14px 16px}.ab-f svg{width:40px;height:40px}.ab-f b{font-size:18px}.ab-f b small{display:none}.ab-b{font-size:13.5px;line-height:1.35}}
 /* Computers: the projects sit in a grid you scroll down normally; covers wipe in row by row as they arrive, and the orb runs down beside them */
 @media (min-width:761px) and (min-height:521px){
   .mw-rail{height:auto!important}
@@ -690,11 +690,11 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 
   <section class="mp-about" id="mp-about" aria-labelledby="abTitle"><div class="mp-wrap ab-grid">
     <div class="ab-txt">
-      <p data-rv="up" class="ab-k">About</p>
-      <h2 data-rv="rise" class="ab-big" id="abTitle">I’ve always been <em>making something.</em></h2>
+      <h2 data-rv="rise" class="ab-h" id="abTitle">About</h2>
+      <p data-rv="up" class="ab-big">I’ve always been <em>making something.</em></p>
       <p data-rv="up">If I want something, my first thought is usually “I could make that”. Sometimes that’s a good idea. Sometimes I’m three days into learning a new skill for something I could have bought for a fiver.</p>
       <p data-rv="up">Honestly, creating is what drives me. Coming up with an idea that hasn’t been done before, then actually making it real, is about the most satisfying feeling I know.</p>
-      <p data-rv="up">The web is where it all comes together. There are usually too many ideas in my head, and building them is the quickest way to get them out. I play a lot of games too, so I can’t help making things a bit more fun to click.</p>
+      <p data-rv="up">The web is where it all comes together. There are usually too many ideas in my head, and building them is the quickest way to get them out.</p>
     </div>
     <div data-rv="up">
       <p class="ab-pick"><i></i>When I’m not designing</p>
