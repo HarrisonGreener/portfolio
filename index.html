@@ -272,8 +272,9 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 .mp-logo:hover .lg-r{transform:translateX(3px)}
 .mp-nav{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:0;margin:48px 0 24px}   /* always one line on computers: the size follows the window width */
 .mp-nav a{color:var(--ink);text-decoration:none;font-weight:800;font-stretch:112%;letter-spacing:-.035em;font-size:clamp(26px,3.3vw,48px);white-space:nowrap;line-height:.95;display:flex;align-items:center;cursor:var(--hand-point)}
-.mp-nav a+a::before{content:"";width:.17em;height:.17em;border-radius:50%;background:var(--green);margin:0 .5em;flex:none}   /* green dots between the links, like the bottom prompts */
-@media (max-width:720px){.mp-nav{flex-direction:column;align-items:flex-start;gap:0}.mp-nav a{padding:12px 0;border-bottom:2px solid rgba(31,31,31,.1);width:100%}.mp-nav a+a::before{display:none}}   /* phones: a stacked list with rules between */
+.mp-nav a:not(:first-child)::before{content:"";width:.17em;height:.17em;border-radius:50%;background:var(--green);margin:0 .5em;flex:none}   /* green dots between the links, like the bottom prompts */
+.mp-nav .mn-br{display:none}
+@media (max-width:720px){.mp-nav{flex-wrap:wrap;row-gap:14px;margin:36px 0 20px}.mp-nav a{font-size:clamp(24px,7.4vw,36px)}.mp-nav .mn-br{display:block;flex-basis:100%;height:0}.mp-nav .mn-br+a::before{display:none}}   /* phones: the same centred line with green dots, split over two rows */
 .mp-nav .mn-t{display:inline-block;transition:color .25s ease,background .25s ease,transform .3s cubic-bezier(.3,1.6,.5,1)}   /* the same lift and tilt as the top menu */
 .mp-nav a:hover .mn-t{color:var(--green);transform:translateY(-4px) rotate(-1.5deg)}
 .mp-nav a:focus-visible,.mp-link:focus-visible,.mp-btn:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:6px}
@@ -399,7 +400,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 @media (max-width:760px),(max-height:520px){
   .mw-rail{height:auto!important}.mw-pin{position:static;height:auto;padding:72px 0}
   .mw-viewport{overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.mw-viewport::-webkit-scrollbar{display:none}
-  .mw-track{transform:none!important}.mw-card{width:78vw;scroll-snap-align:center}.mw-next{width:60vw}
+  .mw-track{transform:none!important}.mw-card{width:78vw;scroll-snap-align:center;scroll-snap-stop:always}.mw-par{inset:0;transform:none!important}.mw-art{transform:none;transition:none}.mw-cover{clip-path:none;opacity:0;transition:opacity .6s ease var(--d,0s)}.mw-card.in .mw-cover{opacity:1}.mw-next{width:60vw}
   .mp-intro{height:auto}.mi-pin{position:static;height:auto;padding:56px 0}
 }
 /* About: a short intro, then five things I make off screen as cards you flip */
@@ -657,7 +658,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
     <nav class="mp-nav" aria-label="Sections">
       <a data-rv="rise" href="#mp-projects"><span class="mn-t">Projects</span></a>
       <a data-rv="rise" href="#mp-about"><span class="mn-t">About me</span></a>
-      <a data-rv="rise" href="#mp-cv"><span class="mn-t">CV</span></a>
+      <a data-rv="rise" href="#mp-cv"><span class="mn-t">CV</span></a><i class="mn-br" aria-hidden="true"></i>
       <a data-rv="rise" href="#mp-contact"><span class="mn-t">Contact</span></a>
       <a data-rv="rise" class="mp-hire" href="work-with-me/"><span class="mn-t">Work with me</span></a>
     </nav>
@@ -2547,6 +2548,10 @@ function stripTick() {
       const midY = (r.top - menuBox.top + r.height / 2) / vh - 0.5;
       if (!reduceMotion) card.querySelector('.mw-par').style.transform = `translate3d(0,${(-midY * 4).toFixed(2)}%,0)`;
       if (!card.classList.contains('in') && r.top - menuBox.top < vh * 0.9 && r.bottom > menuBox.top) { card.style.setProperty('--d', (k++ * 0.12).toFixed(2) + 's'); card.classList.add('in'); }
+      continue;
+    }
+    if (!pinned) {   // phones: a plain swipeable row. Nothing drifts or zooms as you swipe; every card is already in place once the row comes on screen
+      if (bandOn && !card.classList.contains('in')) { card.style.setProperty('--d', (Math.min(k++, 2) * 0.1).toFixed(2) + 's'); card.classList.add('in'); }
       continue;
     }
     const mid = (r.left + r.width / 2) / vw - 0.5;
