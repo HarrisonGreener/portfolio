@@ -2917,7 +2917,7 @@ function introShift() {
   const H = menu.clientHeight, g = introGeom(H);
   const top0 = mpIntro.offsetTop || 1, top = mpIntro.getBoundingClientRect().top - menu.getBoundingClientRect().top;
   const k = Math.min(1, Math.max(0, 1 - top / top0));
-  g.pin.style.setProperty('--sh', (reduceMotion ? g.full : g.full * easeIO(k)).toFixed(1) + 'px');
+  g.pin.style.setProperty('--sh', (g.full * easeIO(k)).toFixed(1) + 'px');   // tied to the scroll, so it is fine with reduced motion too
 }
 function placeMe() { const g = introGeom(menu.clientHeight); document.getElementById('miMe').style.setProperty('--me-y', (g.base + 18) + 'px'); introShift(); }
 addEventListener('resize', placeMe);
