@@ -2920,7 +2920,7 @@ function introShift() {
   const k = Math.min(1, Math.max(0, 1 - top / top0));
   g.pin.style.setProperty('--sh', (g.full * easeIO(k)).toFixed(1) + 'px');   // tied to the scroll, so it is fine with reduced motion too
 }
-function placeMe() { const g = introGeom(menu.clientHeight); document.getElementById('miMe').style.setProperty('--me-y', (g.base + 18) + 'px'); introShift(); }
+function placeMe() { const g = introGeom(menu.clientHeight); document.getElementById('miMe').style.setProperty('--me-y', g.base + 'px'); introShift(); }
 addEventListener('resize', placeMe);
 function cvGeom() {   // where the year counter sits; the travelling circle parks on the same spot
   const W = innerWidth, H = menu.clientHeight || innerHeight, vm = Math.min(W, H) / 100, mob = W < 760;
