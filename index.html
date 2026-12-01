@@ -2905,9 +2905,10 @@ const CV_ITEMS = [   // lane: 0 education, 1-3 design & digital, 4 hospitality
 ];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const cvDate = (d) => d ? `${MON[d[1] - 1]} ${d[0]}` : 'now';
-function introGeom(H) {   // the words start near the top of the green; once the band pins they have eased down to the middle
-  const pin = mpIntro.querySelector('.mi-pin'), wrap = pin.querySelector('.mp-wrap'), h = wrap.offsetHeight;
-  const base = wrap.offsetTop + h / 2, sticky = getComputedStyle(pin).position === 'sticky';
+function introGeom(H) {   // first view: the words sit centred in the green you can see under the menu; once the band pins they ease to the middle of the screen
+  const pin = mpIntro.querySelector('.mi-pin'), wrap = pin.querySelector('.mp-wrap'), h = wrap.offsetHeight, sticky = getComputedStyle(pin).position === 'sticky';
+  if (sticky) { const pad = Math.max(24, (H - mpIntro.offsetTop - h) / 2); if (Math.abs(parseFloat(pin.style.paddingTop || 0) - pad) > 0.5) pin.style.paddingTop = pad.toFixed(1) + 'px'; }
+  const base = wrap.offsetTop + h / 2;
   return { pin, base, full: sticky ? Math.max(0, H / 2 - base) : 0 };
 }
 function introCentre(H) {   // where the intro text's middle sits while its band is pinned
