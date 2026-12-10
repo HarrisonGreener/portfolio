@@ -4697,11 +4697,19 @@ function chapterTwo() {
       ['wool', 'A thread of green wool', 'Caught on the bench arm. Green wool, the same as the scarf Vera described. Fresh: the rain hasn’t had it yet.']];
     spots.forEach(([x, z], i) => { const [k, name, text] = kinds[i]; const G = new THREE.Group(); G.position.set(x, 0, z); scene.add(G);
       if (k === 'sketch') { const tx = canvasTex(256, 320, (c, w, h) => { c.fillStyle = '#ece6d6'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a2a2a'; c.lineWidth = 3; c.beginPath(); for (const [cx, r] of [[128, 60], [60, 34], [196, 34]]) { c.moveTo(cx - r, 200); c.quadraticCurveTo(cx - r, 200 - r * 1.6, cx, 200 - r * 2.2); c.quadraticCurveTo(cx + r, 200 - r * 1.6, cx + r, 200); } c.moveTo(10, 200); c.lineTo(246, 200); c.stroke(); for (let k2 = 0; k2 < 9; k2++) { c.beginPath(); c.moveTo(20 + k2 * 26, 200); c.lineTo(20 + k2 * 26, 260); c.stroke(); } c.font = 'italic 28px Georgia'; c.fillStyle = '#2a2a2a'; c.fillText('G.', 200, 300); c.fillStyle = '#1b1b1b'; c.beginPath(); c.moveTo(w, 0); c.lineTo(w - 60, 0); c.lineTo(w, 50); c.fill(); });
-        const pg = new THREE.Mesh(new THREE.PlaneGeometry(.42, .52), toon(0xffffff, { map: tx, side: THREE.DoubleSide })); pg.rotation.set(-Math.PI / 2, 0, .4); pg.position.y = .03; G.add(pg); }
-      else if (k === 'charcoal') { for (const [a, b] of [[0, 0], [.09, .05]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .07, 6), toon(0x111111)); c.rotation.set(Math.PI / 2, 0, a * 9 + .5); c.position.set(a, .015, b); G.add(c); } const sm = new THREE.Mesh(new THREE.CircleGeometry(.12, 12), toon(0x2a2a2a, { transparent: true, opacity: .6 })); sm.rotation.x = -Math.PI / 2; sm.position.y = .012; G.add(sm); }
-      else { const bn = bench(); G.add(bn); const th = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(.8, .5, .05), new THREE.Vector3(.86, .4, .1), new THREE.Vector3(.83, .28, .06), new THREE.Vector3(.88, .16, .12)]), 12, .008, 5), toon(0x3f8a4e)); G.add(th); circles.push([x, z, .9]); }
-      const ring = new THREE.Mesh(new THREE.RingGeometry(.45, .55, 32), new THREE.MeshBasicMaterial({ color: 0x73956f, transparent: true, opacity: .8, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .04; ring.visible = false; G.add(ring);
-      FX.push(tt => { ring.visible = S.tramp && !S.pav[k]; ring.scale.setScalar(1 + Math.sin(tt * 3) * .08); });
+        // his sketchbook, dropped open on the grass, and the torn-out pages blown about it
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(.62, .03, .44), toon(0x2a2624)); cover.position.y = .1; cover.rotation.y = .4; G.add(cover);
+        for (const sd of [-1, 1]) { const pgL = new THREE.Mesh(new THREE.BoxGeometry(.29, .02, .41), toon(0xefe9dc)); pgL.position.set(Math.cos(.4) * sd * .15, .125, -Math.sin(.4) * sd * .15); pgL.rotation.set(0, .4, sd * -.06); G.add(pgL); }
+        const pg = new THREE.Mesh(new THREE.PlaneGeometry(.42, .52), toon(0xffffff, { map: tx, side: THREE.DoubleSide })); pg.rotation.set(-Math.PI / 2, 0, -.5); pg.position.set(.75, .09, .35); G.add(pg);
+        for (const [px, pz, r] of [[-.8, .5, 1.2], [.3, -.85, 2.2], [1.4, -.3, .7]]) { const tp = new THREE.Mesh(new THREE.PlaneGeometry(.3, .38), toon(0xefe9dc, { side: THREE.DoubleSide })); tp.rotation.set(-Math.PI / 2 + .12, 0, r); tp.position.set(px, .09, pz); G.add(tp); } }
+      else if (k === 'charcoal') { for (const [a2, b2, r] of [[0, 0, .5], [.16, .1, 2.1]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .16, 8), toon(0x111111)); c.rotation.set(Math.PI / 2, 0, r); c.position.set(a2, .11, b2); G.add(c); }
+        const sm = new THREE.Mesh(new THREE.CircleGeometry(.35, 16), new THREE.MeshBasicMaterial({ color: 0x151515, transparent: true, opacity: .55, depthWrite: false })); sm.rotation.x = -Math.PI / 2; sm.position.y = .085; sm.scale.set(1.4, .7, 1); G.add(sm);
+        for (let q = 0; q < 6; q++) { const d2 = new THREE.Mesh(new THREE.PlaneGeometry(.06, .24), new THREE.MeshBasicMaterial({ color: 0x151515, transparent: true, opacity: .6, depthWrite: false })); d2.rotation.set(-Math.PI / 2, 0, q * 1.1); d2.position.set(Math.cos(q * 1.1) * .45, .086, Math.sin(q * 1.1) * .45); G.add(d2); } }
+      else { const bn = bench(); G.add(bn); const wool = toon(0x2f8a4a);
+        const th = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(.8, .52, .05), new THREE.Vector3(.9, .4, .12), new THREE.Vector3(.86, .25, .08), new THREE.Vector3(.95, .1, .2), new THREE.Vector3(1.2, .09, .5), new THREE.Vector3(1.5, .09, .45)]), 24, .02, 6), wool); G.add(th);
+        const scrap = new THREE.Mesh(new THREE.BoxGeometry(.28, .025, .14), wool); scrap.position.set(.86, .55, .02); scrap.rotation.set(.3, .2, -.5); G.add(scrap); circles.push([x, z, .9]); }
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.45, .55, 32), new THREE.MeshBasicMaterial({ color: 0x73956f, transparent: true, opacity: .8, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .1; ring.visible = false; G.add(ring); ring.scale.setScalar(1.6);
+      FX.push(tt => { ring.visible = S.tramp && !S.pav[k]; ring.scale.setScalar(1.6 + Math.sin(tt * 3) * .1); });
       PAVCLUES.push({ k, name, text, x, z }); });
   }
 }
@@ -4757,7 +4765,7 @@ function makeDragon() {
     const w = T(new THREE.ConeGeometry(.22, .5, 3), bronze, s * .3, .55, -.1); w.rotation.z = s * -1.1; w.scale.z = .2; }
   for (const [x, z] of [[-.17, .2], [.17, .2], [-.17, -.28], [.17, -.28]]) T(new THREE.CylinderGeometry(.05, .06, .22, 6), bronze, x, .1, z);
   const tail = T(new THREE.TorusGeometry(.2, .05, 6, 14, Math.PI * 1.4), bronze, 0, .25, -.45); tail.rotation.y = Math.PI / 2;
-  return { g, top };
+  return { g, top, gold };
 }
 function chapterThree() {
   // ---- the blind arch: the Pavilion wall that looks toward the Dome
@@ -4770,7 +4778,7 @@ function chapterThree() {
     const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; let clear = true; for (let r = 3; r < 16 && clear; r += .6) for (const s of [-4, -2, 0, 2, 4]) if (blockedPt(mx + nx * r + ux * s, mz + nz * r + uz * s) || pathNear(mx + nx * r + ux * s, mz + nz * r + uz * s, .2)) clear = false;
     if (!clear) continue; const sc = nx * tx + nz * tz + Math.min(len, 14) * .01; if (!best || sc > best.sc) best = { sc, mx, mz, nx, nz, ux, uz }; }
   if (!best) return; const w = { ...best, mx: best.mx + best.nx * 7.5, mz: best.mz + best.nz * 7.5 }, ry = Math.atan2(w.nx, w.nz);
-  CH3.wall = w; CH3.domeDir = Math.atan2(tx, tz);
+  CH3.wall = w; CH3.ry = ry; CH3.domeDir = Math.atan2(tx, tz); CH3.pavDir = Math.atan2(pc[0] - w.mx, pc[1] - w.mz);
   const G = new THREE.Group(); G.position.set(w.mx + w.nx * .02, 0, w.mz + w.nz * .02); G.rotation.y = ry; scene.add(G);
   const cream = toon(0xece5d2), shade = toon(0xd2c9b3), A = (geo, m, x, y, z, p = G) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
   // frame: two piers and an ogee head
@@ -4798,28 +4806,39 @@ function chapterThree() {
   // the plaque
   const plq = canvasTex(768, 256, (c, w2, h) => { c.fillStyle = '#3b2a16'; c.fillRect(0, 0, w2, h); c.strokeStyle = '#ffd970'; c.lineWidth = 8; c.strokeRect(10, 10, w2 - 20, h - 20); c.lineWidth = 2; c.strokeRect(24, 24, w2 - 48, h - 48);
     c.fillStyle = '#ffe08a'; c.textAlign = 'center'; c.font = 'italic bold 46px Georgia, serif'; c.fillText('Where the Prince’s horses slept,', w2 / 2, 112); c.fillText('there my dragons keep their watch.', w2 / 2, 176); c.font = 'bold 26px Georgia, serif'; c.fillText('G. P. R.', w2 / 2, 222); });
-  { const lec = new THREE.Group(); lec.position.set(3.6, 0, 3.2); lec.rotation.y = -.5; G.add(lec);
+  { const lec = new THREE.Group(); lec.position.set(0, 0, 6.2); lec.rotation.y = 0; G.add(lec);
     A(new THREE.BoxGeometry(.5, 1.0, .4), cream, 0, .5, 0, lec); const top = A(new THREE.BoxGeometry(1.5, .08, .6), shade, 0, 1.05, 0, lec); top.rotation.x = .5;
     const pl = A(new THREE.PlaneGeometry(1.35, .45), new THREE.MeshBasicMaterial({ map: plq }), 0, 1.095, .025, lec); pl.rotation.x = -(Math.PI / 2 - .5); }
   const L2W = (lx, lz) => [w.mx + w.nz * lx + w.nx * lz, w.mz - w.nx * lx + w.nz * lz];   // the folly's own frame: local x is (nz, -nx)
-  CH3.plaque = L2W(3.2, 4.4); circles.push([...L2W(3.6, 3.2), .45]);
+  CH3.plaque = L2W(0, 7.3); circles.push([...L2W(0, 6.2), .45]);
   // four dragons on plinths in an arc in front of the arch, each starting off looking the wrong way
   const goal = Math.round((CH3.domeDir - ry) / (Math.PI / 2));
   CH3.dragons = [-1.5, -.5, .5, 1.5].map((s, i) => { const d = makeDragon(); const x = w.mx + w.nx * (3.4 + Math.abs(s) * -.5) + w.ux * s * 2.4, z = w.mz + w.nz * (3.4 + Math.abs(s) * -.5) + w.uz * s * 2.4;
     d.g.position.set(x, 0, z); d.g.rotation.y = ry; scene.add(d.g); addSolid([[x - .55, z - .55], [x + .55, z - .55], [x + .55, z + .55], [x - .55, z + .55]]);
     const st = ((goal + [1, 2, 3, 1][i]) % 4 + 4) % 4; d.state = st; d.goal = ((goal % 4) + 4) % 4; d.cur = st * Math.PI / 2; d.x = x; d.z = z; d.top.rotation.y = d.cur;
-    FX.push((t, dt) => { const target = d.state * Math.PI / 2; d.cur += (target - d.cur) * Math.min(1, (dt || .016) * 7); d.top.rotation.y = d.cur; }); return d; });
+    FX.push((t, dt) => { const target = d.state * Math.PI / 2; d.cur += (target - d.cur) * Math.min(1, (dt || .016) * 7); d.top.rotation.y = d.cur; d.gold.color.setHex(d.state === d.goal ? 0x3fd47a : 0xf2d45a); }); return d; });
   // spotlight-ish lamp on the arch so it reads at night
   const L = new THREE.PointLight(0xffd8a0, 6, 14, 1.5); L.position.set(w.mx + w.nx * 4, 4.5, w.mz + w.nz * 4); scene.add(L);
   // the door you step through, once open
   CH3.door = [w.mx + w.nx * 1.4, w.mz + w.nz * 1.4];
   // drag marks across the gravel, from the clue spot towards the arch
+  // two heel-lines scuffed through the gravel, from the bench where the wool caught to the folly's door
+  { const from = PAVCLUES.find(q => q.k === 'wool') || PAVCLUES[PAVCLUES.length - 1], tx2 = w.mx + w.nx * 2, tz2 = w.mz + w.nz * 2;
+    if (from) { let path = rgPath(from.x, from.z, tx2, tz2); if (!path || path.length < 2) path = [[from.x, from.z], [tx2, tz2]];
+      const DM = new THREE.Group(); scene.add(DM); const mm = new THREE.MeshBasicMaterial({ color: 0x1c1612, transparent: true, opacity: .55, depthWrite: false }), gm = new THREE.PlaneGeometry(.07, .62);
+      for (let k = 1; k < path.length; k++) { const [ax, az] = path[k - 1], [bx, bz] = path[k], L = Math.hypot(bx - ax, bz - az); if (L < .2) continue; const dx = (bx - ax) / L, dz = (bz - az) / L;
+        for (let t = 0; t < L; t += .7) { const x = ax + dx * t, z = az + dz * t; if (blockedPt(x, z)) continue; const wob = Math.sin((x + z) * 1.7) * .08;
+          for (const sd of [-.19, .19]) { const m = new THREE.Mesh(gm, mm); m.rotation.set(-Math.PI / 2, 0, -Math.atan2(dx, dz) + wob); m.position.set(x - dz * sd, .07, z + dx * sd); DM.add(m); } } }
+      DM.visible = false; FX.push(() => { DM.visible = !!S.tramp; }); CH3.drag = path; } }
   CH3.ok = true;
   buildTunnel(); zaraArch(); designerAtSite();
 }
+const lookingAt = (d) => { const h = CH3.ry + d.state * Math.PI / 2, df = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  if (df(h, CH3.domeDir) < Math.PI / 4 + .01) return 'towards the Dome, the Prince\u2019s old stables'; if (df(h, CH3.pavDir) < Math.PI / 4) return 'at the Pavilion';
+  if (df(h, 0) < Math.PI / 4) return 'down towards the sea'; return 'off ' + compassName(h) + ', at nothing much'; };
 const compassName = a => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][((Math.round((Math.PI - a) / (Math.PI / 4)) % 8) + 8) % 8];
 function turnDragon(d) {
-  if (CH3.solved) return; d.state = (d.state + 1) % 4; sfx('stone' + (1 + (Math.random() * 6 | 0)), .9, .6); shake = .15;
+  if (CH3.solved) return; d.state = (d.state + 1) % 4; sfx('stone' + (1 + (Math.random() * 6 | 0)), .9, .6); shake = .15; if (d.state === d.goal) setTimeout(() => sfx('bell', .25, 1.6), 250);
   if (CH3.dragons.every(q => q.state === q.goal)) { CH3.solved = true; setTimeout(openWall, 700); }
 }
 function openWall() {
@@ -4974,7 +4993,7 @@ function finale() {
 
 interact.push(
   ...[0, 1, 2, 3].map(i => ({ get x() { const d = CH3.dragons && CH3.dragons[i]; return d && S.ch2done && !CH3.solved ? d.x + CH3.wall.nx * 1.1 : 1e6; }, get z() { const d = CH3.dragons && CH3.dragons[i]; return d ? d.z + CH3.wall.nz * 1.1 : 1e6; }, r: 1.6,
-    get label() { const d = CH3.dragons[i]; return `Turn the dragon (it's looking ${compassName(CH3.wall ? Math.atan2(CH3.wall.nx, CH3.wall.nz) + d.state * Math.PI / 2 : 0)})`; }, use() { turnDragon(CH3.dragons[i]); objectives(); } })),
+    get label() { const d = CH3.dragons[i]; return `Turn the dragon (it's looking ${lookingAt(d)})`; }, use() { turnDragon(CH3.dragons[i]); objectives(); } })),
   { get x() { return CH3.plaque && S.ch2done && !CH3.opened ? CH3.plaque[0] : 1e6; }, get z() { return CH3.plaque ? CH3.plaque[1] : 1e6; }, r: 1.8, label: 'Read the brass plaque',
     use() { openPanel(`<h2>A brass plaque</h2><div class="doc"><p style="font-family:Georgia,serif;font-style:italic;font-size:22px;text-align:center">Where the Prince’s horses slept,<br>there my dragons keep their watch.</p><p style="text-align:right">G. P. R.</p></div><p class="line">The Prince kept his horses in the great stables across the gardens. These days they call it the Dome.</p><div class="row"><button class="btn" id="ok">Right</button></div>`); $('ok').onclick = closePanel; if (!S.plaque) { S.plaque = true; say(['ch3_d1']); } } },
   { get x() { return CH3.opened && !PUB.inside ? CH3.door[0] : 1e6; }, get z() { return CH3.door ? CH3.door[1] : 1e6; }, r: 2.2, label: 'Go down the hidden stair', use() { enterTunnel(); } },
