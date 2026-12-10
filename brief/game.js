@@ -3161,6 +3161,26 @@ function lanesLife(data) {
   window.__lanesLife = { shops: nShops, bunting: nBunt, props: nProps, shoppers: shoppers.length };
 }
 
+/* Shelter Hall's two flights, one down each side of the hall, registered with the other seafront stairs so the
+   promenade railing opens at the top and they're walkable; any older flight that would run into the hall is dropped */
+function shelterStairs(data) {
+  const b = data.b.find(q => q[2] === 'Shelter Hall'); if (!b || !SF.wall.length) return; const P = b[0];
+  const cx = P.reduce((a, q) => a + q[0], 0) / P.length, cz = P.reduce((a, q) => a + q[1], 0) / P.length;
+  const near = x => SF.wall.reduce((m, e) => !m || Math.abs(e[0] - x) < Math.abs(m[0] - x) ? e : m, null);
+  // line the hall up with the wall's chord between its two wing ends, so the curve of the sea wall doesn't leave it floating or buried
+  const eL = near(cx - 16), eR = near(cx + 16), e0 = near(cx); let ux = eR[0] - eL[0], uz = eR[1] - eL[1]; const ul = Math.hypot(ux, uz); ux /= ul; uz /= ul;
+  let sx = -uz, sz = ux; if (sx * -e0[5] + sz * -e0[6] < 0) { sx = -sx; sz = -sz; }
+  const mxC = (eL[0] + eR[0]) / 2, mzC = (eL[1] + eR[1]) / 2, dOff = (e0[0] - mxC) * sx + (e0[1] - mzC) * sz;   // the wall bows out a little in the middle
+  const ox = mxC + sx * (Math.max(0, dOff) + .1), oz = mzC + sz * (Math.max(0, dOff) + .1), ry = Math.atan2(sx, sz), cR = Math.cos(ry), sR = Math.sin(ry);
+  const W2 = (lx, lz) => [ox + cR * lx + sR * lz, oz - sR * lx + cR * lz];
+  SF.shelter = { ox, oz, ry, sx, sz };
+  SF.stairs = SF.stairs.filter(st => { const dx = st.x - ox, dz = st.z - oz, lx = dx * cR - dz * sR; return Math.abs(lx) > 26; });
+  // each flight starts from the actual wall beside it and runs straight down its face
+  for (const x0 of [-18.6, 16.4]) { const [tx, tz] = W2(x0 + 1.1, 0); const e = SF.wall.reduce((m, q) => !m || Math.hypot(q[0] - tx, q[1] - tz) < Math.hypot(m[0] - tx, m[1] - tz) ? q : m, null);
+    const s2x = -e[5], s2z = -e[6]; let n2x = s2z, n2z = -s2x; if (n2x * cR + n2z * -sR < 0) { n2x = -n2x; n2z = -n2z; }
+    SF.stairs.push({ x: e[0] + s2x * .05 - n2x * 1.1, z: e[1] + s2z * .05 - n2z * 1.1, ux: s2x, uz: s2z, nx: n2x, nz: n2z, L: 11, W: 2.2, shelter: true }); }
+}
+
 /* ---------- front doors all over town: panelled, painted, with a fanlight, a step and a knocker, some with a lamp over
    or milk on the step, so blank stretches of wall read as houses people live in ---------- */
 function streetDoors() {
@@ -3651,8 +3671,8 @@ function seafront(data) {
   //      round porthole windows and tall arched windows with curved iron balconies, its roof level with the upper prom
   //      as a terrace edged in mint-green railings, a glazed octagonal pavilion on top under a zinc roof and lantern,
   //      and flights of steps down either side
-  { const sh = namedB.get('Shelter Hall') || [-100, 370]; let best = null; for (const e of SF.wall) { const d = Math.abs(e[0] - sh[0]); if (!best || d < best[0]) best = [d, e]; }
-    if (best) { const e = best[1], sx = -e[5], sz = -e[6], ox = e[0] + sx * .1, oz = e[1] + sz * .1, ry = Math.atan2(sx, sz);
+  { const F = SF.shelter;
+    if (F) { const { sx, sz, ox, oz, ry } = F;
       const g = new THREE.Group(); g.position.set(ox, LOW, oz); g.rotation.y = ry; SFG.add(g); const H = -LOW;   // local +z runs out to sea, y=0 is the lower prom
       const A = (geo, m, px, py, pz, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
       const brickT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#7a3324'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 12) for (let x = ((y / 12) % 2) * 14; x < w + 28; x += 28) { const v = (x * 13 + y * 7) % 26; c.fillStyle = `rgb(${168 + v},${78 + v / 2},${58 + v / 3})`; c.fillRect(x - 13, y + 1, 26, 10); } });
@@ -3701,10 +3721,6 @@ function seafront(data) {
       // tables and parasols out on the terrace either side of the octagon, and on the promenade in front
       for (const tx of [-12.5, -9.8, 9.8, 12.5]) { A(new THREE.CylinderGeometry(.35, .35, .04, 12), toon(0xf2efe6), tx, H + .74, 3.2); A(new THREE.CylinderGeometry(.03, .03, .74, 5), dark, tx, H + .37, 3.2); for (const s of [-1, 1]) A(new THREE.BoxGeometry(.4, .45, .4), toon(0x9a7a4e), tx + s * .6, H + .23, 3.2); }
       for (const [tx, tz] of [[-12, 9], [-9, 12.5], [9, 12.5], [12, 9], [-4, 15], [4, 15], [0, 17]]) { A(new THREE.CylinderGeometry(.35, .35, .04, 12), toon(0xf2efe6), tx, .74, tz); A(new THREE.CylinderGeometry(.03, .03, .74, 5), dark, tx, .37, tz); for (const s of [-1, 1]) A(new THREE.BoxGeometry(.4, .45, .4), toon(0x9a7a4e), tx + s * .6, .23, tz); }
-      // the staircases either side: a flight down from the upper prom to the lower, mint railings on the open side
-      for (const s of [-1, 1]) { const x0 = s * 17.5; for (let k = 0; k < 14; k++) { const yy = H - (k + 1) * H / 14; A(new THREE.BoxGeometry(2.2, .2, .42), stone, x0, yy + .1, 1 + k * .42); }
-        const st = A(new THREE.BoxGeometry(.08, .08, 6.2), mint, x0 + s * 1.1, H / 2 + 1, 3.9); st.rotation.x = Math.atan2(H, 5.9);
-        A(new THREE.BoxGeometry(2.6, H, .3), brick, x0, H / 2, 7.2).visible = false; }
       const glow = new THREE.PointLight(0xffd59a, 8, 18, 1.5); glow.position.set(ox + sx * cz, LOW + H + 2, oz + sz * cz); scene.add(glow);
       // collisions: the hall on the lower prom; keep huts, benches and deckchairs out of its footprint
       const cR = Math.cos(ry), sR = Math.sin(ry), W2 = (lx, lz) => [ox + cR * lx + sR * lz, oz - sR * lx + cR * lz];
@@ -5596,7 +5612,7 @@ function G_IMG(px, col = 'green') { return `<img src="brand/greener-g-${col}.svg
     const data = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
     loadEl.textContent = 'Raising the buildings…';
     await new Promise(r => setTimeout(r, 30));
-    computeSeafront(data); pierStairs(); westernTerrace(data); buildCity(data); busShelters(data); clockTower(); crimeScene(); pavilion(); { const c0 = circles.length, s0 = solids.length; pierEntrance(); pierFull(); for (let i = c0; i < circles.length; i++) circles[i][3] = circles[i][3] || 'hi'; for (let i = s0; i < solids.length; i++) solids[i].lvl = 'hi'; } aquarium(); warMemorial(); landmarks(); pavilionGates(); pavilionPlanting(data); kerbsAndTrees(); cullStreetLamps(); quietMan(); chapterTwo(); regentCinema(); decorateFacades(); streetFurniture(); shopfronts(); gardens(); seafront(data); buildingSite(); livedIn(); streetPlates(data); tramLines(data); lanesDressing(data); lanesLife(data); shopSigns(); spawnGulls(); setupPlaces(); setupQuips(); fingerposts(data); routeGraph(data); deadEnds(data); streetDoors(); chapterThree(); promShelters(); streetLife(); steamVents(); pigeons(); dropLower(); updateLampLights();
+    computeSeafront(data); pierStairs(); shelterStairs(data); westernTerrace(data); buildCity(data); busShelters(data); clockTower(); crimeScene(); pavilion(); { const c0 = circles.length, s0 = solids.length; pierEntrance(); pierFull(); for (let i = c0; i < circles.length; i++) circles[i][3] = circles[i][3] || 'hi'; for (let i = s0; i < solids.length; i++) solids[i].lvl = 'hi'; } aquarium(); warMemorial(); landmarks(); pavilionGates(); pavilionPlanting(data); kerbsAndTrees(); cullStreetLamps(); quietMan(); chapterTwo(); regentCinema(); decorateFacades(); streetFurniture(); shopfronts(); gardens(); seafront(data); buildingSite(); livedIn(); streetPlates(data); tramLines(data); lanesDressing(data); lanesLife(data); shopSigns(); spawnGulls(); setupPlaces(); setupQuips(); fingerposts(data); routeGraph(data); deadEnds(data); streetDoors(); chapterThree(); promShelters(); streetLife(); steamVents(); pigeons(); dropLower(); updateLampLights();
     { const [bx, bz] = findFree(15.5, -21.5); parkBike(bx, bz, 2.4); }
     scene.traverse(o => { if (o.isMesh && !o.castShadow && o.geometry && o.geometry.type !== 'BufferGeometry' && !o.isInstancedMesh && o !== moon) { o.castShadow = true; o.receiveShadow = true; } });
     hands.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
