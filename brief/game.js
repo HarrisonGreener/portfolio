@@ -4055,39 +4055,120 @@ function middlemanTalk() {
   };
   show();
 }
-function startFight() {
-  const tg = PUB.manPos || [lanesTarget.x, lanesTarget.z], dx = tg[0] - player.x, dz = tg[1] - player.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(2.8, Math.max(2.1, d - .1));
-  const hx = player.x + dx / d * rr, hz = player.z + dz / d * rr; if (PUB.man) PUB.man.g.visible = false;
-  const h = toonPerson('heavy'); h.g.position.set(hx, 0, hz); scene.add(h.g);
-  fight = { h, hp: 10, you: 5, state: 'intro', t: 0, cd: 0, dodge: 0, dodgeDir: 0, punch: null, ko: 0, hx, hz };
-  S.mode = 'fight'; keys.clear(); prompt.classList.add('hide'); hands.visible = false; fists.visible = true; $('fighthud').classList.remove('hide'); fightHud();
-  narrate(['f_h1', 'f_d1', 'f_h2', 'f_h3']);
-  setTimeout(() => { if (fight && fight.state === 'intro') { fight.state = 'idle'; fight.t = 1.2; toast('J or click to jab · K or right-click for a haymaker · A / D to dodge'); } }, 9500);
+/* ======================================================================================================================
+   THE BRAWL. Both fights run on this: you move freely (WASD, mouse to look), he circles you and guards his front.
+   Jab (left click / J), hook (right click / K): jab, jab, hook inside the rhythm is a combo. Block: hold Q or Shift,
+   and time it just before he lands to parry and stagger him. Dodge: Space (with a direction). Punching drains stamina,
+   so mashing gets you nowhere: he reads it, blocks it and counters. Get round his side, wait out his haymaker, knock
+   him into the crates, pick up a plank. When he goes down: slow motion and a comic-strip panel.
+   ====================================================================================================================== */
+const BRAWL_CFG = {};
+function startFight(cfg) {
+  cfg = cfg || {};
+  const tg = cfg.at || PUB.manPos || [lanesTarget.x, lanesTarget.z], dx = tg[0] - player.x, dz = tg[1] - player.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(2.8, Math.max(2.1, d - .1));
+  const hx = player.x + dx / d * rr, hz = player.z + dz / d * rr; if (!cfg.at && PUB.man) PUB.man.g.visible = false; if (cfg.hide) cfg.hide.visible = false;
+  const h = toonPerson(cfg.key || 'heavy', { seed: cfg.seed || 0, noProp: true }); h.g.position.set(hx, 0, hz); scene.add(h.g);
+  const props = (cfg.props || pubProps)(hx, hz);
+  fight = { cfg, h, hp: cfg.hp || 14, maxHp: cfg.hp || 14, you: 8, maxYou: 8, sta: 100, staT: 0, state: 'intro', t: 0, x: hx, z: hz, face: Math.atan2(player.x - hx, player.z - hz),
+    act: null, block: false, blockT: -9, iframe: 0, dash: null, combo: [], comboT: 0, recent: [], read: 0, circle: Math.random() < .5 ? 1 : -1, circleT: 2, stun: 0, kb: null, props, plank: 0, slow: 0, flinch: 0, punch: null, ko: 0 };
+  S.mode = 'fight'; keys.clear(); prompt.classList.add('hide'); hands.visible = false; fists.visible = true; $('fighthud').classList.remove('hide'); $('obj').style.visibility = 'hidden'; $('foeName').textContent = cfg.name || 'The Middleman'; fightHud();
+  narrate(cfg.intro || ['f_h1', 'f_d1', 'f_h2', 'f_h3']);
+  setTimeout(() => { if (fight && fight.state === 'intro') { fight.state = 'idle'; fight.t = 1.2; toast('Click / J jab · right-click / K hook · hold Q or Shift to block (time it to parry) · Space to dodge · circle him: he guards his front'); } }, cfg.introMs || 9500);
 }
-function fightHud() { if (!fight) return; $('hpYou').style.width = fight.you / 5 * 100 + '%'; $('hpHim').style.width = Math.max(0, fight.hp) / 10 * 100 + '%'; }
+// a couple of things in the pub to fall into
+function pubProps(hx, hz) {
+  const out = [], tries = [[2.2, .8], [-2.1, 1.2], [1.5, -2], [-1.8, -1.6]];
+  for (const [ox, oz] of tries) { const x = hx + ox, z = hz + oz; if (blocked(x, z)) continue; out.push(makeBreakable(x, z, out.length % 2 ? 'chair' : 'crate')); if (out.length >= 2) break; }
+  return out;
+}
+function makeBreakable(x, z, kind) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); const wood = toon(kind === 'crate' ? 0x8a6a44 : 0x5a3e2a), parts = [];
+  const P = (geo, px, py, pz) => { const m = new THREE.Mesh(geo, wood); m.position.set(px, py, pz); m.castShadow = true; g.add(m); parts.push(m); };
+  if (kind === 'crate') { for (const [a, b] of [[0, .3], [0, .9]]) { P(new THREE.BoxGeometry(.7, .55, .7), a, b, 0); } }
+  else if (kind === 'barrel') { const m = new THREE.Mesh(new THREE.CylinderGeometry(.32, .36, .9, 12), wood); m.position.y = .45; g.add(m); parts.push(m); }
+  else { P(new THREE.BoxGeometry(.45, .05, .45), 0, .46, 0); P(new THREE.BoxGeometry(.45, .5, .05), 0, .72, -.2); for (const [a, b] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) P(new THREE.BoxGeometry(.05, .46, .05), a, .23, b); }
+  return { g, x, z, r: kind === 'barrel' ? .4 : .45, parts, broken: false, kind };
+}
+function smash(p) {
+  if (p.broken) return; p.broken = true; sfxPlay(['crate'], .9); shake = .4;
+  p.parts.forEach(m => { const v = [(Math.random() - .5) * 4, 2 + Math.random() * 3, (Math.random() - .5) * 4], sp = [(Math.random() - .5) * 9, (Math.random() - .5) * 9]; const t0 = performance.now();
+    m.scale.multiplyScalar(.6); FX.push(() => { const k = (performance.now() - t0) / 1000; if (k > 2.5) { m.visible = false; return; } m.position.x += v[0] * .016; m.position.z += v[2] * .016; v[1] -= 9.8 * .016; m.position.y = Math.max(.05, m.position.y + v[1] * .016); m.rotation.x += sp[0] * .016; m.rotation.z += sp[1] * .016; }); });
+}
+// sound helpers: play one of several takes, or fall back to a synthesised thump if the takes aren't loaded
+function sfxPlay(names, vol = 1, rate = 1) { const ok = names.filter(n => SFX[n]); if (ok.length) return sfx(ok[Math.random() * ok.length | 0], vol, rate * (.94 + Math.random() * .12)); thud(vol > .7); return null; }
+function fightHud() { if (!fight) return; $('hpYou').style.width = fight.you / fight.maxYou * 100 + '%'; $('hpHim').style.width = Math.max(0, fight.hp) / fight.maxHp * 100 + '%'; $('staYou').style.width = fight.sta + '%'; $('staYou').style.opacity = fight.sta < 25 ? .5 + Math.sin(performance.now() / 90) * .3 : 1; }
 function pow(text, x, y, big) { const el = document.createElement('div'); el.className = 'pow' + (big ? ' big' : ''); el.textContent = text; el.style.left = x + '%'; el.style.top = y + '%'; document.body.appendChild(el); setTimeout(() => el.remove(), 700); }
-function thud(heavy) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(heavy ? 120 : 170, t); o.frequency.exponentialRampToValueAtTime(45, t + .18); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g).connect(sfxBus || AC.destination); o.start(t); o.stop(t + .3); }
+function thud(heavy) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(heavy ? 120 : 170, t); o.frequency.exponentialRampToValueAtTime(45, t + .18); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g); g.connect(sfxBus || AC.destination); o.start(t); o.stop(t + .3); }
+const PUNCH = { jab: { wind: .1, rec: .3, dmg: 1, cost: 14, reach: 1.95 }, hook: { wind: .24, rec: .5, dmg: 2, cost: 26, reach: 1.9 } };
 function playerPunch(kind) {
-  if (!fight || fight.state === 'intro' || fight.state === 'down' || fight.state === 'out' || fight.cd > 0 || fight.dodge > 0) return;
-  fight.cd = kind === 'hay' ? .75 : .3; fight.punch = { side: kind === 'hay' ? 'R' : (fight.lastJab === 'L' ? 'R' : 'L'), t: 0, kind };
-  if (kind !== 'hay') fight.lastJab = fight.punch.side;
-  setTimeout(() => {
-    if (!fight || fight.state === 'down') return;
-    const guarded = fight.state === 'idle' && Math.random() < (kind === 'hay' ? .25 : .4);
-    if (guarded) { pow('BLOCK', 48, 40); thud(false); return; }
-    const dmg = (kind === 'hay' ? 2 : 1) * (fight.state === 'windup' ? 2 : 1);
-    fight.hp -= dmg; fight.flinch = .35; thud(kind === 'hay'); pow(['POW!', 'BIFF!', 'WHAM!', 'SOCK!', 'BAM!'][Math.random() * 5 | 0], 40 + Math.random() * 18, 28 + Math.random() * 18, kind === 'hay' || dmg > 1);
-    if (fight.state === 'windup') { fight.state = 'idle'; fight.t = 1.0; pow('COUNTER!', 50, 22, true); }
-    fightHud();
-    if (fight.hp <= 0) winFight();
-  }, kind === 'hay' ? 260 : 120);
+  const f = fight; if (!f || f.state === 'intro' || f.state === 'down' || f.state === 'out' || f.act || f.dash) return;
+  if (kind === 'hay') kind = 'hook'; const P = PUNCH[kind], tired = f.sta < P.cost;
+  f.sta = Math.max(0, f.sta - P.cost); f.staT = .7;
+  // the rhythm: a punch thrown inside the window after the last one carries the combo on
+  const now = performance.now() / 1000; if (now - f.comboT > .75) f.combo = []; f.combo.push(kind); f.comboT = now;
+  const isCombo = f.combo.length >= 3 && f.combo.slice(-3).join() === 'jab,jab,hook';
+  f.recent.push(now); f.recent = f.recent.filter(q => now - q < 1.6);
+  const side = kind === 'hook' ? 'R' : (f.lastJab === 'L' ? 'R' : 'L'); if (kind === 'jab') f.lastJab = side;
+  f.act = { kind, t: 0, wind: P.wind * (tired ? 1.8 : 1), rec: P.rec * (tired ? 1.5 : 1), hit: false, side, combo: isCombo, tired };
+  f.punch = { side, t: 0, kind: kind === 'hook' ? 'hay' : 'jab' };
+  sfxPlay(['whoosh1', 'whoosh2', 'whoosh3'], .45, kind === 'hook' ? .85 : 1.1);
+}
+function landPunch() {
+  const f = fight, a = f.act, P = PUNCH[a.kind], dx = f.x - player.x, dz = f.z - player.z, d = Math.hypot(dx, dz);
+  const fwd = Math.atan2(-dx, -dz), off = Math.abs(Math.atan2(Math.sin(fwd - yaw), Math.cos(fwd - yaw)));
+  if (d > P.reach + (f.plank ? .5 : 0) || off > .7) { pow('WHIFF', 50, 48); return; }
+  // which way is he facing compared to where the punch came from? his guard only covers his front
+  const fromAng = Math.atan2(player.x - f.x, player.z - f.z), rel = Math.abs(Math.atan2(Math.sin(fromAng - f.face), Math.cos(fromAng - f.face)));
+  const open = f.state === 'stagger' || f.state === 'stun' || f.state === 'recover' || f.state === 'charge' || rel > 1.15;
+  const now = performance.now() / 1000, mash = f.recent.length >= 4;
+  let guardChance = a.kind === 'jab' ? .45 : .3; guardChance += f.read * .1; if (mash) guardChance += .3; if (a.tired) guardChance += .25;
+  if (!open && (f.state === 'idle' || f.state === 'circle' || f.state === 'approach') && Math.random() < guardChance) {
+    f.read = Math.min(4, f.read + 1); sfxPlay(['block1', 'block2'], .7); pow('BLOCKED', 48, 40); f.flinch = .12;
+    if (mash || f.read >= 3) { f.read = 0; pow('HE READS YOU', 50, 26, true); foeAttack('counter'); }
+    return; }
+  f.read = Math.max(0, f.read - 1);
+  let dmg = P.dmg * (a.tired ? .5 : 1) + (f.plank ? 1 : 0) + (rel > 1.15 ? 1 : 0); if (a.combo) dmg += 2; if (f.state === 'stagger') dmg += 1;
+  f.hp -= dmg; f.flinch = .3; shake = Math.max(shake, a.kind === 'hook' ? .25 : .12);
+  sfxPlay(a.kind === 'hook' || a.combo ? ['punch3', 'punch4'] : ['punch1', 'punch2'], a.kind === 'hook' ? 1 : .8); setTimeout(() => sfxPlay(['grunt1', 'grunt2', 'grunt3'], .7), 60);
+  if (f.plank) { f.plank--; sfxPlay(['crate'], .4, 1.4); if (!f.plank) { pow('PLANK SNAPS', 50, 30); } }
+  pow(a.combo ? 'COMBO!' : rel > 1.15 ? 'SIDE SHOT!' : ['POW!', 'BIFF!', 'WHAM!', 'SOCK!', 'BAM!'][Math.random() * 5 | 0], 38 + Math.random() * 22, 26 + Math.random() * 18, a.kind === 'hook' || a.combo);
+  // a hook or a combo drives him back: into a crate, if there's one behind him
+  if (a.kind === 'hook' || a.combo) { const k = a.combo ? 1.4 : .8; f.kb = { vx: dx / (d || 1) * k * 4, vz: dz / (d || 1) * k * 4, t: .22 }; if (f.state === 'windup' || f.state === 'strike') { pow('INTERRUPTED', 50, 20, true); } f.state = a.combo ? 'stagger' : 'recover'; f.t = a.combo ? 1.1 : .45; f.combo = []; }
+  fightHud(); if (f.hp <= 0) winFight();
+}
+// his moves: jab flurry, telegraphed haymaker, the charge, and the quick counter when he's read your mashing
+function foeAttack(kind) {
+  const f = fight; if (!f) return;
+  const M = { flurry: { wind: .42, hits: 2, gap: .3, dmg: 1, reach: 1.9 }, hay: { wind: .9, hits: 1, dmg: 2, reach: 2.1 }, counter: { wind: .18, hits: 1, dmg: 1, reach: 2.1 }, charge: { wind: .65, hits: 1, dmg: 2, reach: 1.4 } }[kind];
+  f.atk = { kind, ...M, n: 0 }; f.state = 'windup'; f.t = M.wind; if (kind === 'hay') { pow('!', 50, 30, true); sfxPlay(['grunt3'], .6, .8); } if (kind === 'charge') { pow('!!', 50, 30, true); sfxPlay(['grunt2'], .7, .8); }
+}
+function foeStrike() {
+  const f = fight, a = f.atk, d = Math.hypot(f.x - player.x, f.z - player.z), now = performance.now() / 1000;
+  const toP = Math.atan2(player.x - f.x, player.z - f.z), aim = Math.abs(Math.atan2(Math.sin(toP - f.face), Math.cos(toP - f.face)));
+  if (f.iframe > 0 || d > a.reach || aim > .8) { pow('MISSED', 50, 50); sfxPlay(['whoosh1', 'whoosh2'], .6, .8); return false; }
+  if (f.block) {
+    if (now - f.blockT < .2) { pow('PARRY!', 50, 36, true); sfxPlay(['block1', 'block2'], 1, .8); f.state = 'stagger'; f.t = 1.4; f.atk = null; shake = .2; return 'parry'; }
+    if (f.sta >= 10) { f.sta -= a.kind === 'hay' ? 30 : 12; f.staT = .7; sfxPlay(['block1', 'block2'], .8); pow('GUARD', 46, 52); if (a.kind === 'hay' || a.kind === 'charge') { f.you -= .5; shake = .2; } fightHud(); return false; }
+    pow('GUARD BROKEN', 50, 40, true); }
+  f.you -= a.dmg; shake = a.dmg > 1 ? .5 : .3; sfxPlay(a.dmg > 1 ? ['punch3', 'punch4'] : ['punch1', 'punch2'], 1); setTimeout(() => sfxPlay(['oof1', 'oof2'], .8), 80);
+  pow(a.dmg > 1 ? 'KRAK!' : 'OOF!', 42 + Math.random() * 14, 55, a.dmg > 1); fightHud();
+  if (f.you <= 0) { f.state = 'out'; narrate([fight.cfg.lose || 'f_lose']); setTimeout(() => iris(true).then(() => { endFight(false); iris(false); }), 2600); }
+  return true;
 }
 function winFight() {
-  fight.state = 'down'; fight.t = 0; fight.h.g.rotation.order = 'YXZ';
+  const f = fight; if (f.state === 'down') return; f.state = 'down'; f.t = 0; f.h.g.rotation.order = 'YXZ'; f.slow = 1.8;
+  sfxPlay(['punch4', 'punch3'], 1.2, .7); setTimeout(() => sfxPlay(['bodyfall'], 1), 900);
+  // the comic-strip panel: halftone, a slanted frame, a word balloon
+  const cp = document.createElement('div'); cp.id = 'comicko'; cp.innerHTML = `<div class="ck-frame"><div class="ck-pow">KA-POW!</div><div class="ck-cap">${f.cfg.koCaption || 'Lights out.'}</div></div>`; document.body.appendChild(cp);
+  setTimeout(() => cp.classList.add('show'), 30); setTimeout(() => { cp.classList.remove('show'); setTimeout(() => cp.remove(), 500); }, 2600);
+  setTimeout(() => { if (!fight) return; (f.cfg.onWin || (f.cfg.onEnd ? () => endFight(true) : pubWin))(); }, 3000);
+}
+function pubWin() {
   say(['f_h4', 'f_h5', 'f_d3']).then(() => { if (!fight) return;
     openPanel(`<h2>He talks. Sort of.</h2><p style="margin:4px 0 0;color:var(--grey)">The Quiet Man · the corner by the window</p><p style="max-width:48ch">No name. Not for love nor a split lip: the designer's too good to share. But the rest came out between breaths. Two pints of bitter at twenty to midnight, a bit of business, and then his man said he was starving and went off for fish and chips. On the pier.</p><div class="row" style="margin-top:18px"><button class="btn" id="ok">Head for the pier</button></div>`);
     $('ok').onclick = () => { closePanel(); endFight(true); }; });
 }
+
 // beaten, not dead: he slides down onto the floor of his corner, legs out, back to the panelling, head lolling, nose bleeding
 function sitDazed(m) { if (m.dazed) return; m.dazed = true; m.hurt && m.hurt();
   m.hip.position.y = .13; m.baseHip = .13; m.legs.forEach((l, k) => { l.h.rotation.set(-1.45, 0, (k ? -1 : 1) * .18); });
@@ -4095,42 +4176,89 @@ function sitDazed(m) { if (m.dazed) return; m.dazed = true; m.hurt && m.hurt();
   m.arms.forEach((a, k) => { a.sh.rotation.set(-.35, 0, (k ? -1 : 1) * .45); if (a.e) a.e.rotation.set(-.6, 0, 0); });
   FX.push(t => { if (!PUB.inside) return; m.head.rotation.x = .38 + Math.sin(t * .9) * .06; m.head.rotation.z = .22 + Math.sin(t * .5) * .08; m.torso.scale.y = 1 + Math.sin(t * 1.4) * .015; }); }
 function endFight(won) {
-  fists.visible = false; hands.visible = true; $('fighthud').classList.add('hide');
-  if (won) { fightDone = true; if (fight) { scene.remove(fight.h.g); if (PUB.man) { const m = PUB.man; m.g.visible = true; sitDazed(m); } } fight = null; S.mode = 'play'; S.pub = true; unlock('chips'); if (PIER_CHIPS) GOAL = new THREE.Vector3(PIER_CHIPS.fx, 0, PIER_CHIPS.fz); objectives(); toast('New lead: the fish & chip stand on the Palace Pier'); }
-  else { if (fight) scene.remove(fight.h.g); fight = null; S.mode = 'play'; if (PUB.man) PUB.man.g.visible = true; }
+  const f = fight; fists.visible = false; hands.visible = true; $('fighthud').classList.add('hide'); $('obj').style.visibility = '';
+  if (f) { f.props.forEach(p => { if (!p.keep) scene.remove(p.g); }); }
+  if (f && f.cfg.onEnd) { scene.remove(f.h.g); fight = null; S.mode = 'play'; f.cfg.onEnd(won, f); return; }
+  if (won) { fightDone = true; if (f) { scene.remove(f.h.g); if (PUB.man) { const m = PUB.man; m.g.visible = true; sitDazed(m); } } fight = null; S.mode = 'play'; S.pub = true; unlock('chips'); if (PIER_CHIPS) GOAL = new THREE.Vector3(PIER_CHIPS.fx, 0, PIER_CHIPS.fz); objectives(); }
+  else { if (f) scene.remove(f.h.g); fight = null; S.mode = 'play'; if (PUB.man) PUB.man.g.visible = true; }
 }
 let fightDone = false;
+function fightKey(k, down) {
+  const f = fight; if (!f) return;
+  if (!down) { keys.delete(k); return; }
+  keys.add(k);
+  if (f.state === 'intro' || f.state === 'down' || f.state === 'out') return;
+  if (k === 'j') playerPunch('jab'); else if (k === 'k') playerPunch('hook');
+  else if (k === ' ' && !f.dash && f.sta >= 18) { const fw = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0); let dx = -Math.sin(yaw) * fw + Math.cos(yaw) * st, dz = -Math.cos(yaw) * fw - Math.sin(yaw) * st; if (!fw && !st) { dx = Math.sin(yaw); dz = Math.cos(yaw); } const l = Math.hypot(dx, dz);
+    f.dash = { vx: dx / l * 7.5, vz: dz / l * 7.5, t: .22 }; f.iframe = .3; f.sta -= 18; f.staT = .6; sfxPlay(['whoosh2', 'whoosh3'], .5, .8); }
+  else if (k === 'e') { const p = f.props.find(q => q.kind === 'plank' && !q.taken && Math.hypot(q.x - player.x, q.z - player.z) < 1.6); if (p) { p.taken = true; p.g.visible = false; f.plank = 3; pow('PLANK!', 50, 40, true); sfxPlay(['crate'], .3, 1.6); } }
+}
 function updateFight(dt, t) {
   if (!fight) return;
-  const f = fight, h = f.h;
-  // face each other
-  const want = Math.atan2(-(f.hx - player.x), -(f.hz - player.z)); let d = want - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 6);
-  h.g.rotation.y = Math.atan2(player.x - f.hx, player.z - f.hz);
-  f.cd = Math.max(0, f.cd - dt); f.dodge = Math.max(0, f.dodge - dt); f.flinch = Math.max(0, (f.flinch || 0) - dt);
-  // the heavy's moves
-  f.t -= dt;
-  if (f.state === 'idle') { if (f.t <= 0) { f.state = 'windup'; f.t = .6 + Math.random() * .25; pow('!', 50, 30); } }
-  else if (f.state === 'windup') { if (f.t <= 0) { f.state = 'strike'; f.t = .18; } }
-  else if (f.state === 'strike') { if (f.t <= 0) {
-      if (f.dodge > 0) { pow('WHIFF', 50, 45); } else { f.you--; fightHud(); thud(true); pow('OOF!', 45 + Math.random() * 10, 55, true); shake = .35; if (f.you <= 0) { f.state = 'out'; narrate(['f_lose']); setTimeout(() => { iris(true).then(() => { endFight(false); iris(false); toast('You got knocked flat. Have another word with him when you can stand.'); player.x -= 6 * Math.sign(lanesTarget.x - player.x || 1); }); }, 1600); } }
-      if (f.state !== 'out') { f.state = 'idle'; f.t = .9 + Math.random() * 1.1; } } }
-  else if (f.state === 'down') { f.t += dt; h.g.rotation.x = Math.max(-1.45, -f.t * 3); }
-  // heavy's body language
-  const bob = Math.sin(t * 6) * .04;
-  h.hip.position.y = h.baseHip + Math.abs(bob);
-  h.arms.forEach((a, k) => { const r = k ? 1 : -1; let sx = -1.3, ex = -1.2; if (f.state === 'windup' && k === 1) { sx = .4; ex = -1.6; } if (f.state === 'strike' && k === 1) { sx = -1.7; ex = -.2; } a.sh.rotation.set(sx, 0, r * .35); a.e.rotation.set(ex, 0, -r * .5); });
-  h.torso.rotation.z = f.state === 'windup' ? -.18 : f.state === 'strike' ? .2 : bob;
-  h.head.rotation.x = f.flinch > 0 ? -.4 : 0; h.torso.rotation.x = f.flinch > 0 ? -.2 : 0;
-  // your fists
+  if (BEACON) BEACON.visible = false;
+  const f = fight, h = f.h; let sdt = dt; if (f.slow > 0) { f.slow -= dt; sdt = dt * .25; }
+  const now = performance.now() / 1000, live = f.state !== 'intro' && f.state !== 'down' && f.state !== 'out';
+  // ---- you
+  const blk = live && (keys.has('q') || keys.has('shift')) && !f.act && !f.dash; if (blk && !f.block) f.blockT = now; f.block = blk;
+  f.staT -= dt; if (f.staT <= 0) f.sta = Math.min(100, f.sta + (f.block ? 14 : 32) * dt); f.iframe = Math.max(0, f.iframe - dt);
+  if (live) { const fw = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0), st = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+    let mx = 0, mz = 0; const sp = (f.block ? 1.8 : 3.4) * dt;
+    if (f.dash) { mx = f.dash.vx * dt; mz = f.dash.vz * dt; f.dash.t -= dt; if (f.dash.t <= 0) f.dash = null; }
+    else if (fw || st) { const l = Math.hypot(fw, st); mx = (-Math.sin(yaw) * fw + Math.cos(yaw) * st) / l * sp; mz = (-Math.cos(yaw) * fw - Math.sin(yaw) * st) / l * sp; bob += dt * 9; }
+    const ok = (x, z) => !blocked(x, z) && Math.hypot(x - f.x, z - f.z) > .95 && !f.props.some(p => !p.broken && p.kind !== 'plank' && Math.hypot(x - p.x, z - p.z) < p.r + .35);
+    if (ok(player.x + mx, player.z)) player.x += mx; if (ok(player.x, player.z + mz)) player.z += mz; }
+  if (f.act) { const a = f.act; a.t += dt; if (!a.hit && a.t >= a.wind) { a.hit = true; landPunch(); } if (f.act && a.t >= a.wind + a.rec) f.act = null; }
+  // ---- him
+  const dx = player.x - f.x, dz = player.z - f.z, d = Math.hypot(dx, dz), toP = Math.atan2(dx, dz);
+  const turnRate = { idle: 2.6, circle: 2.6, approach: 2.6, windup: 1.3, intro: 3 }[f.state] || 0; { let df = toP - f.face; df = Math.atan2(Math.sin(df), Math.cos(df)); f.face += Math.max(-turnRate * sdt, Math.min(turnRate * sdt, df)); }
+  let moved = 0; const step = (vx, vz) => { const nx = f.x + vx, nz = f.z + vz; const hitP = f.props.find(p => !p.broken && p.kind !== 'plank' && Math.hypot(nx - p.x, nz - p.z) < p.r + .45); if (hitP) return hitP; if (!blocked(nx, nz) && Math.hypot(nx - player.x, nz - player.z) > .9) { f.x = nx; f.z = nz; moved = Math.hypot(vx, vz); } return null; };
+  if (f.kb) { const p = step(f.kb.vx * sdt, f.kb.vz * sdt); f.kb.t -= sdt; if (p) { smash(p); f.hp -= 2; f.state = 'stun'; f.t = 1.9; pow('CRASH!', 50, 30, true); f.kb = null; fightHud(); if (f.hp <= 0) winFight(); } else if (f.kb.t <= 0) f.kb = null; }
+  f.t -= sdt;
+  if (f.state === 'idle') { f.state = 'circle'; f.t = .8 + Math.random() * .8; }
+  else if (f.state === 'circle') {
+    f.circleT -= sdt; if (f.circleT <= 0) { f.circle *= -1; f.circleT = 1.4 + Math.random() * 1.8; }
+    const ux = dx / (d || 1), uz = dz / (d || 1); let vx = 0, vz = 0;
+    if (d > 2.0) { vx = ux * 2.4; vz = uz * 2.4; } else if (d < 1.45) { vx = -ux * 1.5; vz = -uz * 1.5; } else { vx = -uz * f.circle * 1.3 + ux * .3; vz = ux * f.circle * 1.3 + uz * .3; }
+    if (step(vx * sdt, vz * sdt)) f.circle *= -1;
+    if (f.t <= 0) { const r = Math.random(), agg = f.cfg.aggro || 1; f.t = (1.1 + Math.random() * 1.1) / agg;
+      if (d > 3.0 && r < .55) foeAttack('charge'); else if (d < 2.3) foeAttack(r < .55 ? 'flurry' : 'hay'); }
+  }
+  else if (f.state === 'windup') { if (f.t <= 0) {
+      if (f.atk.kind === 'charge') { const l = d || 1; f.state = 'charge'; f.t = .45; f.chv = [dx / l * 9.5, dz / l * 9.5]; f.chHit = false; sfxPlay(['whoosh1'], .7, .6); }
+      else { f.state = 'strike'; f.t = .1; } } }
+  else if (f.state === 'strike') { if (f.t <= 0) { const r = foeStrike(); if (r === 'parry' || f.state === 'out') { } else { f.atk.n++; if (f.atk.n < f.atk.hits) { f.state = 'windup'; f.t = f.atk.gap; } else { f.state = 'recover'; f.t = f.atk.kind === 'hay' ? (r ? .6 : 1.0) : .55; f.atk = null; } } } }
+  else if (f.state === 'charge') { const p = step(f.chv[0] * sdt, f.chv[1] * sdt); if (!f.chHit && d < 1.25) { f.chHit = true; if (foeStrike()) { f.kbYou = .3; } }
+    if (p) { smash(p); f.hp -= 3; f.state = 'stun'; f.t = 2.2; pow('CRASH!', 50, 30, true); fightHud(); if (f.hp <= 0) winFight(); }
+    else if (f.t <= 0) { f.state = 'recover'; f.t = f.chHit ? .6 : 1.2; if (!f.chHit) pow('HE STUMBLES', 50, 26); f.atk = null; } }
+  else if (f.state === 'recover' || f.state === 'stagger' || f.state === 'stun') { if (f.t <= 0) { f.state = 'circle'; f.t = .6 + Math.random() * .6; } }
+  else if (f.state === 'down') { f.ko += sdt; h.g.rotation.x = Math.max(-1.5, -f.ko * 2.4); h.g.position.y = Math.max(0, .1 - f.ko * .1); }
+  if (f.kbYou > 0) { f.kbYou -= dt; const l = d || 1; const nx = player.x + dx / l * 6 * dt, nz = player.z + dz / l * 6 * dt; if (!blocked(nx, nz)) { player.x = nx; player.z = nz; } }
+  h.g.position.x = f.x; h.g.position.z = f.z; h.g.rotation.y = f.face;
+  // body language
+  const bob2 = Math.sin(t * 6) * .04, walk = moved > 0 ? Math.sin(t * 11) : 0;
+  h.hip.position.y = h.baseHip + Math.abs(bob2) * (f.state === 'down' ? 0 : 1);
+  h.legs.forEach((l, k) => l.h.rotation.x = walk * .45 * (k ? 1 : -1) + (f.state === 'charge' ? (k ? -.6 : .6) : 0));
+  h.arms.forEach((a, k) => { const r = k ? 1 : -1; let sx = -1.3, ex = -1.25, sz = r * .35;
+    if (f.state === 'windup' && f.atk) { if (f.atk.kind === 'hay' && k === 1) { sx = .5; ex = -1.7; } else if (f.atk.kind === 'charge') { sx = -.6; ex = -.6; sz = r * .9; } else if ((f.atk.n % 2) === k) { sx = -.9; ex = -1.6; } }
+    if (f.state === 'strike' && f.atk && (f.atk.kind === 'hay' ? k === 1 : (f.atk.n % 2) === k)) { sx = -1.75; ex = -.15; }
+    if (f.state === 'stagger' || f.state === 'stun') { sx = -.3 + Math.sin(t * 7 + k) * .3; ex = -.4; sz = r * .7; }
+    if (f.state === 'recover') { sx = -.7; ex = -.6; }
+    if (f.state === 'down') { sx = -2.6; ex = 0; sz = r * 1.1; }
+    a.sh.rotation.set(sx, 0, sz); if (a.e) a.e.rotation.set(ex, 0, 0); });
+  h.torso.rotation.z = f.state === 'windup' && f.atk && f.atk.kind === 'hay' ? -.25 : f.state === 'stagger' || f.state === 'stun' ? Math.sin(t * 5) * .18 : bob2;
+  h.torso.rotation.x = f.state === 'charge' ? .45 : f.flinch > 0 ? -.25 : 0; h.head.rotation.x = f.flinch > 0 ? -.45 : (f.state === 'stun' ? Math.sin(t * 4) * .3 : 0); f.flinch = Math.max(0, f.flinch - dt);
+  if (f.state === 'stun' && Math.random() < dt * 3) pow('✦', 40 + Math.random() * 20, 18 + Math.random() * 8);
+  // your fists: guard bob, jab and hook, and both up at the chin when you block
   for (const [m, side] of [[fistL, 'L'], [fistR, 'R']]) {
     const b = FIST_BASE[side]; m.position.copy(b); m.position.y += Math.sin(t * 6 + (side === 'L' ? 0 : 1)) * .012;
     m.rotation.set(.75, side === 'L' ? .2 : -.2, side === 'L' ? .35 : -.35);
-    if (f.punch && f.punch.side === side) { const k = Math.sin(Math.min(1, f.punch.t / (f.punch.kind === 'hay' ? .45 : .25)) * Math.PI); m.position.z -= k * (f.punch.kind === 'hay' ? .38 : .28); m.position.x += (side === 'L' ? 1 : -1) * k * .12; m.position.y += k * .08; }
+    if (f.block) { m.position.x *= .45; m.position.y += .1; m.position.z += .08; m.rotation.set(1.3, side === 'L' ? .6 : -.6, 0); }
+    if (f.act && f.act.side === side) { const a = f.act, span = a.wind + a.rec, k = a.t < a.wind ? a.t / a.wind : Math.max(0, 1 - (a.t - a.wind) / a.rec); const e = Math.sin(Math.min(1, k) * Math.PI / 2);
+      if (a.kind === 'hook') { m.position.z -= e * .3; m.position.x += (side === 'L' ? 1 : -1) * e * .22; m.position.y += e * .1; m.rotation.z += (side === 'L' ? -1 : 1) * e * .8; } else { m.position.z -= e * .32; m.position.x += (side === 'L' ? 1 : -1) * e * .1; m.position.y += e * .06; } }
   }
-  if (f.punch) { f.punch.t += dt; if (f.punch.t > .5) f.punch = null; }
-  if (f.dodge > 0) camera.position.x += 0; 
-  dodgeOff += ((f.dodge > 0 ? f.dodgeDir * .7 : 0) - dodgeOff) * Math.min(1, dt * 14);
+  fightHud();
 }
+
 let dodgeOff = 0, shake = 0;
 
 /* ---------- moon ---------- */
@@ -4172,7 +4300,24 @@ function surfaceAt(x, z) {
 }
 function footstep(vol, rate = 1) { const kind = surfaceAt(player.x, player.z); let k; do k = 1 + (Math.random() * 6 | 0); while (k === lastStepK); lastStepK = k;
   sfx(kind + k, vol * (kind === 'wood' ? 1.1 : kind === 'shingle' ? .9 : 1), rate * (.94 + Math.random() * .12)); }
-const SFX = {}, SFX_LIST = ['bell', 'engine', 'horn', 'carstart', 'door', 'camera', 'gull1', 'gull2', 'gull3', 'type1', 'type2', 'type3', 'type4', 'type5', 'type6', ...[1, 2, 3, 4, 5, 6].flatMap(k => ['stone' + k, 'wood' + k, 'shingle' + k]), 'bike'];
+const SFX = {}, SFX_LIST = ['bell', 'engine', 'horn', 'carstart', 'door', 'camera', 'gull1', 'gull2', 'gull3', 'type1', 'type2', 'type3', 'type4', 'type5', 'type6', ...[1, 2, 3, 4, 5, 6].flatMap(k => ['stone' + k, 'wood' + k, 'shingle' + k]), 'bike',
+  'punch1', 'punch2', 'punch3', 'punch4', 'whoosh1', 'whoosh2', 'whoosh3', 'block1', 'block2', 'grunt1', 'grunt2', 'grunt3', 'oof1', 'oof2', 'crate', 'bodyfall', 'land'];
+// location beds: each loops quietly and is faded in or out by where the detective is standing
+const AMB_LIST = ['amb_waves', 'amb_street', 'amb_pier', 'amb_tunnel', 'amb_height'], AMB = {};
+function distToEdge(x, z) { const E = SF.edge; if (!E) return 1e9; let d = 1e9; for (let i = 1; i < E.length; i++) { const [ax, az] = E[i - 1], [bx, bz] = E[i], ux = bx - ax, uz = bz - az, L2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / L2)); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); } return d; }
+let ambT = 0;
+function updateAmbience(dt) {
+  if (!AC || !sfxBus) return; ambT -= dt; if (ambT > 0) return; ambT = .25;
+  for (const n of AMB_LIST) if (SFX[n] && !AMB[n]) { const h = sfx(n, 0, 1, 0, true); if (h) AMB[n] = h; }
+  const inT = TUN.inside, inB = BALL.inside, inPub = PUB.inside && !inT && !inB, out = !PUB.inside;
+  const sea = out ? Math.max(0, 1 - distToEdge(player.x, player.z) / 90) : 0;
+  const onPier = out && SF.pier && pip(player.x, player.z, SF.pier);
+  const high = out && CHASE.active ? Math.min(1, .25 + CHASE.y / 14) : 0;
+  const want = { amb_waves: (onPier ? .55 : .7 * sea * sea) * (1 - high * .5), amb_street: out ? .28 * (1 - sea * .7) * (1 - high) : inPub ? .05 : 0, amb_pier: onPier ? .45 : 0, amb_tunnel: inT ? .6 : 0, amb_height: high * .75 };
+  const t = AC.currentTime;
+  for (const n in AMB) { const g = AMB[n].g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(want[n] || 0, t + .6); }
+}
+window.__ambDbg = () => JSON.stringify({ loaded: AMB_LIST.filter(n => SFX[n]).length, fight: ['punch1', 'whoosh1', 'block1', 'grunt1', 'oof1', 'crate', 'bodyfall', 'land'].filter(n => SFX[n]).length, gains: Object.fromEntries(Object.entries(AMB).map(([k, v]) => [k, +v.g.gain.value.toFixed(2)])) });
 function sfx(name, vol = 1, rate = 1, pan = 0, loop = false) {
   if (!AC || !SFX[name] || !sfxBus) return null;
   const s = AC.createBufferSource(); s.buffer = SFX[name]; s.loop = loop; s.playbackRate.value = rate;
@@ -4209,7 +4354,7 @@ function startAudio() {
       setTimeout(() => { play(); const t2 = AC.currentTime; fade.gain.setValueAtTime(0, t2); fade.gain.linearRampToValueAtTime(m === 'pub' ? 1.5 : 1, t2 + 1.2); }, 520); };
   }).catch(() => jazz(lp));
   sfxBus = AC.createGain(); sfxBus.gain.value = .9; sfxBus.connect(master);
-  for (const n of SFX_LIST) fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => SFX[n] = buf).catch(() => { });
+  for (const n of [...SFX_LIST, ...AMB_LIST]) fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => SFX[n] = buf).catch(() => { });
   for (const id of Object.keys(LINES)) fetch('voice/' + id + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => VOICE[id] = buf).catch(() => { });
 }
 let setMusicMode = () => { };
@@ -4257,7 +4402,7 @@ function playLine(id) {
 }
 const sub = $('sub'); let narrToken = 0;
 // narrate, but never wait longer than the lines could reasonably take (a voice that fails to play must not stall the story)
-function say(ids) { const est = ids.reduce((a, id) => a + 900 + ((LINES[id] || ['', id])[1].length * 62), 0); return Promise.race([narrate(ids), new Promise(r => setTimeout(r, est))]); }
+function say(ids) { const est = ids.reduce((a, id) => a + 900 + ((LINES[id] || ['', id])[1].length * 62), 0); if (window.__fast) return new Promise(r => setTimeout(r, 60 * ids.length)); return Promise.race([narrate(ids), new Promise(r => setTimeout(r, est))]); }
 async function narrate(ids) {
   const tok = ++narrToken;
   try { curSrc && curSrc.stop(); } catch { }
@@ -4446,8 +4591,14 @@ function objectives() {
   if (S.ch2done) { const n = CH3.dragons ? CH3.dragons.filter(d => d.state === d.goal).length : 0; o.push([CH3.solved ? 'Turn the dragons to face the stables' : `Turn the dragons to face the stables (${n}/4)`, CH3.solved]); }
   if (CH3.opened) o.push(['Go down the hidden stair', !!S.tunnel]);
   if (S.tunnel) o.push(['Untie the woman in the tunnel', !!S.irisFree]);
+  if (S.irisFree) { const n = S.tsearch ? Object.keys(S.tsearch).length : 0; o.push([`Search the room (${n}/3)`, !!S.items.tarot]); }
   if (S.items.tarot) o.push(['Find Madame Zara under the seafront arches', !!S.zara]);
-  if (S.zara) o.push(['Find the designer on the Churchill Square site', !!S.caseClosed]);
+  if (S.zara) o.push(['Look at the drawing on Zara’s wall', !!S.sketch]);
+  if (S.sketch) o.push(['Go up to the Regent’s rooftop ballroom', !!S.regent]);
+  if (S.regent) o.push(['Find him on the Churchill Square site', !!S.overheard]);
+  if (S.overheard) o.push(['Stop Grimsby & Grime', !!S.grimeDone]);
+  if (S.grimeDone) o.push(['Chase him up the steel frame', !!S.top]);
+  if (S.top) o.push(['Talk to him at the top', !!S.caseClosed]);
   $('obj').innerHTML = "<b>Someone's Killed the Brief</b><ul>" + o.map(([t, d]) => `<li class="${d ? 'done' : ''}">${t}</li>`).join('') + '</ul>';
   $('clues').textContent = Object.keys(S.clues).length + ' / 3';
 }
@@ -4831,7 +4982,7 @@ function chapterThree() {
           for (const sd of [-.19, .19]) { const m = new THREE.Mesh(gm, mm); m.rotation.set(-Math.PI / 2, 0, -Math.atan2(dx, dz) + wob); m.position.set(x - dz * sd, .07, z + dx * sd); DM.add(m); } } }
       DM.visible = false; FX.push(() => { DM.visible = !!S.tramp; }); CH3.drag = path; } }
   CH3.ok = true;
-  buildTunnel(); zaraArch(); designerAtSite();
+  buildTunnel(); zaraArch(); buildBallroom(); siteFinale();
 }
 const lookingAt = (d) => { const h = CH3.ry + d.state * Math.PI / 2, df = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   if (df(h, CH3.domeDir) < Math.PI / 4 + .01) return 'towards the Dome, the Prince\u2019s old stables'; if (df(h, CH3.pavDir) < Math.PI / 4) return 'at the Pavilion';
@@ -4862,7 +5013,7 @@ function buildTunnel() {
   for (const s of [-1, 1]) A(new THREE.PlaneGeometry(24, 2.2), bm, s * 1.6, 1.1, 2).rotation.y = Math.PI / 2;
   const vg = new THREE.CylinderGeometry(1.6, 1.6, 24, 16, 1, true, -Math.PI / 2, Math.PI); vg.rotateX(-Math.PI / 2); A(vg, bm, 0, 2.2, 2);
   A(new THREE.PlaneGeometry(3.2, 4), bm, 0, 2, 14);   // the end you came in by, with the stair
-  for (let k = 0; k < 6; k++) A(new THREE.BoxGeometry(2.8, .2, .4), toon(0x6a6660), 0, .1 + k * .22, 13.6 - k * .4);
+  for (let k = 0; k < 6; k++) { const hgt = .22 * (6 - k); A(new THREE.BoxGeometry(2.8, hgt, .4), toon(0x6a6660), 0, hgt / 2, 13.6 - k * .4); }
   sol(-3, -10, -1.6, 14.5); sol(1.6, -10, 3, 14.5); sol(-3, 14, 3, 16);
   // the room
   A(new THREE.PlaneGeometry(8, 7), floorM, 0, .01, -13.5).rotation.x = -Math.PI / 2; A(new THREE.PlaneGeometry(8, 7), dark, 0, 3.2, -13.5).rotation.x = Math.PI / 2;
@@ -4889,7 +5040,11 @@ function buildTunnel() {
   const ropes = []; for (const y of [.75, .95]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.27, .025, 5, 18), toon(0xb8a27a)); r.rotation.x = Math.PI / 2; r.position.set(0, y, 0); iris.g.add(r); ropes.push(r); } CH3.ropes = ropes;
   FX.push(t => { if (!TUN.inside) return; if (!S.irisFree) { iris.head.rotation.y = Math.sin(t * 2.3) * .25; iris.torso.rotation.z = Math.sin(t * 3.1) * .05; } });
   circles.push([X - 1.2, Z - 14.6, .55, 'in']);
-  TUN.enter = [X, Z + 12]; TUN.exit = [X, Z + 13.4]; TUN.iris = [X - 1.2, Z - 13.6];
+  TUN.enter = [X, Z + 10.4]; TUN.exit = [X, Z + 11.6]; TUN.iris = [X - 1.2, Z - 13.6];
+  // the tarot card, face down on the flagstones by his chair, catching the lamp
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(.16, .26), toon(0x3d1742)); card.rotation.set(-Math.PI / 2, 0, .6); card.position.set(X + .7, .02, Z - 12.4); scene.add(card); CH3.card = card;
+  const glint = new THREE.Mesh(new THREE.PlaneGeometry(.1, .16), new THREE.MeshBasicMaterial({ color: 0xd9b44a })); glint.rotation.set(-Math.PI / 2, 0, .6); glint.position.set(X + .7, .021, Z - 12.4); scene.add(glint); FX.push(t => { glint.visible = card.visible; glint.scale.setScalar(.8 + Math.sin(t * 4) * .2); });
+  TUN.spots = { ropes: [X + 1.6, Z - 12.4], charcoal: [X + 1.9, Z - 12.2], card: [X + .7, Z - 11.6] };
 }
 function enterTunnel() {
   if (PUB.inside) return;
@@ -4903,13 +5058,6 @@ function leaveTunnel() {
   iris(true).then(() => { PUB.inside = false; TUN.inside = false; LEVEL = 'hi'; const o = outsideAtmos; scene.fog = o.fog; scene.background = o.bg; HEMI.color.setHex(o.hs); HEMI.groundColor.setHex(o.hg); HEMI.intensity = o.hi; moonLight.intensity = o.ml;
     TUN.lights.forEach(l => l.intensity = 0); const w = CH3.wall; player.set(w.mx + w.nx * 2.2, 0, w.mz + w.nz * 2.2); yaw = Math.atan2(-w.nx, -w.nz) + Math.PI; gy = 0; lastStreet = '';
     if (S.irisFree && CH3.zara) GOAL = new THREE.Vector3(CH3.zara.fx, 0, CH3.zara.fz); iris(false); });
-}
-function freeIris() {
-  if (S.irisFree) { toast('“Go on, detective. Arch Seven. Mind the gulls.”'); return; }
-  say(['w_1']).then(() => { CH3.ropes.forEach(r => r.visible = false); S.irisFree = true; const ir = CH3.iris; ir.arms.forEach((a, k) => a.sh.rotation.set(-.3, 0, (k ? -1 : 1) * .35));
-    return say(['w_2', 'w_3', 'ch3_d4', 'w_4', 'w_5', 'ch3_d5']); }).then(() => { S.items.tarot = true; bookFlash = 3.5; objectives(); sfx('camera', .35);
-    openPanel(`<h2>A tarot card</h2><div class="doc"><span class="stamp">EVIDENCE</span><p><b>The Star.</b> Hand-painted, dog-eared, smelling faintly of incense and chips. On the back, in purple ink:</p><p style="font-family:Caveat,cursive;font-size:24px">Madame Zara · Arch Seven · under the King's Road</p></div><div class="row"><button class="btn" id="ok">Back up the tunnel</button></div>`);
-    $('ok').onclick = () => { closePanel(); if (CH3.zara) GOAL = new THREE.Vector3(TUN.exit[0], 0, TUN.exit[1]); toast('New lead: Madame Zara, under the seafront arches'); }; });
 }
 /* Madame Zara's arch on the lower promenade: a bead curtain, a crystal ball, a sign in gold on purple */
 function zaraArch() {
@@ -4940,56 +5088,11 @@ function zaraArch() {
   const pts = [[-2.4, 0], [2.4, 0], [2.4, 2.8], [-2.4, 2.8]].map(([a, b]) => [x + Math.cos(G.rotation.y) * a + sx * b, z - Math.sin(G.rotation.y) * a + sz * b]);
   addSolid(area(pts) < 0 ? pts.reverse() : pts); solids[solids.length - 1].lvl = 'lo';
   for (let i = circles.length - 1; i >= 0; i--) { const c2 = circles[i]; if (c2[3] === 'lo' && Math.hypot(c2[0] - (x + sx * 3.6), c2[1] - (z + sz * 3.6)) < 2.5) circles.splice(i, 1); }
-  CH3.zara = { fx: x + sx * 3.6, fz: z + sz * 3.6 };
-}
-function zaraReading() {
-  if (S.zara) { toast('“The cards don’t repeat themselves, love. Churchill Square.”'); return; }
-  say(['z_1']).then(() => {
-    const CARDS = [['Past', 'DEATH', '☠', 'Don’t look so pale. Death means an ending. A brief, finished. Killed, beautifully. Forty pages and every box ticked.'],
-      ['Present', 'THE HERMIT', '☾', 'A man in hiding. Not from the law, from offers. Every agency in Brighton wants him in a cupboard, and he’s run out of cupboards.'],
-      ['Future', 'THE TOWER', '♜', 'A tower that isn’t built yet. Steel and cranes and hoardings. He went where the town is still being drawn.']];
-    let n = 0;
-    openPanel(`<h2>Madame Zara</h2><p style="margin:4px 0 0;color:var(--grey)">Arch Seven, under the King's Road. Turn the cards.</p><div style="display:flex;gap:14px;justify-content:center;margin:20px 0">${CARDS.map((c, i) => `<button class="tarot" data-t="${i}" style="width:150px;height:240px;border:3px solid #d9b44a;border-radius:10px;background:repeating-linear-gradient(45deg,#2a0f2e,#2a0f2e 10px,#3d1742 10px,#3d1742 20px);color:#f2d45a;font-family:Limelight,serif;cursor:pointer;transition:transform .4s"><div style="font-size:14px;opacity:.8">${c[0]}</div><div style="font-size:44px">✦</div></button>`).join('')}</div><p class="line" id="zr" style="min-height:3.5em">“Go on. Turn them over. Left to right, like a sensible person.”</p><div class="row"><button class="btn hide" id="ok">Churchill Square, then</button></div>`);
-    pc.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const i = +b.dataset.t; if (b.dataset.done) return; if (i !== n) { $('zr').textContent = '“Left to right, I said. The cards have feelings.”'; return; }
-      b.dataset.done = 1; n++; sfx('type3', .4); b.style.transform = 'rotateY(180deg)'; setTimeout(() => { b.style.transform = ''; b.style.background = '#f2ead6'; b.style.color = '#2a0f2e'; b.innerHTML = `<div style="font-size:13px">${CARDS[i][0]}</div><div style="font-size:54px;line-height:1.3">${CARDS[i][2]}</div><div style="font-size:18px">${CARDS[i][1]}</div>`; $('zr').textContent = '“' + CARDS[i][3] + '”'; if (n === 3) $('ok').classList.remove('hide'); }, 200); });
-    $('ok').onclick = () => { closePanel(); S.zara = true; S.items.reading = true; objectives(); say(['ch4_d1', 'z_2']).then(() => { if (CH3.g) GOAL = new THREE.Vector3(CH3.g.fx, 0, CH3.g.fz); toast('New lead: the Churchill Square building site'); }); };
-  });
+  { const pin = A(new THREE.PlaneGeometry(.9, .68), new THREE.MeshBasicMaterial({ map: regentSketchTex() }), -1.75, 2.2, 2.86); pin.rotation.z = .05; }
+  const cR = Math.cos(G.rotation.y), sR = Math.sin(G.rotation.y);
+  CH3.zara = { fx: x + sx * 3.6, fz: z + sz * 3.6, sx: x + cR * -1.75 + sx * 4.2, sz: z - sR * -1.75 + sz * 4.2 };
 }
 /* the designer, at midnight on the Churchill Square site, sat on a stack of girders under a work lamp, drawing */
-function designerAtSite() {
-  const [X0, X1, Z0, Z1] = [-214, -80, 46, 152]; let spot = null;
-  for (let r = 0; r < 30 && !spot; r += 1.5) for (let a = 0; a < 6.28 && !spot; a += .4) { const x = X1 - 18 + Math.cos(a) * r, z = (Z0 + Z1) / 2 + Math.sin(a) * r; if (x > X0 + 4 && x < X1 - 6 && !blocked(x, z) && !blocked(x + 1.5, z) && !blocked(x, z + 1.5) && !blocked(x - 1.5, z)) spot = [x, z]; }
-  if (!spot) return; const [x, z] = spot;
-  const g = toonPerson('trench', { seed: 1.7, noProp: true }); g.g.position.set(x, 0, z); g.g.rotation.y = Math.PI / 2; scene.add(g.g); CH3.gp = g;
-  g.hip.position.y = .62; g.baseHip = .62; g.legs.forEach((l, k) => l.h.rotation.set(-1.4, 0, (k ? -1 : 1) * .12)); g.arms.forEach((a, k) => { a.sh.rotation.set(-.9, 0, (k ? -1 : 1) * .25); if (a.e) a.e.rotation.set(-.6, 0, 0); });
-  // the green scarf, wound twice with a tail over the shoulder, and the sketchbook on his knee
-  const green = toon(0x2f7a46); for (const [yy, rr] of [[-.19, .17], [-.25, .19]]) { const sc = new THREE.Mesh(new THREE.TorusGeometry(rr, .065, 8, 18), green); sc.rotation.x = Math.PI / 2; sc.position.set(0, yy, 0); g.head.add(sc); }
-  for (const [xx, zz, ln] of [[.09, .17, .7], [-.05, .18, .55]]) { const tl = new THREE.Mesh(new THREE.BoxGeometry(.13, ln, .05), green); tl.position.set(xx, -.25 - ln / 2, zz); tl.rotation.z = xx > 0 ? .12 : -.08; g.head.add(tl); }
-  const bk = new THREE.Mesh(new THREE.BoxGeometry(.32, .02, .24), toon(0x2a2624)); bk.position.set(0, .2, .5); g.hip.add(bk); const pg = new THREE.Mesh(new THREE.PlaneGeometry(.3, .22), toon(0xefe9dc)); pg.rotation.x = -Math.PI / 2; pg.position.set(0, .215, .5); g.hip.add(pg);
-  FX.push(t => { g.head.rotation.x = .35 + Math.sin(t * 1.7) * .05; g.arms[1].sh.rotation.x = -.95 + Math.sin(t * 6) * .06; });
-  // girders to sit on, and a work lamp on a stand
-  const gm = toon(0x5a3a2a); for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(4, .2, .3), gm); b.position.set(x - .3, .1 + k * .2, z - .3 + k * .3); b.rotation.y = .05 * k; scene.add(b); }
-  addSolid([[x - 2.3, z - .6], [x + 1.7, z - .6], [x + 1.7, z + .7], [x - 2.3, z + .7]]);
-  const st = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.2, 6), toon(0x1a1a1a)); st.position.set(x + 1.2, 1.1, z + 1.4); scene.add(st); const lm = new THREE.Mesh(new THREE.SphereGeometry(.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })); lm.position.set(x + 1.2, 2.25, z + 1.4); scene.add(lm);
-  const L = new THREE.PointLight(0xffd8a0, 7, 10, 1.5); L.position.set(x + 1.1, 2.2, z + 1.3); scene.add(L);
-  CH3.g = { x, z, fx: x + 2.2, fz: z };
-}
-function finale() {
-  if (S.caseClosed) { toast('“Monday, then. Window desk.” He doesn’t look up.'); return; }
-  say(['g_1', 'ch5_d1']).then(() => {
-    const opts = [['receipt', 'The pub receipt', '“Two pints of bitter. Anyone could have bought those, detective. Half of Brighton did.”'], ['tarot', 'The tarot card', '“Zara gives those to everyone. She’s got a quota.”'],
-      ['charcoal', 'The stub of charcoal', '“That’s charcoal. I’ve got a box of it. So has every art student south of Croydon.”'], ['note', 'The torn note in green ink', null]];
-    const avail = opts.filter(([k]) => k === 'note' || S.clues[k] || S.pav[k] || S.items[k]);
-    const ask = () => { openPanel(`<h2>The man who killed the brief</h2><p style="margin:4px 0 0;color:var(--grey)">Prove it's him. Show him something only he could have left behind.</p><div class="choices">${avail.map(([k, nm]) => `<button class="btn ghost" data-e="${k}">${nm}</button>`).join('')}</div><p class="line" id="gr"></p>`);
-      pc.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const o = avail.find(a => a[0] === b.dataset.e); if (o[2]) { $('gr').textContent = o[2]; b.disabled = true; return; } closePanel(); closing(); }); };
-    ask(); });
-  const closing = () => say(['g_2', 'g_3', 'ch5_d2', 'ch5_d3', 'g_4', 'ch5_d4', 'ch5_d5', 'ch5_d6']).then(() => { S.caseClosed = true; GOAL = null; objectives();
-    openPanel(`<div style="text-align:center"><p style="margin:0;color:var(--grey)">Churchill Square · Brighton · December</p><h2 style="font-size:clamp(36px,6vw,60px);margin:8px 0 14px">Case Closed</h2>
-      <p style="max-width:48ch;margin:0 auto 12px">Nobody murdered the brief. It was killed: answered so completely that every agency in Brighton tried to hide the man who did it. They hid him in a pub, a pier, a palace and a tunnel. Now he starts Monday.</p>
-      <p style="max-width:48ch;margin:0 auto 18px;color:var(--grey)">Who Killed the Brief? &nbsp;·&nbsp; designed and built by Harrison Greener</p>
-      <div class="row" style="justify-content:center"><button class="btn" id="ok">Keep walking the streets</button></div></div>`);
-    $('ok').onclick = closePanel; });
-}
 
 interact.push(
   ...[0, 1, 2, 3].map(i => ({ get x() { const d = CH3.dragons && CH3.dragons[i]; return d && S.ch2done && !CH3.solved ? d.x + CH3.wall.nx * 1.1 : 1e6; }, get z() { const d = CH3.dragons && CH3.dragons[i]; return d ? d.z + CH3.wall.nz * 1.1 : 1e6; }, r: 1.6,
@@ -5000,7 +5103,253 @@ interact.push(
   { get x() { return TUN.inside ? TUN.exit[0] : 1e6; }, get z() { return TUN.exit ? TUN.exit[1] : 1e6; }, r: 2, label: 'Climb back up to the gardens', use() { leaveTunnel(); } },
   { get x() { return TUN.inside ? TUN.iris[0] : 1e6; }, get z() { return TUN.iris ? TUN.iris[1] : 1e6; }, r: 1.8, get label() { return S.irisFree ? 'Talk to Iris Dove' : 'Untie the woman'; }, use() { freeIris(); } },
   { get x() { return CH3.zara && S.items.tarot && gy < -2 ? CH3.zara.fx : 1e6; }, get z() { return CH3.zara ? CH3.zara.fz : 1e6; }, r: 2.4, get label() { return S.zara ? 'Madame Zara' : 'Sit down with Madame Zara'; }, use() { zaraReading(); } },
-  { get x() { return CH3.g && S.zara ? CH3.g.fx : 1e6; }, get z() { return CH3.g ? CH3.g.fz : 1e6; }, r: 2.4, get label() { return S.caseClosed ? 'The designer' : 'Talk to the man in the green scarf'; }, use() { finale(); } });
+  ...['ropes', 'charcoal', 'card'].map(k => ({ get x() { return TUN.inside && S.irisFree && !(S.tsearch && S.tsearch[k]) && (k !== 'card' || CH3.card.visible) ? TUN.spots[k][0] : 1e6; }, get z() { return TUN.spots ? TUN.spots[k][1] : 1e6; }, r: 1.7,
+    label: { ropes: 'Look at the empty chair', charcoal: 'Look at the black stub by the chair', card: 'Pick up the card on the floor' }[k], use() { inspectTunnel(k); } })),
+  { get x() { return CH3.zara && S.zara && gy < -2 ? CH3.zara.sx : 1e6; }, get z() { return CH3.zara ? CH3.zara.sz : 1e6; }, r: 2, label: 'Look at the drawing pinned by the curtain', use() { lookSketch(); } },
+  { get x() { return REGENT && S.sketch && !PUB.inside ? REGENT[0] : 1e6; }, get z() { return REGENT ? REGENT[1] : 1e6; }, r: 3.5, label: 'Take the lift up to the rooftop ballroom', use() { enterBallroom(); } },
+  { get x() { return BALL.inside ? BALL.lennyAt[0] : 1e6; }, get z() { return BALL.lennyAt ? BALL.lennyAt[1] : 1e6; }, r: 2.2, get label() { return S.regent ? 'Lenny, the bandleader' : 'Talk to the bandleader'; }, use() { talkLenny(); } },
+  { get x() { return BALL.inside ? BALL.exit[0] : 1e6; }, get z() { return BALL.exit ? BALL.exit[1] : 1e6; }, r: 2, label: 'Take the lift back down', use() { leaveBallroom(); } },
+  { get x() { return CH3.site && S.regent && !S.grimeDone && !fight ? CH3.grimsby.g.position.x : 1e6; }, get z() { return CH3.grimsby ? CH3.grimsby.g.position.z : 1e6; }, r: 3, get label() { return S.steppedIn ? 'Step in again' : 'Step in'; }, use() { stepIn(); } });
+
+function freeIris() {
+  if (S.irisFree) { if (S.items.tarot) toast('“Go on then, detective. Arch Seven. Mind the gulls.”'); else toast('“Don’t look at me. Have a look round, if you must.”'); return; }
+  say(['w_1']).then(() => { CH3.ropes.forEach(r => r.visible = false); S.irisFree = true; const ir = CH3.iris; ir.arms.forEach((a, k) => a.sh.rotation.set(-.3, 0, (k ? -1 : 1) * .35));
+    return say(['w_2', 'w_3', 'ch3_d4', 'w_4']); }).then(() => { objectives(); toast('Search the room'); });
+}
+// the room, searched: the chair he sat in, the charcoal he picked the lock with, and a card on the floor
+function inspectTunnel(k) {
+  S.tsearch = S.tsearch || {};
+  if (k === 'ropes') { S.tsearch.ropes = true; openPanel(`<h2>The empty chair</h2><div class="doc"><span class="stamp">EVIDENCE</span><p>Same rope as hers. Not cut: the knots have been worked loose, patiently, with something thin and black. There's charcoal dust all over them.</p></div><div class="row"><button class="btn" id="ok">Right</button></div>`); $('ok').onclick = () => { closePanel(); objectives(); }; return; }
+  if (k === 'charcoal') { S.tsearch.charcoal = true; openPanel(`<h2>A stub of charcoal</h2><div class="doc"><span class="stamp">EVIDENCE</span><p>Willow charcoal, whittled to a point, the tip snapped off in the lock. Same as the stub in the Pavilion gardens. He picked his way out with his drawing kit.</p></div><div class="row"><button class="btn" id="ok">Right</button></div>`); $('ok').onclick = () => { closePanel(); objectives(); }; return; }
+  if (k === 'card') { CH3.card.visible = false; S.tsearch.card = true;
+    say(['w_5', 'ch3_d5', 'w_6', 'ch3_d6', 'w_7']).then(() => { S.items.tarot = true; bookFlash = 3.5; objectives(); sfx('camera', .35);
+      openPanel(`<h2>A tarot card</h2><div class="doc"><span class="stamp">EVIDENCE</span><p><b>The Star.</b> Hand-painted, dog-eared, smelling faintly of incense and chips. On the back, in green ink, the same neat hand as the note at the Clock Tower:</p><p style="font-family:Caveat,cursive;font-size:24px;color:#1d7f45">Madame Zara · Arch Seven · under the King's Road</p></div><div class="row"><button class="btn" id="ok">Back up the tunnel</button></div>`);
+      $('ok').onclick = () => { closePanel(); GOAL = new THREE.Vector3(TUN.exit[0], 0, TUN.exit[1]); toast('New lead: Madame Zara, under the seafront arches'); }; }); }
+}
+/* Madame Zara: the reading is for fun. The lead is the drawing he paid her with, pinned up by the curtain */
+function regentSketchTex() {
+  if (CH3.rsk) return CH3.rsk;
+  CH3.rsk = canvasTex(512, 384, (c, w, h) => { c.fillStyle = '#efe9dc'; c.fillRect(0, 0, w, h); c.strokeStyle = '#1c1c1c'; c.lineCap = c.lineJoin = 'round';
+    const L = (pts, lw = 2.5) => { c.lineWidth = lw; c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); };
+    // a rooftop ballroom drawn fast in charcoal: parapet, dance floor in perspective, the band under a striped canopy, palms, the sign
+    L([[20, 250], [492, 250]], 3); for (let x = 20; x < 492; x += 18) L([[x, 250], [x, 226]], 1.5); L([[20, 226], [492, 226]], 2);
+    for (let k = 0; k < 9; k++) L([[60 + k * 50, 384], [200 + k * 14, 262]], 1.2); for (let k = 0; k < 5; k++) L([[40 - k * 6, 270 + k * 24], [472 + k * 6, 270 + k * 24]], 1.2);
+    L([[180, 226], [180, 150], [332, 150], [332, 226]], 2.5); for (let k = 0; k < 8; k++) L([[180 + k * 19, 150], [190 + k * 19, 130]], 2); L([[170, 130], [342, 130]], 3);
+    for (const x of [205, 250, 300]) { c.beginPath(); c.arc(x, 196, 9, 0, 7); c.stroke(); L([[x, 205], [x, 226]], 3); }
+    L([[262, 196], [285, 186]], 3); for (const x of [70, 440]) { L([[x, 226], [x, 150]], 3); for (let k = 0; k < 6; k++) L([[x, 150], [x + Math.cos(k) * 40, 150 + Math.sin(k) * 18 - 10]], 2); }
+    c.font = 'bold 34px Georgia, serif'; c.fillStyle = '#1c1c1c'; c.textAlign = 'center'; c.fillText('THE REGENT', 256, 70); c.font = 'italic 18px Georgia, serif'; c.fillText('the ballroom on the roof · tonight', 256, 100);
+    c.font = 'italic bold 30px Georgia, serif'; c.fillStyle = '#1d7f45'; c.fillText('— G.', 440, 360); });
+  return CH3.rsk;
+}
+function zaraReading() {
+  if (S.zara) { toast(S.sketch ? '“The cards don’t repeat themselves, love.”' : '“His drawing’s on the wall there. Go on, have a look.”'); return; }
+  say(['z_1']).then(() => {
+    const CARDS = [['Past', 'DEATH', '☠', 'Don’t look so pale. Death means an ending. A brief, finished. Killed, beautifully. Forty pages and every box ticked.'],
+      ['Present', 'THE HERMIT', '☾', 'A man in hiding. Not from the law, from offers. Every agency in Brighton wants him in a cupboard.'],
+      ['Future', 'THE TOWER', '♜', 'A tower. Steel, and very high up. Where? I read cards, love, not maps.']];
+    let n = 0;
+    openPanel(`<h2>Madame Zara</h2><p style="margin:4px 0 0;color:var(--grey)">Arch Seven, under the King's Road. Turn the cards.</p><div style="display:flex;gap:14px;justify-content:center;margin:20px 0">${CARDS.map((c, i) => `<button class="tarot" data-t="${i}" style="width:150px;height:240px;border:3px solid #d9b44a;border-radius:10px;background:repeating-linear-gradient(45deg,#2a0f2e,#2a0f2e 10px,#3d1742 10px,#3d1742 20px);color:#f2d45a;font-family:Limelight,serif;cursor:pointer;transition:transform .4s"><div style="font-size:14px;opacity:.8">${c[0]}</div><div style="font-size:44px">✦</div></button>`).join('')}</div><p class="line" id="zr" style="min-height:3.5em">“Go on. Turn them over. Left to right, like a sensible person.”</p><div class="row"><button class="btn hide" id="ok">Thank her</button></div>`);
+    pc.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const i = +b.dataset.t; if (b.dataset.done) return; if (i !== n) { $('zr').textContent = '“Left to right, I said. The cards have feelings.”'; return; }
+      b.dataset.done = 1; n++; sfx('type3', .4); b.style.transform = 'rotateY(180deg)'; setTimeout(() => { b.style.transform = ''; b.style.background = '#f2ead6'; b.style.color = '#2a0f2e'; b.innerHTML = `<div style="font-size:13px">${CARDS[i][0]}</div><div style="font-size:54px;line-height:1.3">${CARDS[i][2]}</div><div style="font-size:18px">${CARDS[i][1]}</div>`; $('zr').textContent = '“' + CARDS[i][3] + '”'; if (n === 3) $('ok').classList.remove('hide'); }, 200); });
+    $('ok').onclick = () => { closePanel(); S.zara = true; S.items.reading = true; objectives(); say(['z_2']).then(() => { if (CH3.zara) GOAL = new THREE.Vector3(CH3.zara.sx, 0, CH3.zara.sz); }); };
+  });
+}
+function lookSketch() {
+  openPanel(`<h2>His drawing</h2><p style="margin:4px 0 0;color:var(--grey)">Pinned by the bead curtain. Charcoal, still smudgy.</p><div style="text-align:center;margin:14px 0"><img src="${regentSketchTex().image.toDataURL()}" style="width:min(520px,100%);border:3px solid #000;box-shadow:6px 8px 0 #000;transform:rotate(-1.5deg)"></div><div class="row"><button class="btn" id="ok">The Regent, then</button></div>`);
+  $('ok').onclick = () => { closePanel(); if (S.sketch) return; S.sketch = true; S.items.sketch2 = true; objectives(); say(['ch4_d1']).then(() => { if (REGENT) GOAL = new THREE.Vector3(REGENT[0], 0, REGENT[1]); toast('New lead: the rooftop ballroom at the Regent'); }); };
+}
+/* ---------- the Regent's rooftop ballroom: the band packing up under the stars, a painted town all round ---------- */
+const BALL = { inside: false, X: 1900, Z: 1500, lights: [] };
+function buildBallroom() {
+  const X = BALL.X, Z = BALL.Z, G = new THREE.Group(); G.position.set(X, 0, Z); scene.add(G);
+  const A = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; G.add(o); return o; };
+  const sol = (x0, z0, x1, z1) => { addSolid([[X + x0, Z + z0], [X + x1, Z + z0], [X + x1, Z + z1], [X + x0, Z + z1]]); solids[solids.length - 1].lvl = 'in'; };
+  // sprung dance floor, chequered, ringed by a roof terrace and a balustraded parapet
+  const fl = canvasTex(512, 512, (c, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = (i + j) % 2 ? '#3a2418' : '#b48a5a'; c.fillRect(i * 64, j * 64, 64, 64); } });
+  A(new THREE.PlaneGeometry(14, 14), toon(0xffffff, { map: fl }), 0, .02, 0).rotation.x = -Math.PI / 2;
+  A(new THREE.PlaneGeometry(24, 24), toon(0x8a8478), 0, 0, 0).rotation.x = -Math.PI / 2;
+  const stone = toon(0xe0dacb);
+  for (const [x, z, w, d] of [[0, -12, 24, .5], [0, 12, 24, .5], [-12, 0, .5, 24], [12, 0, .5, 24]]) { A(new THREE.BoxGeometry(w, 1, d), stone, x, .5, z); A(new THREE.BoxGeometry(w + .2, .12, d + .2), stone, x, 1.06, z); }
+  sol(-13, -13, 13, -11.6); sol(-13, 11.6, 13, 13); sol(-13, -13, -11.6, 13); sol(11.6, -13, 13, 13);
+  // the bandstand: a striped canopy, music stands, drums, a double bass in its case, the piano with its lid down
+  A(new THREE.BoxGeometry(8, .4, 4), toon(0x5a3a24), 0, .2, -9); const can = canvasTex(256, 64, (c, w, h) => { for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#efe6d0' : '#8e231b'; c.fillRect(k * 32, 0, 32, h); } });
+  A(new THREE.BoxGeometry(8.4, .12, 4.4), toon(0xffffff, { map: can }), 0, 3.6, -9); for (const x of [-4, 4]) for (const z of [-11, -7]) A(new THREE.CylinderGeometry(.06, .06, 3.4, 6), toon(0xc9a24a), x, 1.9, z);
+  for (const x of [-2.5, -1, .5]) { A(new THREE.CylinderGeometry(.015, .015, 1.1, 5), toon(0x1a1a1a), x, .95, -8.2); A(new THREE.BoxGeometry(.45, .3, .02), toon(0x1a1a1a), x, 1.5, -8.2); }
+  A(new THREE.CylinderGeometry(.35, .35, .4, 14), toon(0xefe6d0), 2.4, .7, -9.5).rotation.x = Math.PI / 2; A(new THREE.CylinderGeometry(.25, .25, .3, 12), toon(0xb3261e), 3.1, .65, -9.8);
+  A(new THREE.BoxGeometry(1.6, 1.1, .7), toon(0x111111), -3, .95, -10.2); A(new THREE.BoxGeometry(.5, 1.8, .3), toon(0x3a2418), 3.8, 1.3, -10.5).rotation.z = .2;
+  sol(-4.2, -11.2, 4.2, -6.8);
+  // tables round the edge with the chairs up on them, potted palms, strings of lights
+  for (const [x, z] of [[-9, -4], [-9, 3], [9, -4], [9, 3], [-6, 9], [6, 9]]) { A(new THREE.CylinderGeometry(.5, .5, .05, 14), toon(0xf2efe6), x, .76, z); A(new THREE.CylinderGeometry(.05, .05, .76, 6), toon(0x2a2a2a), x, .38, z);
+    for (const s of [-1, 1]) { const ch = A(new THREE.BoxGeometry(.4, .5, .4), toon(0x5a3e2a), x + s * .2, 1.05, z); ch.rotation.x = Math.PI; } sol(x - .55 - X + X, z - .55, x + .55, z + .55); }
+  for (const [x, z] of [[-10.6, -10.6], [10.6, -10.6], [-10.6, 10.6], [10.6, 10.6]]) { A(new THREE.CylinderGeometry(.4, .3, .6, 10), toon(0x9a5a3a), x, .3, z); for (let k = 0; k < 7; k++) { const lf = A(new THREE.ConeGeometry(.18, 1.4, 4), toon(0x2f5a30), x + Math.cos(k) * .5, 1.5, z + Math.sin(k) * .5); lf.rotation.set(Math.sin(k) * 1.1, 0, -Math.cos(k) * 1.1); } }
+  const bulb = new THREE.MeshBasicMaterial({ color: 0xffe2a0 }); for (const [ax, az, bx, bz] of [[-12, -12, 12, 12], [12, -12, -12, 12], [-12, 0, 12, 0]]) for (let k = 0; k <= 24; k++) { const t2 = k / 24; A(new THREE.SphereGeometry(.07, 6, 5), bulb, ax + (bx - ax) * t2, 4.2 - Math.sin(t2 * Math.PI) * 1.1, az + (bz - az) * t2); }
+  // the town all round, painted on the dark: rooftops, the Clock Tower, the Pavilion's domes, the pier lit up, the sea
+  const sky = canvasTex(2048, 256, (c, w, h) => { c.fillStyle = '#0c0f18'; c.fillRect(0, 0, w, h); c.fillStyle = '#141a26'; c.fillRect(0, 190, w, 66);
+    c.fillStyle = '#05070b'; let x = 0; while (x < w) { const bw = 20 + Math.random() * 60, bh = 40 + Math.random() * 80; c.fillRect(x, 200 - bh, bw, bh + 60); for (let k = 0; k < 6; k++) if (Math.random() < .4) { c.fillStyle = '#f2c46a'; c.fillRect(x + 4 + Math.random() * (bw - 10), 200 - bh + 8 + Math.random() * (bh - 16), 4, 6); c.fillStyle = '#05070b'; } x += bw; }
+    c.fillRect(380, 40, 26, 160); c.beginPath(); c.arc(393, 40, 16, Math.PI, 0); c.fill(); c.fillRect(390, 10, 6, 20);
+    for (const [cx, r] of [[900, 40], [960, 26], [840, 26]]) { c.beginPath(); c.moveTo(cx - r, 140); c.quadraticCurveTo(cx - r, 140 - r * 1.6, cx, 140 - r * 2.3); c.quadraticCurveTo(cx + r, 140 - r * 1.6, cx + r, 140); c.fill(); } c.fillRect(800, 140, 200, 60);
+    c.fillStyle = '#f2c46a'; for (let k = 0; k < 60; k++) c.fillRect(1400 + k * 8, 205 + Math.sin(k) * 1, 3, 3); c.fillRect(1880, 196, 22, 10); });
+  sky.wrapS = THREE.RepeatWrapping; const pan = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 40, 48, 1, true), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, fog: false })); pan.position.set(X, 12, Z); scene.add(pan);
+  const L = new THREE.PointLight(0xffd59a, 0, 30, 1.2); L.position.set(X, 4, Z); scene.add(L); BALL.lights.push(L);
+  const L2 = new THREE.PointLight(0xffc27a, 0, 12, 1.4); L2.position.set(X, 3, Z - 9); scene.add(L2); BALL.lights.push(L2);
+  // the band: Lenny on trumpet, packing up; the bassist on the edge of the stage with a cigarette
+  const lenny = toonPerson('gent', { seed: 8.1, noProp: true }); lenny.g.position.set(X - 1.2, .4, Z - 7.6); scene.add(lenny.g); BALL.lenny = lenny;
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(.03, .09, .5, 10), toon(0xd9b44a)); tr.rotation.x = Math.PI / 2; tr.position.set(.15, -.25, .3); lenny.arms[1].sh.add(tr);
+  FX.push(t => { if (!BALL.inside) return; lenny.head.rotation.y = Math.sin(t * .7) * .3; lenny.arms[1].sh.rotation.x = -.8 + Math.sin(t * 1.1) * .1; });
+  const bass = toonPerson('trench', { seed: 4.4, noProp: true }); bass.g.position.set(X + 2.6, .4, Z - 7.4); bass.g.rotation.y = -.5; scene.add(bass.g); bass.hip.position.y = .45; bass.baseHip = .45; bass.legs.forEach(l => l.h.rotation.set(-1.5, 0, 0));
+  circles.push([X - 1.2, Z - 7.6, .5, 'in'], [X + 2.6, Z - 7.4, .5, 'in']);
+  BALL.enter = [X, Z + 9]; BALL.exit = [X, Z + 11]; BALL.lennyAt = [X - 1.2, Z - 6.4];
+  // the lift doors you came up by
+  A(new THREE.BoxGeometry(2.4, 3, .3), toon(0xc9a24a), 0, 1.5, 11.6); A(new THREE.BoxGeometry(1.8, 2.5, .05), toon(0x3a3020), 0, 1.25, 11.43);
+}
+function enterBallroom() {
+  if (PUB.inside) return;
+  iris(true).then(() => { PUB.inside = true; BALL.inside = true; LEVEL = 'in'; outsideAtmos = { fog: scene.fog, bg: scene.background, hs: HEMI.color.getHex(), hg: HEMI.groundColor.getHex(), hi: HEMI.intensity, ml: moonLight.intensity };
+    scene.fog = new THREE.Fog(0x0c0f18, 30, 90); scene.background = new THREE.Color(0x0c0f18); HEMI.color.setHex(0xbfc8e0); HEMI.groundColor.setHex(0x3a2a20); HEMI.intensity = .8; moonLight.intensity = .3;
+    BALL.lights.forEach(l => l.intensity = 9); setMusicMode('pub'); player.set(BALL.enter[0], 0, BALL.enter[1]); yaw = 0; pitch = 0; gy = 0; jumpY = 0; vy = 0; lastStreet = 'The Regent · rooftop ballroom'; $('street').textContent = lastStreet;
+    GOAL = S.regent ? new THREE.Vector3(BALL.exit[0], 0, BALL.exit[1]) : new THREE.Vector3(BALL.lennyAt[0], 0, BALL.lennyAt[1]); iris(false); if (!S.ballroom) { S.ballroom = true; objectives(); } });
+}
+function leaveBallroom() {
+  iris(true).then(() => { PUB.inside = false; BALL.inside = false; LEVEL = 'hi'; const o = outsideAtmos; scene.fog = o.fog; scene.background = o.bg; HEMI.color.setHex(o.hs); HEMI.groundColor.setHex(o.hg); HEMI.intensity = o.hi; moonLight.intensity = o.ml;
+    BALL.lights.forEach(l => l.intensity = 0); setMusicMode('street'); player.set(REGENT[0], 0, REGENT[1]); yaw = REGENT[2] + Math.PI; gy = 0; lastStreet = '';
+    if (S.regent && CH3.site) GOAL = new THREE.Vector3(CH3.site.gate[0], 0, CH3.site.gate[1]); iris(false); });
+}
+function talkLenny() {
+  if (S.regent) { toast('“Tell him I want a copy. Signed.”'); return; }
+  say(['bl_1', 'ch4_d2', 'bl_2', 'bl_3', 'ch4_d3', 'bl_4']).then(() => { S.regent = true; objectives(); GOAL = new THREE.Vector3(BALL.exit[0], 0, BALL.exit[1]); toast('New lead: the Churchill Square building site'); });
+}
+
+/* ---------- CHAPTER FIVE · Churchill Square at midnight: Grimsby & Grime, the fight, the climb, the top ---------- */
+const CHASE = { active: false, segs: [], plats: [], y: 0, vy: 0, ground: true, ckpt: null, maxY: 0, route: null, sTop: 0 };
+function siteFinale() {
+  const [X0, X1, Z0, Z1] = [-214, -80, 46, 152], mz = (Z0 + Z1) / 2;
+  const free = (x, z, r) => { for (let a = 0; a < 6.28; a += .5) for (let q = 0; q <= r; q += 1) if (blocked(x + Math.cos(a) * q, z + Math.sin(a) * q)) return false; return true; };
+  // the meeting, under a work lamp just inside the gate; the steel frame he runs up, further in
+  let meet = null; for (let r = 0; r < 30 && !meet; r += 1.5) for (let a = 0; a < 6.28 && !meet; a += .4) { const x = X1 - 14 + Math.cos(a) * r, z = mz + Math.sin(a) * r; if (x < X1 - 6 && x > X0 + 8 && free(x, z, 5)) meet = [x, z]; }
+  let tower = null; for (let r = 0; r < 50 && !tower; r += 2) for (let a = 0; a < 6.28 && !tower; a += .3) { const x = (meet ? meet[0] : X1 - 30) - 16 + Math.cos(a) * r, z = mz + Math.sin(a) * r; if (x > X0 + 8 && x < X1 - 8 && z > Z0 + 8 && z < Z1 - 8 && free(x, z, 7) && (!meet || Math.hypot(x - meet[0], z - meet[1]) > 11)) tower = [x, z]; }
+  if (!meet || !tower) return;
+  const [mx, mzz] = meet; CH3.site = { meet, tower, gate: [X1 + 4, mz] };
+  // the three of them: Grimsby with his contract and carnation, Grime cracking his knuckles, the designer backed against the girders
+  const g = toonPerson('trench', { seed: 1.7, noProp: true }); g.g.position.set(mx - 1.6, 0, mzz + 1.2); scene.add(g.g); CH3.gp = g;
+  const green = toon(0x2f7a46); for (const [yy, rr] of [[-.19, .17], [-.25, .19]]) { const sc = new THREE.Mesh(new THREE.TorusGeometry(rr, .065, 8, 18), green); sc.rotation.x = Math.PI / 2; sc.position.set(0, yy, 0); g.head.add(sc); }
+  for (const [xx, zz, ln] of [[.09, .17, .7], [-.05, .18, .55]]) { const tl = new THREE.Mesh(new THREE.BoxGeometry(.13, ln, .05), green); tl.position.set(xx, -.25 - ln / 2, zz); g.head.add(tl); }
+  const bk = new THREE.Mesh(new THREE.BoxGeometry(.3, .22, .03), toon(0x2a2624)); bk.position.set(.05, -.3, .3); g.arms[0].sh.add(bk);
+  const gr = toonPerson('gent', { seed: 6.6, noProp: true }); gr.g.position.set(mx + .6, 0, mzz + 1.8); scene.add(gr.g); CH3.grimsby = gr;
+  const ct = new THREE.Mesh(new THREE.PlaneGeometry(.22, .3), toon(0xf2efe6, { side: THREE.DoubleSide })); ct.position.set(0, -.55, .25); gr.arms[1].sh.add(ct);
+  const cig = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .14, 6), toon(0x5a3a24)); cig.rotation.z = Math.PI / 2; cig.position.set(.06, -.06, .16); gr.head.add(cig);
+  const carn = new THREE.Mesh(new THREE.SphereGeometry(.05, 8, 6), toon(0xd9364a)); carn.position.set(-.12, .35, .2); gr.torso.add(carn);
+  const gm = toonPerson('heavy', { seed: 2.2, noProp: true }); gm.g.position.set(mx + 1.4, 0, mzz - .4); scene.add(gm.g); CH3.grime = gm;
+  [g, gr, gm].forEach(p => p.g.lookAt(mx, 0, mzz + 6)); g.g.lookAt(gr.g.position.x, 0, gr.g.position.z); gr.g.lookAt(g.g.position.x, 0, g.g.position.z);
+  FX.push(t => { const on = !!S.regent && !S.top; [g, gr, gm].forEach(p => { if (!p.moving) p.g.visible = on && !p.gone; });
+    if (!on) return; gr.arms[1].sh.rotation.x = -1.1 + Math.sin(t * 1.7) * .15; gm.arms.forEach((a, k) => a.sh.rotation.x = -1.2 + Math.sin(t * 3 + k) * .08); if (!g.moving) g.head.rotation.y = Math.sin(t * .8) * .35; });
+  // the work lamp
+  const st = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 2.4, 6), toon(0x1a1a1a)); st.position.set(mx - 3, 1.2, mzz - 1); scene.add(st);
+  const lm = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })); lm.position.set(mx - 3, 2.45, mzz - 1); scene.add(lm);
+  const L = new THREE.PointLight(0xffd8a0, 8, 14, 1.4); L.position.set(mx - 2.6, 2.4, mzz - .6); scene.add(L);
+  circles.push([mx - 3, mzz - 1, .3]);
+  // ---- the frame: four steel corner columns and a girder route spiralling up round the outside, landings at the corners
+  const [tx, tz] = tower, HS = 4.6, steel = toon(0x6a2e22), plate = toon(0x4a4440), rivet = toon(0x2a1a14);
+  const corners = [[-HS, -HS], [HS, -HS], [HS, HS], [-HS, HS]].map(([a, b]) => [tx + a, tz + b]);
+  const routeAt = s => { const side = Math.floor(s / (2 * HS)) % 4, u = (s % (2 * HS)) / (2 * HS), a = corners[side], b = corners[(side + 1) % 4]; return [a[0] + (b[0] - a[0]) * u, .5 + s * .34, a[1] + (b[1] - a[1]) * u]; };
+  const SIDE = 2 * HS, laps = 5, sTop = SIDE * laps; CHASE.route = routeAt; CHASE.sTop = sTop;
+  const F = new THREE.Group(); scene.add(F); const topY = routeAt(sTop)[1];
+  for (const [cx, cz] of corners) { const c = new THREE.Mesh(new THREE.BoxGeometry(.45, topY + 3, .45), steel); c.position.set(cx + (cx > tx ? .9 : -.9), (topY + 3) / 2, cz + (cz > tz ? .9 : -.9)); F.add(c); addSolid([[c.position.x - .3, c.position.z - .3], [c.position.x + .3, c.position.z - .3], [c.position.x + .3, c.position.z + .3], [c.position.x - .3, c.position.z + .3]]); }
+  for (let y = 3.5; y < topY; y += 3.5) for (let k = 0; k < 4; k++) { const a = corners[k], b = corners[(k + 1) % 4]; const o = .9, ax = a[0] + (a[0] > tx ? o : -o), az = a[1] + (a[1] > tz ? o : -o), bx = b[0] + (b[0] > tx ? o : -o), bz = b[1] + (b[1] > tz ? o : -o);
+    const r = new THREE.Mesh(new THREE.BoxGeometry(.25, .3, Math.hypot(bx - ax, bz - az)), steel); r.position.set((ax + bx) / 2, y, (az + bz) / 2); r.rotation.y = Math.atan2(bx - ax, bz - az); F.add(r); }
+  const beam = (s0, s1) => { const A = routeAt(s0), B = routeAt(s1), len = Math.hypot(B[0] - A[0], B[2] - A[2]), m = new THREE.Mesh(new THREE.BoxGeometry(.6, .28, len), steel);
+    m.position.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - .14, (A[2] + B[2]) / 2); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(B[0] - A[0], B[2] - A[2]); m.rotation.x = -Math.atan2(B[1] - A[1], len); F.add(m);
+    for (let q = .3; q < len; q += .6) { const rv = new THREE.Mesh(new THREE.SphereGeometry(.035, 5, 4), rivet); const k = q / len; rv.position.set(A[0] + (B[0] - A[0]) * k + Math.cos(m.rotation.y) * .22, A[1] + (B[1] - A[1]) * k + .01, A[2] + (B[2] - A[2]) * k - Math.sin(m.rotation.y) * .22); F.add(rv); }
+    CHASE.segs.push({ ax: A[0], az: A[2], ay: A[1], bx: B[0], bz: B[2], by: B[1], w: .42 }); };
+  const landing = (s, big) => { const P = routeAt(s), hw = big ? 1.8 : .75; const m = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, .2, hw * 2), plate); m.position.set(P[0], P[1] - .1, P[2]); F.add(m); CHASE.plats.push({ x: P[0], z: P[2], y: P[1], hw, s }); };
+  // the first few metres are a plank ramp from the ground; then beam, gap, beam, landing, round and up
+  { const P = routeAt(0), m = new THREE.Mesh(new THREE.BoxGeometry(.9, .1, 3), toon(0x8a6a44)); const sx = P[0] - (corners[1][0] - corners[0][0]) / SIDE * 3, sz = P[2] - (corners[1][1] - corners[0][1]) / SIDE * 3;
+    m.position.set((sx + P[0]) / 2, P[1] / 2, (sz + P[2]) / 2); m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(P[0] - sx, P[2] - sz); m.rotation.x = -Math.atan2(P[1], 3); F.add(m); CHASE.segs.push({ ax: sx, az: sz, ay: 0, bx: P[0], bz: P[2], by: P[1], w: .5 }); CHASE.start = [sx, sz]; }
+  landing(0);
+  for (let c = 0; c < 4 * laps; c++) { const s = c * SIDE; const gap = c < 2 ? .9 : c < 8 ? 1.3 : 1.6; const mid = s + SIDE / 2;
+    beam(s + .75, mid - gap / 2); beam(mid + gap / 2, s + SIDE - .75); landing(s + SIDE, c === 4 * laps - 1); }
+  // a little hut of a site office on top, and a lamp, so the top reads from the ground
+  { const P = routeAt(sTop); const lamp = new THREE.PointLight(0xffd8a0, 6, 16, 1.4); lamp.position.set(P[0], P[1] + 2.5, P[2]); scene.add(lamp); const bulb = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })); bulb.position.set(P[0], P[1] + 2.4, P[2]); F.add(bulb);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .7), new THREE.MeshBasicMaterial({ color: 0x8e231b, side: THREE.DoubleSide })); flag.position.set(P[0] + .6, P[1] + 3.4, P[2]); F.add(flag); const fp = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 3.6, 5), steel); fp.position.set(P[0], P[1] + 1.8, P[2]); F.add(fp); FX.push(t => flag.rotation.y = Math.sin(t * 2.4) * .3); }
+  CHASE.topAt = routeAt(sTop);
+}
+// what's underfoot while you're up in the steel
+function chaseGround(x, z, y) {
+  let best = -1e9;
+  for (const s of CHASE.segs) { const dx = s.bx - s.ax, dz = s.bz - s.az, L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / L2)); const px = s.ax + dx * t, pz = s.az + dz * t;
+    if (Math.hypot(x - px, z - pz) > s.w) continue; if (t <= 0 || t >= 1) { const e = t <= 0 ? [s.ax, s.az] : [s.bx, s.bz]; if (Math.hypot(x - e[0], z - e[1]) > .25) continue; } const top = s.ay + (s.by - s.ay) * t; if (top <= y + .5 && top > best) best = top; }
+  for (const p of CHASE.plats) if (Math.abs(x - p.x) <= p.hw && Math.abs(z - p.z) <= p.hw && p.y <= y + .5 && p.y > best) { best = p.y; if (p.y > (CHASE.ckpt ? CHASE.ckpt.y : -1) && !CHASE.ending) CHASE.ckpt = p; }
+  if (y < .6 && !blocked(x, z)) best = Math.max(best, 0);
+  return best;
+}
+function chaseStep(dt, fwd, str, running) {
+  const C = CHASE; let moved = false;
+  if (fwd || str) { const l = Math.hypot(fwd, str), sp = (running ? 6.2 : 4.2) * dt; player.x += (-Math.sin(yaw) * fwd + Math.cos(yaw) * str) / l * sp; player.z += (-Math.cos(yaw) * fwd - Math.sin(yaw) * str) / l * sp; moved = true; }
+  const gnd = chaseGround(player.x, player.z, C.y);
+  C.vy -= 15 * dt; C.y += C.vy * dt;
+  if (C.y <= gnd) { if (!C.ground && C.vy < -4) { if (C.y > .6) sfxPlay(['land'], .7); else footstep(.6, .8); } C.y = gnd; C.vy = 0; C.ground = true; } else C.ground = C.y - gnd < .05;
+  C.maxY = Math.max(C.maxY, C.y); gy = C.y; jumpY = 0;
+  // fell: back to the last landing you reached
+  if (C.y <= .01 && C.maxY > 2 && !C.falling) { C.falling = true; sfxPlay(['bodyfall'], .9); shake = .6;
+    iris(true).then(() => { const k = C.ckpt || C.plats[0]; player.set(k.x, 0, k.z); C.y = k.y; C.vy = 0; C.maxY = k.y; iris(false); C.falling = false; toast(['Again.', 'Steady.', 'Eyes on the beam.', 'Don’t look down.'][Math.random() * 4 | 0]); }); }
+  if (C.y < -30) { C.y = 0; }
+  return moved;
+}
+function chaseJump() { if (CHASE.ground) { CHASE.vy = 5.8; CHASE.ground = false; } }
+// the designer, a few beams ahead, all the way up
+function designerChase(dt) {
+  const g = CH3.gp; if (!g || !CHASE.route) return;
+  let ps = 0, bd = 1e9; for (let s = 0; s <= CHASE.sTop; s += .5) { const P = CHASE.route(s); const d = Math.hypot(P[0] - player.x, P[2] - player.z) + Math.abs(P[1] - CHASE.y) * 2; if (d < bd) { bd = d; ps = s; } }
+  const want = Math.min(CHASE.sTop, Math.max(ps + 7, g.s || 0)); g.s = Math.min(want, (g.s || 0) + dt * 4.2);
+  const P = CHASE.route(g.s), N = CHASE.route(Math.min(CHASE.sTop, g.s + .5)); g.g.position.set(P[0], P[1], P[2]); g.g.rotation.y = Math.atan2(N[0] - P[0], N[2] - P[2]);
+  const run = g.s < CHASE.sTop - .05; g.legs.forEach((l, k) => l.h.rotation.x = run ? Math.sin(performance.now() / 90 + k * Math.PI) * .7 : 0); g.arms.forEach((a, k) => a.sh.rotation.x = run ? Math.sin(performance.now() / 90 + k * Math.PI + Math.PI) * .6 : -.2);
+}
+function overhear() {
+  if (!S.regent || S.overheard || !CH3.site || PUB.inside) return; const [mx, mz] = CH3.site.meet; if (Math.hypot(player.x - mx, player.z - mz) > 22) return;
+  S.overheard = true; GOAL = new THREE.Vector3(CH3.grimsby.g.position.x, 0, CH3.grimsby.g.position.z); setMusicMode && setMusicMode('street');
+  say(['gr_1', 'g_5', 'gr_2', 'f5_d1']).then(() => objectives());
+}
+function stepIn() {
+  if (S.grimeDone) return;
+  const intro = S.steppedIn ? ['gm_1b'] : ['gr_3', 'gm_1', 'f5_d2']; S.steppedIn = true;
+  say(intro).then(() => { const gm = CH3.grime;
+    startFight({ at: [gm.g.position.x, gm.g.position.z], key: 'heavy', seed: 2.2, name: 'Mr Grime', hp: 20, aggro: 1.3, intro: [], introMs: 1800, hide: gm.g, koCaption: 'Lights out, Mr Grime.', props: siteProps,
+      onEnd: (won, f) => { if (!won) { gm.g.visible = true; toast('Get your breath back, then step in again.'); return; }
+        S.grimeDone = true; gm.gone = true; const down = toonPerson('heavy', { seed: 2.2, noProp: true }); down.g.position.set(f.x, 0, f.z); down.g.rotation.y = f.face; scene.add(down.g); sitDazed(down);
+        say(['gm_2', 'gr_4', 'f5_d3']).then(() => { const gr = CH3.grimsby; gr.moving = true; const t0 = performance.now(), sx = gr.g.position.x, sz = gr.g.position.z, gx = CH3.site.gate[0] + 10, gz = CH3.site.gate[1];
+          FX.push(() => { const k = Math.min(1, (performance.now() - t0) / 5000); gr.g.position.set(sx + (gx - sx) * k, 0, sz + (gz - sz) * k); gr.g.lookAt(gx, 0, gz); gr.legs.forEach((l, q) => l.h.rotation.x = Math.sin(performance.now() / 80 + q * 3) * .6); if (k >= 1) gr.g.visible = false; });
+          return say(['g_6']); }).then(() => { const g = CH3.gp; g.moving = true; g.s = 0; CHASE.armed = true; GOAL = new THREE.Vector3(CHASE.start[0], 0, CHASE.start[1]); objectives(); toast('He’s running for the steel. After him: Space to jump.'); }); } }); });
+}
+function siteProps(hx, hz) {
+  const out = []; const spots = [[2.6, 1], [-2.4, 1.6], [1.8, -2.6], [-2, -2.2], [3.2, -1.2]];
+  spots.forEach(([ox, oz], i) => { const x = hx + ox, z = hz + oz; if (blocked(x, z)) return; out.push(makeBreakable(x, z, ['crate', 'barrel', 'crate', 'plank', 'crate'][i])); });
+  out.filter(p => p.kind === 'plank').forEach(p => { p.parts.forEach(m => p.g.remove(m)); const m = new THREE.Mesh(new THREE.BoxGeometry(.12, .06, 1.6), toon(0x8a6a44)); m.position.y = .04; m.rotation.y = .7; p.g.add(m); p.r = 0; });
+  return out;
+}
+function updateChase(dt) {
+  const C = CHASE; if (!C.armed || S.top) return;
+  if (!C.active && Math.hypot(player.x - C.start[0], player.z - C.start[1]) < 1.6) { C.active = true; C.y = 0; C.vy = 0; C.maxY = 0; C.ckpt = C.plats[0]; GOAL = new THREE.Vector3(C.topAt[0], 0, C.topAt[2]); objectives(); }
+  if (C.active) designerChase(dt);
+  if (C.active && C.y > C.topAt[1] - .3 && Math.hypot(player.x - C.topAt[0], player.z - C.topAt[2]) < 1.9 && !C.ending) { C.ending = true; S.top = true; topOfTheWorld(); }
+}
+function topOfTheWorld() {
+  GOAL = null; objectives(); const g = CH3.gp; g.moving = true; g.legs.forEach(l => l.h.rotation.x = 0); g.g.lookAt(player.x, g.g.position.y, player.z);
+  say(['g_7', 'ch5_d1']).then(() => {
+    const opts = [['receipt', 'The pub receipt', '“Two pints of bitter. Half of Brighton drinks bitter, detective.”'], ['tarot', 'The tarot card', '“Zara gives those to everyone. She’s got a quota.”'],
+      ['charcoal', 'The stub of charcoal', '“Every art student south of Croydon has a box of that.”'], ['note', 'The torn note in green ink', null]];
+    const avail = opts.filter(([k]) => k === 'note' || S.clues[k] || S.pav[k] || S.items[k]);
+    openPanel(`<h2>The man who killed the brief</h2><p style="margin:4px 0 0;color:var(--grey)">Fifteen metres up, the wind in the girders. Prove it's him: show him something only he could have left behind.</p><div class="choices">${avail.map(([k, nm]) => `<button class="btn ghost" data-e="${k}">${nm}</button>`).join('')}</div><p class="line" id="gr"></p>`);
+    pc.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const o = avail.find(a => a[0] === b.dataset.e); if (o[2]) { $('gr').textContent = o[2]; b.disabled = true; return; } closePanel(); closing(); });
+  });
+  const closing = () => { dawn(); say(['g_2', 'g_3', 'ch5_d2', 'ch5_d3', 'g_4', 'ch5_d4', 'ch5_d5', 'ch5_d6']).then(() => { S.caseClosed = true; objectives();
+    openPanel(`<div style="text-align:center"><p style="margin:0;color:var(--grey)">Churchill Square · Brighton · first light</p><h2 style="font-size:clamp(36px,6vw,60px);margin:8px 0 14px">Case Closed</h2>
+      <p style="max-width:48ch;margin:0 auto 12px">Nobody murdered the brief. It was killed: answered so completely that every agency in Brighton tried to lock away the man who did it. They hid him in a pub, a palace, a tunnel and a ballroom. A detective found him at the top of the town, and let him walk free, sketchbook first.</p>
+      <p style="max-width:48ch;margin:0 auto 18px;color:var(--grey)">Who Killed the Brief? &nbsp;·&nbsp; designed and built by Harrison Greener</p>
+      <div class="row" style="justify-content:center"><button class="btn" id="ok">Climb down and keep walking</button></div></div>`);
+    $('ok').onclick = () => { closePanel(); iris(true).then(() => { CHASE.active = false; CHASE.armed = false; player.set(CH3.site.meet[0], 0, CH3.site.meet[1]); gy = 0; iris(false); }); }; }); };
+}
+// first light over the sea while they talk
+function dawn() { const bg0 = scene.background.clone(), f0 = scene.fog.color.clone(), h0 = HEMI.intensity, t0 = performance.now(), sky = new THREE.Color(0x6a7a9a), fogc = new THREE.Color(0x8a8aa0);
+  FX.push(() => { const k = Math.min(1, (performance.now() - t0) / 40000); scene.background.copy(bg0).lerp(sky, k); scene.fog.color.copy(f0).lerp(fogc, k); HEMI.intensity = h0 + k * .5; }); }
 
 /* ---------- the Regent picture house, corner of North Street and Queen's Road: a canopy edged in chasing bulbs,
    a tall blade sign, the evening's double bill and a lit pay box ---------- */
@@ -5366,11 +5715,11 @@ let locked = false, dragging = false;
 function lockPointer() { if (isTouch) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { } }
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
 canvas.addEventListener('click', () => { if (S.mode === 'play' && !locked) lockPointer(); });
-canvas.addEventListener('mousedown', e => { if (S.mode === 'fight') { e.preventDefault(); playerPunch(e.button === 2 ? 'hay' : 'jab'); } });
+canvas.addEventListener('mousedown', e => { if (S.mode === 'fight') { e.preventDefault(); playerPunch(e.button === 2 ? 'hook' : 'jab'); } });
 canvas.addEventListener('contextmenu', e => { if (S.mode === 'fight') e.preventDefault(); });
 canvas.addEventListener('mousedown', () => dragging = true); addEventListener('mouseup', () => dragging = false);
 addEventListener('mousemove', e => {
-  if (S.mode !== 'play' || !(locked || dragging)) return;
+  if ((S.mode !== 'play' && S.mode !== 'fight') || !(locked || dragging)) return;
   yaw -= e.movementX * .0024; pitch = Math.max(-1.3, Math.min(1.2, pitch - e.movementY * .0024));
 });
 function toggleMusic() { musicOn = !musicOn; if (musicBus) musicBus.gain.value = musicOn ? .3 : 0; $('bMusic').textContent = 'Music ' + (musicOn ? 'on' : 'off'); }
@@ -5432,7 +5781,7 @@ function travelMenu() {
 $('bTravel') && ($('bTravel').onclick = () => { if (S.mode === 'play') travelMenu(); });
 addEventListener('keydown', e => {
   if (S.mode === 'title') return;
-  if (S.mode === 'fight') { const k = e.key.toLowerCase(); if (k === 'j') playerPunch('jab'); else if (k === 'k') playerPunch('hay'); else if ((k === 'a' || k === 'd' || k === 'arrowleft' || k === 'arrowright') && fight && fight.dodge <= 0) { fight.dodge = .5; fight.dodgeDir = (k === 'a' || k === 'arrowleft') ? -1 : 1; } return; }
+  if (S.mode === 'fight') { e.preventDefault(); fightKey(e.key.toLowerCase(), true); return; }
   const k = e.key.toLowerCase();
   if (k === 'tab') { e.preventDefault(); if (S.mode === 'play') notebook(); else if (pc.querySelector('.nb')) closePanel(); return; }
   if (S.mode === 'panel') {
@@ -5445,14 +5794,14 @@ addEventListener('keydown', e => {
   if (k === 'n') return toggleMusic();
   if (k === 'v') return toggleVoice();
   if (k === 'f') { torchOn = !torchOn; toast(riding ? (torchOn ? 'Bike lamp on.' : 'Bike lamp off.') : (torchOn ? 'Torch out.' : 'Torch away. F to take it out again.')); return; }
-  if (k === ' ' && !riding) { e.preventDefault(); if (jumpY === 0) vy = 4.6; return; }
+  if (k === ' ' && !riding) { e.preventDefault(); if (CHASE.active) chaseJump(); else if (jumpY === 0) vy = 4.6; return; }
   if (k === 'q' && riding) return ringBell();
   if (k === 'b' && riding) return dismount();
   if (k === 'e' && riding && !near) return dismount();
   if (k === 'e' && near) { reach = 1; near.use(); return; }
   keys.add(k);
 });
-addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('keyup', e => { if (S.mode === 'fight') return fightKey(e.key.toLowerCase(), false); keys.delete(e.key.toLowerCase()); });
 addEventListener('blur', () => keys.clear());
 const touch = { move: null, look: null, mx: 0, mz: 0 };
 canvas.addEventListener('touchstart', e => { for (const t of e.changedTouches) { if (t.clientX < innerWidth / 2 && !touch.move) touch.move = { id: t.identifier, x: t.clientX, y: t.clientY }; else if (!touch.look) touch.look = { id: t.identifier, x: t.clientX, y: t.clientY }; } }, { passive: true });
@@ -5520,9 +5869,10 @@ function frame() {
       crank += bikeSpeed * dt * 1.4; bob = crank; running = bikeSpeed > 6; moving = bikeSpeed > .3;
     }
     crouch += ((!riding && (keys.has('c') || keys.has('control')) ? 1 : 0) - crouch) * Math.min(1, dt * 10);
-    if (jumpY > 0 || vy > 0) { vy -= 13 * dt; jumpY = Math.max(0, jumpY + vy * dt); if (jumpY === 0) vy = 0; }
+    if (!CHASE.active && (jumpY > 0 || vy > 0)) { vy -= 13 * dt; jumpY = Math.max(0, jumpY + vy * dt); if (jumpY === 0) vy = 0; }
     const sp = (running && crouch < .3 ? 10 : 4.6) * (1 - crouch * .55) * dt, len = riding ? 0 : Math.hypot(fwd, str);
-    if (len > .05) {
+    if (CHASE.active) { if (chaseStep(dt, fwd, str, running)) { moving = true; bob += dt * (running ? 14 : 9); } }
+    else if (len > .05) {
       moving = true;
       const f = Math.min(1, len), fx = (-Math.sin(yaw) * fwd + Math.cos(yaw) * str) / len * f * sp, fz = (-Math.cos(yaw) * fwd - Math.sin(yaw) * str) / len * f * sp;
       const nx = player.x + fx, nz = player.z + fz;
@@ -5536,9 +5886,9 @@ function frame() {
       }
       bob += dt * (running ? 14 : 9);
     }
-    { const tg = groundAt(player.x, player.z, gy > -2); gy = tg < gy - .6 ? Math.max(tg, gy - dt * 14) : tg; }
+    if (!CHASE.active) { const tg = groundAt(player.x, player.z, gy > -2); gy = tg < gy - .6 ? Math.max(tg, gy - dt * 14) : tg; }
     if (turning !== null) { let d = turning - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3.5); if (Math.abs(d) < .03) turning = null; }
-    updateLife(dt, t); updateCharm(dt, t); greetings(dt); quips(dt); goalBeacon(t); updateRoute(dt);
+    updateLife(dt, t); updateCharm(dt, t); greetings(dt); quips(dt); goalBeacon(t); updateRoute(dt); updateChase(dt); overhear(); updateAmbience(dt);
     if (!riding && moving && jumpY === 0) { const st = Math.floor(bob / Math.PI); if (st !== lastStep) { lastStep = st; footstep((running ? .55 : .36) * (1 - crouch * .6)); } }
     if (wasAir && jumpY === 0) footstep(.6, .85); wasAir = jumpY > 0;
     if (riding) { if (!spokeLoop && SFX.bike) spokeLoop = sfx('bike', 0, 1, 0, true); if (spokeLoop) { spokeLoop.g.gain.value = Math.min(.42, bikeSpeed / 22); spokeLoop.s.playbackRate.value = .75 + Math.min(bikeSpeed, 12) / 40; } } else if (spokeLoop) { spokeLoop.s.stop(); spokeLoop = null; }
@@ -5559,7 +5909,7 @@ function frame() {
   if (riding) { camera.position.set(player.x, gy + 1.82 + Math.sin(crank * 2) * .012, player.z); camera.rotation.set(pitch, yaw, Math.sin(crank) * .012 + (keys.has('a') ? .04 : keys.has('d') ? -.04 : 0) * Math.min(1, bikeSpeed / 5), 'YXZ'); fpBike.rotation.y = (keys.has('a') ? .12 : keys.has('d') ? -.12 : 0); fpBike.position.set(0, .16 + Math.sin(crank * 2) * .006, .04); }
   else { camera.position.set(player.x, gy + 1.65 - crouch * .62 + jumpY + Math.sin(bob) * (running ? .07 : .045), player.z); camera.rotation.set(pitch, yaw, 0, 'YXZ'); }
   if (window.__cam) { const c = window.__cam; camera.position.set(c[0], c[1], c[2]); camera.rotation.set(c[3], c[4], 0, 'YXZ'); }
-  if (S.mode === 'fight') { pitch += (-.02 - pitch) * Math.min(1, dt * 4); camera.rotation.set(pitch, yaw, dodgeOff * -.15, 'YXZ'); camera.position.x += Math.cos(yaw) * dodgeOff; camera.position.z += -Math.sin(yaw) * dodgeOff; }
+  if (S.mode === 'fight' && fight && fight.slow > 0) { camera.fov = 72 - Math.sin(Math.min(1, fight.slow / 1.8) * Math.PI) * 16; camera.updateProjectionMatrix(); } else if (camera.fov !== 72 && !window.__fovLock) { camera.fov = 72; camera.updateProjectionMatrix(); }
   if (window.__top) { const T = window.__top; camera.position.set(T[0], T[2], T[1]); camera.rotation.set(T[3] ?? -Math.PI / 2, T[4] || 0, 0, 'YXZ'); }
   if (shake > 0) { shake = Math.max(0, shake - dt); camera.position.x += (Math.random() - .5) * shake * .3; camera.position.y += (Math.random() - .5) * shake * .3; }
   hands.position.set(Math.cos(bob * .5) * (running ? .03 : .014), Math.abs(Math.sin(bob * .5)) * .02 - (running ? .03 : .01), 0);
@@ -5643,10 +5993,10 @@ function G_IMG(px, col = 'green') { return `<img src="brand/greener-g-${col}.svg
 startBtn.onclick = () => {
   $('title').classList.add('hide'); $('hud').classList.remove('hide');
   S.mode = 'play'; objectives(); startAudio(); lockPointer();
-  setTimeout(() => narrate(['intro1', 'intro2', 'intro3']), 400);
+  setTimeout(() => narrate(['intro1', 'intro2', 'intro3', 'intro4']), 400);
 };
 window.__game = { QUIPS: () => QUIPS, SF, circles, solids, streetName, roadPt, probe: (x, z, lv) => { LEVEL = lv; const r = [groundAt(x, z, lv === "hi"), blocked(x, z)]; LEVEL = "hi"; return r; }, travel: () => { if (!TRAVEL) buildTravel(); return TRAVEL; }, travelTo: t => travelTo(t), handR, handL, THREE, camera, toonPerson, makeVehicle, scene, mountBike, summonTaxi, traffic, interact, S, player, setView(x, z, y, p) { player.set(x, 0, z); yaw = y; pitch = p; }, start: () => startBtn.onclick(), cityMap, ride, PLACES, startFight, playerPunch, lanesTarget, get fight() { return fight; } };
 window.__rd = (x, z) => roadAt(x, z) > .5 ? "R" : blockedPt(x, z) ? "#" : ".";
-window.__lm = () => LANDMARK; window.__rt = () => ({ R: ROUTE && ROUTE.length, G: GOAL && [GOAL.x, GOAL.z], at: routeAt, t: routeT, mode: S.mode }); window.__ch3 = () => ({ CH3, TUN, S, interact, objectives, setPos: (x, z, y) => { player.set(x, 0, z); if (y != null) yaw = y; } }); window.__pathNear = pathNear; window.__setGoal = (x, z) => { GOAL = new THREE.Vector3(x, 0, z); }; window.__route = (a, b, c, d) => rgPath(a, b, c, d); window.__quip = () => { narrToken++; sub.innerHTML = ""; quipT = 0; }; window.__scene = scene; window.__trams = () => TRAMS.map(T => [+T.g.position.x.toFixed(1), +T.g.position.z.toFixed(1), +T.g.rotation.y.toFixed(2)]);
+window.__lm = () => LANDMARK; window.__chase = () => CHASE; window.__fight = { start: c => startFight(c), get: () => fight, win: () => winFight() }; window.__rt = () => ({ R: ROUTE && ROUTE.length, G: GOAL && [GOAL.x, GOAL.z], at: routeAt, t: routeT, mode: S.mode }); window.__ch3 = () => ({ CH3, TUN, S, interact, objectives, setPos: (x, z, y) => { player.set(x, 0, z); if (y != null) yaw = y; } }); window.__pathNear = pathNear; window.__setGoal = (x, z) => { GOAL = new THREE.Vector3(x, 0, z); }; window.__route = (a, b, c, d) => rgPath(a, b, c, d); window.__quip = () => { narrToken++; sub.innerHTML = ""; quipT = 0; }; window.__scene = scene; window.__trams = () => TRAMS.map(T => [+T.g.position.x.toFixed(1), +T.g.position.z.toFixed(1), +T.g.rotation.y.toFixed(2)]);
 window.__ch2 = () => ({ g: GDOOR && { x: GDOOR.x, z: GDOOR.z, nx: GDOOR.nx, nz: GDOOR.nz, tx: GDOOR.tx, tz: GDOOR.tz }, tea: TEA, pav: PAVCLUES.map(c => [c.k, +c.x.toFixed(1), +c.z.toFixed(1)]), S, man: PUB.manPos, sitDazed, enterPub, interact });
 }

@@ -418,12 +418,12 @@
 ],
 "w_5": [
 "P",
-"He dropped this on his way out. He never makes a move without having his cards read.",
+"Oh, that's mine. I'm a regular at Zara's. Hand it over, there's a love.",
 "Iris Dove"
 ],
 "ch3_d5": [
 "D",
-"The Star. And on the back: Madame Zara, Arch Seven, under the King's Road."
+"Green ink on the back. Madame Zara, Arch Seven. Same neat hand as the note at the Clock Tower."
 ],
 "z_1": [
 "P",
@@ -432,11 +432,11 @@
 ],
 "ch4_d1": [
 "D",
-"Churchill Square. A building site at midnight. Where else would a designer go?"
+"The Regent. The ballroom on the roof, tonight's date in the corner. He drew it from the dance floor."
 ],
 "z_2": [
 "P",
-"He paid me in sketches. Tell him I want them framed.",
+"He paid me with a drawing instead of money. It's on the wall by the curtain, if you're the curious sort.",
 "Madame Zara"
 ],
 "g_1": [
@@ -446,7 +446,7 @@
 ],
 "ch5_d1": [
 "D",
-"Green scarf. Sketchbook. You're the one who killed the brief."
+"I'm not with Grimsby. Brighton Police. You're the one who killed the brief."
 ],
 "g_2": [
 "P",
@@ -455,25 +455,25 @@
 ],
 "g_3": [
 "P",
-"So who sent you? Grimsby and Grime? The pier lot? That big lump in the bowler hat?",
+"So what now? Handcuffs? Up here?",
 "The man in the green scarf"
 ],
 "ch5_d2": [
 "D",
-"Nobody's arresting you. The studio sent me. They saw what you did to that brief."
+"Relax. Nobody's arresting you. I just had to meet the man who did it."
 ],
 "ch5_d3": [
 "D",
-"They want to know if you'd do it again. Full time. Starting Monday."
+"Twenty years in this town. Never seen a brief killed like that. Clean. Beautiful. Under budget."
 ],
 "g_4": [
 "P",
-"Do I get a desk by the window?",
+"So I can go?",
 "The man in the green scarf"
 ],
 "ch5_d4": [
 "D",
-"Brighton. December. The rain had finally given up."
+"Go home. Get some sleep. Then let Brighton see what you can do."
 ],
 "ch5_d5": [
 "D",
@@ -481,6 +481,114 @@
 ],
 "ch5_d6": [
 "D",
-"Case closed. The brief was dead. And the man who killed it starts Monday."
+"Case closed. The brief was dead. And the man who killed it walked free, sketchbook first."
+],
+"intro4": [
+"D",
+"A brief that good doesn't kill itself. Somebody did this. And I'm going to find out who."
+],
+"w_6": [
+"P",
+"Fine. It's his. I was paid to make sure nobody followed him.",
+"Iris Dove"
+],
+"ch3_d6": [
+"D",
+"Paid by who?"
+],
+"w_7": [
+"P",
+"Grimsby and Grime. They want him locked in a back room, drawing their tinned-peach labels for the rest of his days.",
+"Iris Dove"
+],
+"bl_1": [
+"P",
+"We're closed, pal. Last waltz was an hour ago.",
+"Lenny, the bandleader"
+],
+"ch4_d2": [
+"D",
+"Tall fella. Green scarf. Sketching your dance floor."
+],
+"bl_2": [
+"P",
+"Him! Drew the whole band in ten minutes flat. Made me look taller. Then two gents in pinstripes took an arm each and walked him out, like the last dance.",
+"Lenny, the bandleader"
+],
+"bl_3": [
+"P",
+"The big one says to the other, the site, Mister Grime. Nobody goes up there at night.",
+"Lenny, the bandleader"
+],
+"ch4_d3": [
+"D",
+"The site. Churchill Square."
+],
+"bl_4": [
+"P",
+"Do me a favour, detective. When you find him, tell him I want a copy.",
+"Lenny, the bandleader"
+],
+"gr_1": [
+"P",
+"Sign it, Greener. Grimsby and Grime. Exclusive. For ever.",
+"Mr Grimsby"
+],
+"g_5": [
+"P",
+"For ever's a long time to spend drawing labels for tinned peaches.",
+"The man in the green scarf"
+],
+"gr_2": [
+"P",
+"Then you'll draw them here, in the cold, until your hand changes its mind.",
+"Mr Grimsby"
+],
+"f5_d1": [
+"D",
+"So that was it. Not a murder. A kidnapping, with stationery."
+],
+"gr_3": [
+"P",
+"Ah. The detective. Iris said you were thorough. Pity. Mister Grime?",
+"Mr Grimsby"
+],
+"gm_1": [
+"P",
+"Grime. Of Grimsby and Grime. I handle the grime.",
+"Mr Grime"
+],
+"gm_1b": [
+"P",
+"Back for seconds, are we?",
+"Mr Grime"
+],
+"f5_d2": [
+"D",
+"Charmed."
+],
+"gm_2": [
+"P",
+"Not... the face...",
+"Mr Grime"
+],
+"gr_4": [
+"P",
+"You'll never work in this town again!",
+"Mr Grimsby"
+],
+"f5_d3": [
+"D",
+"I don't work in this town. I just keep finding things in it."
+],
+"g_6": [
+"P",
+"And you're not having me either!",
+"The man in the green scarf"
+],
+"g_7": [
+"P",
+"Stay back! Tell Grimsby I'm not signing anything!",
+"The man in the green scarf"
 ]
 }
