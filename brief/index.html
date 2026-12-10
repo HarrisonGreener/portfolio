@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who Killed the Brief?</title>
+<meta name="claude:search" content="A first-person 1930s cartoon noir detective game set on the real streets of central Brighton at night. You walk from the Clock Tower, examine evidence, question a witness with Truth, Doubt or Lie, and piece together a torn note. Black-and-white toon shading with inked outlines, lamp and torch shadows, a minimap, a vintage bicycle to ride, film grain and a single green accent for clues.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Special+Elite&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hard-boiled 1930s cartoon noir, deadpan and funny
+   IDEA: an old rubber-hose cartoon reel you walk around inside
+   PICTURE: the live 3D Brighton street, inked and grainy, full screen
+   COLOUR and TYPE: greyscale ink + paper, one green for clues; Limelight titles, Special Elite typewriter
+   LAYOUT: full-bleed game, HUD in the corners, title cards framed like intertitles */
+:root{--ink:#0d0d0d;--paper:#ecebe6;--grey:#8b8b8b;--green:#3fd47a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#111;color:var(--paper);overflow:hidden;font:16px/1.5 "Special Elite","Courier New",monospace}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<style>
+.card{background:var(--ink);border:3px solid var(--paper);outline:2px solid var(--ink);box-shadow:0 0 0 7px var(--paper),0 0 0 10px var(--ink),0 18px 60px #000a;border-radius:18px;padding:clamp(20px,4vw,40px)}
+.over{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(#0000 40%,#000c);z-index:20}
+h1,h2{font-family:Limelight,Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,7vw,76px);letter-spacing:.01em}
+h2{font-size:clamp(26px,3.4vw,38px)}
+.btn{font:inherit;font-size:17px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 0 0 2px var(--paper);border-radius:40px;padding:10px 26px;cursor:pointer;min-height:44px}
+.btn:hover,.btn:focus-visible{background:var(--green);outline:none}
+.btn.ghost{background:transparent;color:var(--paper);box-shadow:0 0 0 2px var(--paper)}
+.btn.ghost:hover{color:var(--ink)}
+kbd{font:inherit;border:2px solid var(--paper);border-radius:6px;padding:0 6px;font-size:14px}
+</style>
+<div id="title" class="over">
+  <div class="card" style="max-width:640px;text-align:center">
+    <p style="margin:0 0 8px;color:var(--grey)">A Brighton Noir · Case No. 1</p>
+    <h1>Who Killed<br>the Brief?</h1>
+    <p style="margin:18px auto 22px;max-width:46ch">Midnight at the Jubilee Clock Tower. A client brief lies dead in the rain. Somebody in this town killed it, and you're going to find out who.</p>
+    <p id="load" style="color:var(--grey);margin:0 0 18px">Loading Brighton…</p>
+    <button id="start" class="btn" disabled>Take the case</button>
+    <p style="margin:22px 0 0;font-size:14px;color:var(--grey)"><kbd>W A S D</kbd> walk · <kbd>Shift</kbd> run · mouse look · <kbd>E</kbd> examine / talk · <kbd>F</kbd> torch out / away · <kbd>Space</kbd> jump · <kbd>C</kbd> crouch · <kbd>Tab</kbd> evidence · ride the bicycle by the Clock Tower</p>
+    <p style="font-size:12px;color:var(--grey);margin:10px 0 0">Music: “Trouble Makers” Matthew Pablo (CC-BY 3.0) · “Moil” Ruskerdax (CC0) · “Coffee Black” GrimFrenzy (CC-BY 3.0) · Shane Ivers, silvermansound.com (CC BY 4.0) · Sound effects: OpenGameArt.org contributors (CC0) · Map data © OpenStreetMap contributors</p>
+    <p id="mob" class="hide" style="font-size:14px;color:var(--grey);margin:8px 0 0">Best on a desktop with a keyboard and mouse. On a phone: drag the left side to walk, the right side to look.</p>
+  </div>
+</div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#obj{position:absolute;left:14px;top:12px;max-width:min(380px,60vw);background:#0d0d0dd9;border:2px solid var(--paper);border-radius:12px;padding:8px 14px 10px}
+#obj b{font-family:Limelight,serif;font-weight:400;font-size:20px;display:flex;gap:8px;align-items:center}
+#obj b::before{content:"";width:14px;height:14px;border:2px solid var(--paper);border-radius:50%;background:var(--ink)}
+#obj ul{list-style:none;margin:4px 0 0 22px;padding:0;font-size:15px}
+#obj li.done{color:var(--grey);text-decoration:line-through}
+#obj li.new{color:var(--green)}
+#comp{position:absolute;left:50%;top:12px;background:#0d0d0dc0;border-radius:6px 6px 0 0;transform:translateX(-50%);width:min(420px,50vw);height:30px;overflow:hidden;border-bottom:2px solid var(--paper);-webkit-mask:linear-gradient(90deg,#0000,#000 20%,#000 80%,#0000);mask:linear-gradient(90deg,#0000,#000 20%,#000 80%,#0000)}
+#comp div{position:absolute;top:2px;transform:translateX(-50%);font-size:15px;text-shadow:0 2px 0 #000}
+#comp .tgt{color:var(--green);font-size:18px;top:0}
+.badge{position:absolute;top:128px;display:flex;align-items:center;gap:10px;transform:scale(.8);transform-origin:left top}
+.disc{width:74px;height:74px;border-radius:50%;background:var(--paper);border:4px solid var(--ink);box-shadow:0 0 0 3px var(--paper);display:grid;place-items:center}
+.ribbon{background:var(--ink);border:2px solid var(--paper);padding:2px 14px;font-family:Limelight,serif;font-size:22px;border-radius:4px;white-space:nowrap}
+#street{position:absolute;right:16px;top:236px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 0 0 2px var(--paper);padding:4px 16px;font-family:Limelight,serif;font-size:20px;border-radius:4px;white-space:nowrap;transition:opacity .4s}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--paper);border-radius:30px;padding:6px 18px;white-space:nowrap}
+#prompt kbd{background:var(--green);color:var(--ink);border-color:var(--ink)}
+#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px var(--ink)}
+#sub{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);width:min(760px,88vw);text-align:center;font-size:19px;text-shadow:0 2px 0 #000,0 0 10px #000,0 0 18px #000}
+#sub i{display:block;font-style:normal;font-family:Limelight,serif;font-size:15px;color:var(--grey)}
+body.modal #sub,body.modal #prompt,body.modal #toast{display:none}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%) rotate(-1deg);background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 0 0 3px var(--paper),0 10px 30px #000a;padding:10px 22px;border-radius:6px;font-size:18px;text-align:center;max-width:88vw}
+#tip{position:absolute;right:14px;top:12px;display:flex;gap:6px;pointer-events:auto}
+.mini-b{font:13px 'Special Elite',monospace;color:var(--paper);background:#0d0d0dd9;border:2px solid var(--paper);border-radius:20px;padding:5px 12px;cursor:pointer;min-height:32px}
+.mini-b:hover,.mini-b:focus-visible{background:var(--green);color:var(--ink);outline:none}
+#mini{position:absolute;right:16px;top:58px;width:170px;height:170px;filter:drop-shadow(0 6px 0 #000a)}
+#iris{position:fixed;inset:0;z-index:30;pointer-events:none}
+#taxicard{position:fixed;inset:0;z-index:31;display:grid;place-items:center;font-family:Limelight,serif;font-size:clamp(34px,6vw,64px);color:var(--paper);text-align:center;padding:20px}
+.mapwrap{width:min(760px,86vw,calc((86vh - 250px) / .86))}
+#bigmap{width:100%;display:block;border-radius:10px;border:3px solid var(--paper);cursor:pointer}
+@media(max-width:600px){#mini{width:110px;height:110px}#street{font-size:14px;top:176px}.disc{width:54px;height:54px}.ribbon{font-size:17px}#sub{font-size:16px;bottom:150px}#tip{display:none}}
+</style>
+<div id="hud" class="hide">
+  <div id="obj"></div>
+  <div id="comp"></div>
+  <div id="tip"><button class="mini-b" id="bMusic">Music on</button><button class="mini-b" id="bVoice">Voice on</button><button class="mini-b" id="bTravel" title="Jump to a landmark (T)">Travel (T)</button></div>
+  <div id="dot"></div>
+  <div id="prompt" class="hide"></div>
+  <div id="toast" class="hide"></div>
+  <div id="sub"></div>
+  <div class="badge" style="left:16px">
+    <div class="disc"><svg width="40" height="46" viewBox="0 0 40 46"><rect x="4" y="3" width="30" height="40" rx="3" fill="#ecebe6" stroke="#0d0d0d" stroke-width="3"/><path d="M10 13h18M10 20h18M10 27h12" stroke="#0d0d0d" stroke-width="2.5" stroke-linecap="round"/><path d="M27 30l8-8 4 4-8 8-5 1z" fill="#3fd47a" stroke="#0d0d0d" stroke-width="2.5" stroke-linejoin="round"/></svg></div>
+    <div class="ribbon" id="clues">0 / 3</div>
+  </div>
+  <canvas id="mini"></canvas>
+  <div id="street">Queen's Road</div>
+</div>
+
+<style>
+#panel .card{max-width:min(940px,94vw);max-height:88vh;overflow:auto}
+.doc{background:var(--paper);color:var(--ink);padding:48px 26px 24px;border-radius:4px;transform:rotate(-1deg);box-shadow:6px 8px 0 #000;position:relative;margin:16px 0 20px}
+.doc p{margin:0 0 10px}
+.stamp{position:absolute;right:16px;top:12px;border:3px solid var(--green);color:var(--green);font-family:Limelight,serif;padding:2px 10px;transform:rotate(8deg);font-size:18px;border-radius:4px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.strips{display:grid;gap:6px;margin:18px 0}
+.strip{background:var(--paper);color:#1d7f45;font-family:Caveat,cursive;font-size:clamp(26px,4vw,36px);padding:8px 22px;cursor:pointer;border:0;text-align:left;clip-path:polygon(0 8%,6% 0,14% 10%,24% 2%,35% 9%,47% 0,58% 8%,70% 1%,82% 9%,92% 2%,100% 7%,100% 94%,90% 100%,79% 92%,66% 100%,54% 91%,42% 99%,30% 92%,18% 100%,8% 93%,0 100%);transition:transform .15s}
+.strip.sel{transform:translateX(18px) rotate(-1deg);background:#fff}
+.strip:focus-visible{outline:3px solid var(--green)}
+.choices{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.who{font-family:Limelight,serif;color:var(--grey);font-size:15px;margin:14px 0 2px}
+.line{font-size:18px;margin:0}
+.ev{display:grid;gap:8px;margin-top:12px}
+.nb li{margin-bottom:10px}
+.nb .g{color:var(--green)}
+</style>
+<style>
+#fighthud{position:fixed;left:50%;top:60px;transform:translateX(-50%);display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;width:min(620px,92vw);z-index:6;font-family:Limelight,serif}
+#fighthud .bar{height:16px;border:3px solid var(--paper);background:#0d0d0dd9;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px var(--ink)}
+#fighthud .bar i{display:block;height:100%;background:var(--paper);transition:width .2s}
+#fighthud .bar.him i{background:#d8d4c8;margin-left:auto}
+#fighthud span{font-size:15px;text-shadow:0 2px 0 #000}
+.pow{position:fixed;z-index:9;transform:translate(-50%,-50%) rotate(-8deg);font-family:Limelight,serif;font-size:42px;color:var(--ink);background:var(--paper);padding:4px 16px;border:4px solid var(--ink);border-radius:8px;box-shadow:6px 6px 0 #000;pointer-events:none;animation:popin .7s ease-out forwards}
+.pow.big{font-size:60px;background:#f2c230}
+@keyframes popin{0%{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:1}30%{transform:translate(-50%,-50%) scale(1.15) rotate(-4deg)}100%{transform:translate(-50%,-70%) scale(1) rotate(-6deg);opacity:0}}
+</style>
+<div id="fighthud" class="hide"><div><span>You</span><div class="bar"><i id="hpYou"></i></div></div><span style="font-size:22px">vs</span><div><span>The Middleman</span><div class="bar him"><i id="hpHim"></i></div></div></div>
+<div id="panel" class="over hide"><div class="card" id="pc"></div></div>
+<div id="iris" class="hide"></div>
+<div id="taxicard" class="hide"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>

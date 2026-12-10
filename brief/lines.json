@@ -1,0 +1,486 @@
+{
+"intro1": [
+"D",
+"Brighton. December. The rain came in off the Channel like it owed somebody money."
+],
+"intro2": [
+"D",
+"They found the brief at the foot of the Clock Tower, ten past midnight. Forty pages, and every single box ticked."
+],
+"intro3": [
+"D",
+"Nobody kills a brief like this by accident. Somebody out there is very, very good."
+],
+"brief1": [
+"D",
+"Twenty years I've worked this city. Never seen creativity like it."
+],
+"brief2": [
+"D",
+"This brief wasn't just answered. It was killed. Stone dead. Under budget, and a day early."
+],
+"receipt1": [
+"D",
+"Two pints of bitter. The Quiet Man, West Street. Eleven forty-one."
+],
+"receipt2": [
+"D",
+"Two pints. Our suspect stopped for a drink before killing the brief, and stood a round for somebody else. That's not a mugging. That's a creative meeting."
+],
+"note1": [
+"D",
+"Green ink. Neat handwriting. The kind of designer who sweats every last detail."
+],
+"lead1": [
+"D",
+"Two pints at the Quiet Man. A green scarf. A sketchbook."
+],
+"lead2": [
+"D",
+"West Street, then. Time I bought somebody a drink."
+],
+"end1": [
+"D",
+"Whoever killed the brief was still out there."
+],
+"end2": [
+"D",
+"And somebody wanted very badly to keep him hidden."
+],
+"taxi": [
+"D",
+"Taxi."
+],
+"vwait": [
+"V",
+"Look at the poor thing first, detective. Then we'll talk."
+],
+"vdone1": [
+"V",
+"Go on, love. I've told you all I know."
+],
+"vdone2": [
+"V",
+"And mind yourself in the Quiet Man. It ain't."
+],
+"q1": [
+"D",
+"You see anybody come by here tonight? Somebody with that brief?"
+],
+"a1": [
+"V",
+"Course I did. A fella came up Queen's Road, round eleven, brief tucked under his arm. Proud as punch, he was."
+],
+"q1ok": [
+"D",
+"Alright. I believe you."
+],
+"q1okv": [
+"V",
+"Kept patting it. Said it had been nailed. Over and over, like he couldn't believe it himself."
+],
+"q1bad": [
+"V",
+"Suit yourself, copper. I know what I saw."
+],
+"q2": [
+"D",
+"Was he on his own?"
+],
+"a2": [
+"V",
+"On his own. Quiet night. Dead quiet."
+],
+"q2ok": [
+"D",
+"Two pints at eleven forty-one. He didn't drink both."
+],
+"q2okv": [
+"V",
+"Alright! There was another one. Big lump in a bowler hat. Your fella was tall, green scarf, sketchbook. Talked about that brief like it was his life's work."
+],
+"q2bad": [
+"V",
+"That don't prove nothing. Prove it, or push off."
+],
+"q3": [
+"D",
+"Where'd they go?"
+],
+"a3": [
+"V",
+"How should I know? Up the station, maybe. Lots of trains."
+],
+"q3ok": [
+"D",
+"You keep looking down West Street while you say it, Vera."
+],
+"q3okv": [
+"V",
+"West Street, then. The Quiet Man. Said a job that good deserved a pint."
+],
+"q3bad": [
+"V",
+"Accusing a flower seller? Charming. I'm done talking."
+],
+"g_m1": [
+"P",
+"Evening, detective."
+],
+"g_m2": [
+"P",
+"Terrible business with that brief."
+],
+"g_m3": [
+"P",
+"Mind how you go, guv."
+],
+"g_m4": [
+"P",
+"They say it never even saw the second draft."
+],
+"g_m5": [
+"P",
+"Shouldn't you be out catching somebody?"
+],
+"g_f1": [
+"P",
+"Oh! Evening, detective."
+],
+"g_f2": [
+"P",
+"Have they found who did it yet?"
+],
+"g_f3": [
+"P",
+"Gives me the shivers, all this."
+],
+"g_f4": [
+"P",
+"Lovely night for a murder. Well, not lovely."
+],
+"g_f5": [
+"P",
+"Keep your notebook dry, love."
+],
+"g_b1": [
+"P",
+"Read all about it! Brief found dead at the Clock Tower!"
+],
+"g_p1": [
+"P",
+"Move along now. Nothing to see here."
+],
+"g_p2": [
+"P",
+"Evening, sir. Scene's all yours."
+],
+"f_h1": [
+"H",
+"That's far enough, flatfoot."
+],
+"f_h2": [
+"H",
+"The designer's off limits. Best in Brighton, and he works for me. Nobody else gets a look in."
+],
+"f_h3": [
+"H",
+"Come on then!"
+],
+"f_h4": [
+"H",
+"Alright, alright! You'll get no name out of me. He's too good to share."
+],
+"f_d1": [
+"D",
+"Funny. I was about to say the same thing to you."
+],
+"f_d2": [
+"D",
+"A business card. Green, naturally."
+],
+"f_lose": [
+"H",
+"Stay down, detective. He's not for finding."
+],
+"f_h5": [
+"H",
+"Two pints, that's all it was. Then he says he's starving. Went off for fish and chips. On the pier."
+],
+"f_d3": [
+"D",
+"Fish and chips on the pier. In December. Course he did."
+],
+"c_1": [
+"P",
+"Green scarf? Cod and chips, extra vinegar. Sketched my sign on a napkin while he waited.",
+"Fryer"
+],
+"c_2": [
+"P",
+"Left this on the counter. Said to ring him if I ever wanted a proper logo.",
+"Fryer"
+],
+"m_q1": [
+"D",
+"Two pints of bitter, twenty to midnight. You weren't drinking alone."
+],
+"m_a1": [
+"H",
+"It's a pub, detective. Nobody drinks alone in a pub."
+],
+"m_q2": [
+"D",
+"Tall fella. Green scarf. Sketchbook. Vera says he left with you."
+],
+"m_a2": [
+"H",
+"Vera sells flowers, not facts. Drink your drink."
+],
+"m_q3": [
+"D",
+"Somebody killed a brief tonight. Forty pages, every box ticked. I think your friend did it."
+],
+"m_a3": [
+"H",
+"Now you're asking the wrong questions."
+],
+"c_3": [
+"P",
+"Said he was off back to his studio. Up the Lanes, Meeting House Lane. Green door. You can't miss it.",
+"Fryer"
+],
+"b_1": [
+"P",
+"What'll it be? Bitter's good tonight. Fire's lit.",
+"Barman"
+],
+"b_2": [
+"P",
+"Two pints at twenty to twelve? Bitter, saloon bar. That was him in the corner, and a tall fella in a green scarf, with a sketchbook. Don't start anything in here, detective.",
+"Barman"
+],
+"b_3": [
+"P",
+"You put him on my floor. He'll sit there till closing, I expect. Mind the step on your way out.",
+"Barman"
+],
+"k_1": [
+"D",
+"Knocked twice. Nothing. Either he's out, or he's very good at keeping still."
+],
+"t_1": [
+"P",
+"Nobody's in, guv. Not since the rain started. Spare a bit of warmth for an old man?",
+"The old man"
+],
+"t_2": [
+"P",
+"Memory's like this pavement. Cold. A cup of tea from the stall by the Theatre Royal'd warm it right up.",
+"The old man"
+],
+"t_3": [
+"P",
+"Ahh. That's the stuff. Your man in the green scarf, yeah? Came out that door an hour back, sketchbook under his arm.",
+"The old man"
+],
+"t_4": [
+"P",
+"Said he was off to draw the Pavilion. Domes look best by moonlight, he says. Artists.",
+"The old man"
+],
+"s_1": [
+"P",
+"Tea's tuppence, love. Mind, it's hot.",
+"Tea lady"
+],
+"pv_1": [
+"D",
+"A torn sketch of the domes. Charcoal. A thread of green wool. He was here tonight... and he left in a hurry."
+],
+"c_d1": [
+"D",
+"Evening. Tall fella, green scarf, sketchbook. He came by here."
+],
+"c_d2": [
+"D",
+"Meeting House Lane. Then that's where I'm going."
+],
+"q_west": [
+"P",
+"Lovely, the West Pier. Be a crying shame if anyone ever let it burn down.",
+"Passer-by"
+],
+"q_albion": [
+"P",
+"The Albion. Grand old place. Mind you, I'd keep a bucket of water by the bed.",
+"Passer-by"
+],
+"q_pav": [
+"P",
+"The Prince Regent built that for his parties. Looks like a wedding cake that's been to India.",
+"Passer-by"
+],
+"q_clock": [
+"P",
+"The ball on top's meant to drop every hour. They stopped it. Too noisy for the neighbours.",
+"Passer-by"
+],
+"q_lanes": [
+"P",
+"Mind you don't get lost in the Lanes. Folk go in for a ring and come out owning an antique shop.",
+"Passer-by"
+],
+"q_theatre": [
+"P",
+"Every play in London tries out at the Theatre Royal first. If Brighton laughs, it's a hit.",
+"Passer-by"
+],
+"q_townhall": [
+"P",
+"Town Hall. Police cells in the basement, you know. Handy, for the council.",
+"Passer-by"
+],
+"q_pier": [
+"P",
+"Hold on to your chips, love. The gulls round here are organised.",
+"Passer-by"
+],
+"q_church1": [
+"P",
+"Churchill Square! Sixty shops and a picture house. Brighton's going to be ever so modern.",
+"Passer-by"
+],
+"q_church2": [
+"P",
+"A whole new shopping square. Mark my words, it'll be the finest building in Brighton.",
+"Passer-by"
+],
+"q_shingle": [
+"P",
+"Pebbles. All of it. Brighton beach: the foot massage nobody asked for.",
+"Passer-by"
+],
+"q_hove": [
+"P",
+"Brighton? Oh no, dear. Hove, actually.",
+"Passer-by"
+],
+"q_regent": [
+"P",
+"There's a ballroom on the roof of the Regent. Dance all night, then out for a breath of sea air.",
+"Passer-by"
+],
+"q_church3": [
+"P",
+"They say Churchill Square'll have moving staircases. Moving! Whatever next.",
+"Passer-by"
+],
+"pv_2": [
+"D",
+"Drag marks in the gravel. Two pairs of boots, and one pair of good shoes, scuffing. Round the north side of the Pavilion."
+],
+"ch3_d1": [
+"D",
+"The Prince's horses slept in the stables. The Dome. So that's where the dragons ought to be looking."
+],
+"ch3_d2": [
+"D",
+"A revolving wall. In a palace. Of course there is."
+],
+"ch3_d3": [
+"D",
+"The old tunnel to the Prince's stables. Smells like damp and bad decisions."
+],
+"w_1": [
+"P",
+"Finally! Untie me, would you? I've lost all feeling in my sense of humour.",
+"Iris Dove"
+],
+"w_2": [
+"P",
+"Grimsby and Grime's men grabbed him in the gardens. Locked him down here till he signed with them. Nobody else gets him, they said.",
+"Iris Dove"
+],
+"w_3": [
+"P",
+"Then he picked the lock with a stick of charcoal. Charcoal! And off he went, and left me tied to a chair.",
+"Iris Dove"
+],
+"ch3_d4": [
+"D",
+"Why would he leave you?"
+],
+"w_4": [
+"P",
+"He thinks I'm a double agent. Which I am. But it's rude to assume.",
+"Iris Dove"
+],
+"w_5": [
+"P",
+"He dropped this on his way out. He never makes a move without having his cards read.",
+"Iris Dove"
+],
+"ch3_d5": [
+"D",
+"The Star. And on the back: Madame Zara, Arch Seven, under the King's Road."
+],
+"z_1": [
+"P",
+"Sit down, detective. The cards have been expecting you. So has the kettle.",
+"Madame Zara"
+],
+"ch4_d1": [
+"D",
+"Churchill Square. A building site at midnight. Where else would a designer go?"
+],
+"z_2": [
+"P",
+"He paid me in sketches. Tell him I want them framed.",
+"Madame Zara"
+],
+"g_1": [
+"P",
+"Took you long enough, detective. I've redrawn this square three times while I waited.",
+"The man in the green scarf"
+],
+"ch5_d1": [
+"D",
+"Green scarf. Sketchbook. You're the one who killed the brief."
+],
+"g_2": [
+"P",
+"Green ink. My handwriting. Alright, guilty. Forty pages, every box ticked, a day early. I killed it.",
+"The man in the green scarf"
+],
+"g_3": [
+"P",
+"So who sent you? Grimsby and Grime? The pier lot? That big lump in the bowler hat?",
+"The man in the green scarf"
+],
+"ch5_d2": [
+"D",
+"Nobody's arresting you. The studio sent me. They saw what you did to that brief."
+],
+"ch5_d3": [
+"D",
+"They want to know if you'd do it again. Full time. Starting Monday."
+],
+"g_4": [
+"P",
+"Do I get a desk by the window?",
+"The man in the green scarf"
+],
+"ch5_d4": [
+"D",
+"Brighton. December. The rain had finally given up."
+],
+"ch5_d5": [
+"D",
+"Every agency in town tried to keep him hidden. Can't say I blame them. Talent like that doesn't stay buried."
+],
+"ch5_d6": [
+"D",
+"Case closed. The brief was dead. And the man who killed it starts Monday."
+]
+}
