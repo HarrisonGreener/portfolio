@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildArm } from './arm.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { clone as skClone } from './vendor/SkeletonUtils.js';
 {
 const $ = id => document.getElementById(id);
 const GREEN = 0x3fd47a;
@@ -50,7 +50,7 @@ const post = new THREE.ShaderMaterial({
       ink=max(ink,step(.25,1.-dot(n,n0)));
       ink=max(ink,step(.28,abs(lum(pow(texture2D(tC,u).rgb,vec3(.4545)))-lum(pow(c0,vec3(.4545))))));
     }
-    ink*=1.-smoothstep(70.,190.,d0);
+    ink*=1.-smoothstep(55.,110.,d0);
     vec3 col=pow(texture2D(tC,vUv).rgb,vec3(.4545));
     col=mix(col,vec3(.03),ink);
     // rain streaks
@@ -1988,7 +1988,20 @@ function headGeo(R) { const p = [], N = 26;
 async function loadHumans() {
   const dec = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
   const L = new GLTFLoader();
-  const [m, f, A, H] = await Promise.all([L.loadAsync('people/male.json'), L.loadAsync('people/female.json'), fetch('people/anims.json').then(r => r.json()), fetch('people/hair.json').then(r => r.json())]);
+  // the bodies are glTF with their binary inside as base64: rebuilt here into a GLB in memory and parsed with no URL at all
+  // (the host allows no data: or blob: loads), the eye texture decoded straight from its bytes
+  const body = async name => { const j = await fetch('people/' + name + '.json').then(r => r.json());
+    const bin = new Uint8Array(dec(j.buffers[0].uri.split(',')[1])); delete j.buffers[0].uri;
+    let eyeBytes = null; if (j.images && j.images.length) { const bv = j.bufferViews[j.images[0].bufferView]; eyeBytes = bin.slice(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength); }
+    delete j.images; delete j.textures; delete j.samplers; for (const m of j.materials || []) { if (m.pbrMetallicRoughness) delete m.pbrMetallicRoughness.baseColorTexture; delete m.normalTexture; delete m.occlusionTexture; delete m.emissiveTexture; }
+    const js = new TextEncoder().encode(JSON.stringify(j)), jl = (js.length + 3) & ~3, bl = (bin.length + 3) & ~3, glb = new Uint8Array(12 + 8 + jl + 8 + bl), dv = new DataView(glb.buffer);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.length, true);
+    dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); glb.fill(32, 20, 20 + jl); glb.set(js, 20);
+    dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); glb.set(bin, 28 + jl);
+    const gltf = await new Promise((res, rej) => L.parse(glb.buffer, '', res, rej));
+    if (eyeBytes) { try { const bmp = await createImageBitmap(new Blob([eyeBytes], { type: 'image/png' })); const tx = new THREE.Texture(bmp); tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.needsUpdate = true; gltf.scene.traverse(o => { if (o.isMesh && /Eye/i.test(o.material.name || '')) o.material.map = tx; }); } catch (e) { } }
+    return gltf; };
+  const [m, f, A, H] = await Promise.all([body('male'), body('female'), fetch('people/anims.json').then(r => r.json()), fetch('people/hair.json').then(r => r.json())]);
   const hair = {};
   for (const k in H) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dec(H[k].p)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(dec(H[k].n)), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(dec(H[k].i)), 1)); hair[k] = g; }
   return { male: prepBody(m.scene, A, dec), female: prepBody(f.scene, A, dec), hair };
@@ -2001,7 +2014,8 @@ function prepBody(scene, A, dec) {
   const wp = n => bones[n].getWorldPosition(V()), wq = n => bones[n].getWorldQuaternion(Q());
   const order = [], parent = {}; bones.root.traverse(o => { if (o.isBone) { order.push(o.name); parent[o.name] = o.parent && o.parent.isBone ? o.parent.name : null; } });
   const restQ = {}, restQinv = {}, restLocal = {}; for (const n of order) { restQ[n] = wq(n); restQinv[n] = restQ[n].clone().invert(); restLocal[n] = bones[n].quaternion.clone(); }
-  const armQ = bones.root.parent.getWorldQuaternion(Q()), rootM = bones.root.matrixWorld.clone(), rootInv = rootM.clone().invert();
+  const armS = bones.root.parent.getWorldScale(V()).x,
+    armQ = bones.root.parent.getWorldQuaternion(Q()), rootM = bones.root.matrixWorld.clone(), rootInv = rootM.clone().invert();
   const suf = wp('thigh_l').x < 0 ? ['l', 'r'] : ['r', 'l'];          // suffix for the figure's left-of-screen side (s = -1) first
   // the arms hang down instead of the bind pose's T
   const armOff = suf.map(s => { const d = wp('lowerarm_' + s).sub(wp('upperarm_' + s)).normalize(); return Q().setFromUnitVectors(d, new THREE.Vector3(0, -1, 0)); });
@@ -2031,7 +2045,7 @@ function prepBody(scene, A, dec) {
       if (t.path === 'rotation') return new THREE.QuaternionKeyframeTrack(t.node + '.quaternion', times, Vv);
       const o = Vv.slice(); for (let i = 0; i < o.length; i += 3) { o[i] = pelRest.x + Vv[i] - C.pelvisRest[0]; o[i + 1] = pelRest.y + Vv[i + 1] - C.pelvisRest[1]; o[i + 2] = pelRest.z + Vv[i + 2] - C.pelvisRest[2]; }
       return new THREE.VectorKeyframeTrack(t.node + '.position', times, o); })); }
-  return { dom, bp, scene, body, eyes, brows, bones, order, parent, restQ, restQinv, restLocal, armQ, rootM, rootInv, suf, armOff, upLen, loLen, P, cat, n, top, neckY, headC, hw, nose, section, pos, clips, variants: new Map() };
+  return { armS, dom, bp, scene, body, eyes, brows, bones, order, parent, restQ, restQinv, restLocal, armQ, rootM, rootInv, suf, armOff, upLen, loLen, P, cat, n, top, neckY, headC, hw, nose, section, pos, clips, variants: new Map() };
 }
 function skirtMat() { if (!SKINMAT.has('skirt')) SKINMAT.set('skirt', new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: grad, side: THREE.DoubleSide, emissive: 0x16130f })); return SKINMAT.get('skirt'); }
 function skinMat(soft) { if (!SKINMAT.has(soft)) SKINMAT.set(soft, new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: soft ? gradSoft : grad, emissive: 0x16130f })); return SKINMAT.get(soft); }
@@ -2174,6 +2188,12 @@ function rigSync(p, clip) {
     }
   }
 }
+const _ax = new THREE.Vector3(1, 0, 0), _qt = new THREE.Quaternion();
+function gripHands(R) {
+  R.B.suf.forEach((s, i) => { const g = R.grip[i]; if (!g) return; const bo = R.bones;
+    for (const f of ['index', 'middle', 'ring', 'pinky']) for (const [k, a] of [['01', 1.15], ['02', 1.35], ['03', .9]]) { const b = bo[f + '_' + k + '_' + s]; if (!b) continue; b.quaternion.copy(R.B.restLocal[b.name]); b.rotateOnAxis(_ax, a * g); }
+    for (const [k, a] of [['02', .35], ['03', .45]]) { const b = bo['thumb_' + k + '_' + s]; if (b) { b.quaternion.copy(R.B.restLocal[b.name]); b.rotateOnAxis(_ax, a * g); } } });
+}
 function updateRigs(t, cam) {
   const cp = cam.getWorldPosition(_v2);
   for (const p of RIGS) {
@@ -2188,6 +2208,9 @@ function updateRigs(t, cam) {
       R.mixer.update(0);
     } else if (R.wasClip) for (const n of R.B.order) if (!R.map[n]) R.bones[n].quaternion.copy(R.B.restLocal[n]);
     rigSync(p, clip); R.wasClip = clip;
+    const near = d2 < 625; if (R.body.castShadow !== near) R.body.castShadow = near;
+    if (R.grip && (R.grip[0] || R.grip[1])) gripHands(R);
+    if (R.upright) for (const o of R.upright) { o.parent.getWorldQuaternion(_q1).invert(); p.g.getWorldQuaternion(_q2); _q2.multiply(_qt.setFromAxisAngle(_ax, o.userData.upright)); o.quaternion.copy(_q1).multiply(_q2); }
   }
   RIGF++;
 }
@@ -2238,7 +2261,7 @@ function toonPerson(key, o = {}) {
   const idles = ['idle_loop', 'idle_talking_loop', 'idle_foldarms_loop'], holdArms = ['bouquet', 'basket'].includes(P.prop);
   const idleName = holdArms || P.prop ? 'idle_loop' : idles[rnd(31) * 3 | 0];
   const walk = mixer.clipAction(B.clips[walkName]), idle = mixer.clipAction(B.clips[idleName]); walk.play(); idle.play();
-  const rig = { B, bones, map, PQ: list.map(() => new THREE.Quaternion()), ID, W, mixer, walk, idle, holdArms, k: RIGS.length % 7, req: 0, wasClip: false };
+  const rig = { body, B, bones, map, PQ: list.map(() => new THREE.Quaternion()), ID, W, mixer, walk, idle, holdArms, k: RIGS.length % 7, req: 0, wasClip: false };
   const p0 = { g: root, head, torso, hip, legs, arms, key, baseHip: hip.position.y, rig };
   RIGS.push(p0);
   // ---- what they wear over the body
@@ -2265,7 +2288,7 @@ function toonPerson(key, o = {}) {
     arms.forEach(a => { const r = a.sh.position.x > 0; a.sh.rotation.set(-.35, 0, r ? .12 : -.12); a.e.rotation.set(-1.35, 0, r ? -.75 : .75); });
     b.position.set(0, KY(.5) + .02, .3);
   } else if (P.prop === 'umbrella') {
-    const u = new THREE.Group(); arms[0].gl.add(u); u.position.set(0, -.06, .03);
+    const u = new THREE.Group(); arms[0].gl.add(u); u.position.set(0, -.06, .0); u.userData.upright = -.12;
     add(new THREE.CylinderGeometry(.012, .012, .8), ink, u, 0, -.38, 0);
     add(new THREE.ConeGeometry(.06, .55, 8), ink, u, 0, -.45, 0).rotation.x = Math.PI;
     add(new THREE.TorusGeometry(.05, .012, 6, 12, Math.PI), ink, u, -.05, .02, 0);
@@ -2278,7 +2301,7 @@ function toonPerson(key, o = {}) {
     add(new THREE.BoxGeometry(.09, .22, .26), toon(0xbdb3a2), torso, -(s0.hw + .07), Bp.pelvis.y - tY + .02, s0.zc - tZ); add(new THREE.BoxGeometry(.1, .09, .27), toon(0x9e9482), torso, -(s0.hw + .07), Bp.pelvis.y - tY + .11, s0.zc - tZ);
     const pp = new THREE.Group(); arms[1].gl.add(pp); pp.position.set(0, -.04, .05); for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(new THREE.BoxGeometry(.03, .26, .2), toon(i ? 0xe9e6dc : 0xd8d4c8)); q.position.x = i * .015; pp.add(q); }
   } else if (P.prop === 'cane') {
-    const c = new THREE.Group(); arms[0].gl.add(c); c.position.y = -.05;
+    const c = new THREE.Group(); arms[0].gl.add(c); c.position.y = -.06; c.userData.upright = -.2;
     add(new THREE.CylinderGeometry(.014, .014, .85), ink, c, 0, -.42, 0); add(new THREE.SphereGeometry(.03, 8, 6), toon(0xcfcfcf), c, 0, .02, 0);
   } else if (P.prop === 'basket') {
     const b = new THREE.Group(); b.position.set(0, KY(.38), .3); torso.add(b);
@@ -2288,6 +2311,13 @@ function toonPerson(key, o = {}) {
   } else if (P.prop === 'truncheon') {
     const s0 = sec(Bp.pelvis.y); add(new THREE.CylinderGeometry(.022, .026, .42), toon(0x111111), torso, s0.hw + .05, Bp.pelvis.y - tY - .05, s0.zc - tZ).rotation.z = .15;
   }
+  // anything held moves from the proxy hand onto the real hand bone, and that hand closes round it
+  rig.grip = [0, 0];
+  arms.forEach((a, i) => { if (!a.gl.children.length) return; const hb = bones['hand_' + B.suf[i]], an = new THREE.Group();
+    an.quaternion.copy(B.restQinv['hand_' + B.suf[i]]).multiply(map['hand_' + B.suf[i]].offInv); an.scale.setScalar(1 / B.armS); hb.add(an);
+    const inward = i ? -1 : 1; for (const c of [...a.gl.children]) { an.add(c); c.position.add(new THREE.Vector3(inward * .018, -.03, .012)); }
+    a.held = an; rig.grip[i] = 1; for (const c of an.children) if (c.userData.upright != null) { (rig.upright || (rig.upright = [])).push(c); bakeVC(c); } if (!rig.upright) bakeVC(an); });
+  if (holdArms) rig.grip = [.55, .55];
   root.traverse(c => { if (c.isMesh && !c.isSkinnedMesh) c.castShadow = true; });
   const hurt = () => { const bl = toon(0x7a1410);
     add(new THREE.SphereGeometry(.014, 10, 8), toon(0xa8352c), head, face.x, face.y, face.z + .002);
@@ -6398,15 +6428,20 @@ function distanceCull() {
 }
 function shadowRota() {
   frameNo++;
-  if (frameNo % 2 === 0) moonLight.shadow.needsUpdate = true;          // the moon's map every other frame
-  spots.forEach((s, i) => { if (frameNo % 3 === i) s.shadow.needsUpdate = true; });   // each street lamp every third frame
+  if (frameNo % 3 === 0) moonLight.shadow.needsUpdate = true;          // the moon's map every third frame
+  spots.forEach((s, i) => { if (frameNo % 4 === i % 4) s.shadow.needsUpdate = true; });   // each street lamp every third frame
   if (torchOn && torchLight.intensity > 0) torchLight.shadow.needsUpdate = true;      // the torch only when it's out
   if (++cullTick >= 12) { cullTick = 0; distanceCull(); }
 }
-renderer.info.autoReset = false; const PERF = { js: 0, n: 0 };
+renderer.info.autoReset = false; const PERF = { js: 0, n: 0 }, ADAPT = { ema: 1 / 60, t: 0 };
 function frame() {
   renderer.info.reset(); const tJ0 = performance.now();
-  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05), t = clock.elapsedTime;
+  // keep the frame rate up: render at a lower resolution while frames are slow, climb back when there's room
+  if (rawDt > 0 && rawDt < .5) { ADAPT.ema = ADAPT.ema * .95 + rawDt * .05; if ((ADAPT.t += rawDt) > 1.5) { ADAPT.t = 0;
+    const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, 1.5);
+    if (ADAPT.ema > 1 / 45 && pr > .55) { renderer.setPixelRatio(Math.max(.55, pr - .15)); resize(); }
+    else if (ADAPT.ema < 1 / 70 && pr < max) { renderer.setPixelRatio(Math.min(max, pr + .1)); resize(); } } }
   let moving = false, running = false;
   if (S.mode === 'fight') updateFight(dt, t);
   if (S.mode === 'play') {
@@ -6519,7 +6554,7 @@ function frame() {
   const cS = renderer.info.render.calls; renderer.setRenderTarget(rtC); renderer.render(scene, camera); window.__calls = renderer.info.render.calls; const cC = renderer.info.render.calls;
   const fog = scene.fog, bg = scene.background; scene.overrideMaterial = normalMat; scene.fog = null; scene.background = null;
   moon.visible = false; camera.layers.disable(1); renderer.setClearColor(0x000000, 1);
-  const farC = camera.far; camera.far = 200; camera.updateProjectionMatrix();
+  const farC = camera.far; camera.far = 115; camera.updateProjectionMatrix();
   renderer.setRenderTarget(rtN); renderer.clear(); renderer.render(scene, camera);
   camera.far = farC; camera.updateProjectionMatrix();
   scene.overrideMaterial = null; scene.fog = fog; scene.background = bg; moon.visible = true; camera.layers.enable(1);
