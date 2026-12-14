@@ -1,0 +1,2 @@
+People: Quaternius "Universal Base Characters" (bodies, hair) and "Universal Animation Library" (motion clips,
+as retargeted and repackaged by ActionForge). All CC0 1.0 Universal (public domain). https://quaternius.com

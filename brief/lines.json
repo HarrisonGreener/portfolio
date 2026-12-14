@@ -503,7 +503,7 @@
 ],
 "bl_1": [
 "P",
-"We're closed, pal. Last waltz was an hour ago.",
+"Can't stop, pal, we're mid-set. Make it quick, the trumpets are coming round again.",
 "Lenny, the bandleader"
 ],
 "ch4_d2": [
@@ -590,5 +590,130 @@
 "P",
 "Stay back! Tell Grimsby I'm not signing anything!",
 "The man in the green scarf"
+],
+"q_west2": [
+"P",
+"Lovely, the West Pier. They'll never let it go to ruin. That's the beauty of Brighton: we look after things.",
+"Passer-by"
+],
+"q_west3": [
+"P",
+"Mark my words, one day they'll stick a great doughnut on a pole down there and charge you to go up it.",
+"Passer-by"
+],
+"q_hove2": [
+"P",
+"I'm from Hove, actually. We don't wear kiss-me-quick hats in Hove.",
+"Passer-by"
+],
+"q_hove3": [
+"P",
+"Hove's just Brighton with its little finger out.",
+"Passer-by"
+],
+"q_pier2": [
+"P",
+"Don't feed the gulls, love. They'll only form a union.",
+"Passer-by"
+],
+"q_clock2": [
+"P",
+"Meet me by the Clock Tower, they all say. Half of Brighton's stood here waiting for the other half.",
+"Passer-by"
+],
+"q_lanes2": [
+"P",
+"Went in the Lanes for a wedding ring. Came out with a stuffed owl and no husband.",
+"Passer-by"
+],
+"q_pav2": [
+"P",
+"They say the Prince had a tunnel dug to his stables, so nobody'd see him go riding. Or see him go anywhere.",
+"Passer-by"
+],
+"q_front": [
+"P",
+"Bracing, this sea air. That's what we call it when you can't feel your face.",
+"Passer-by"
+],
+"q_volks": [
+"P",
+"Volk's Railway. Oldest electric railway in the world, and still slower than my wife.",
+"Passer-by"
+],
+"q_g1": [
+"P",
+"Lost my chips to a gull on Tuesday. Lost my hat on Wednesday. I've stopped going out on Thursdays.",
+"Passer-by"
+],
+"q_g2": [
+"P",
+"It isn't raining, dear. The sea's just come up for a look.",
+"Passer-by"
+],
+"q_g3": [
+"P",
+"Day-trippers from London. They see the sea once and think they invented it.",
+"Passer-by"
+],
+"q_g4": [
+"P",
+"Brighton. Where respectable people come to be a little less respectable.",
+"Passer-by"
+],
+"n_1": [
+"P",
+"Late edition! Brief found dead by the Clock Tower! Police baffled!",
+"Newsboy"
+],
+"n_2": [
+"P",
+"Read all about it! Moving staircases for Churchill Square!",
+"Newsboy"
+],
+"d_a1": [
+"P",
+"I'm not drunk, officer. I'm on me holidays.",
+"Drunk"
+],
+"d_a2": [
+"P",
+"That Clock Tower's moved. I left it right here, I did.",
+"Drunk"
+],
+"d_a3": [
+"P",
+"Oh, I do like to be beside the seaside... I do like to be beside the sea!",
+"Drunk"
+],
+"d_b1": [
+"P",
+"I'm from Hove, actually. I'm only in Brighton because I've lost Hove.",
+"Drunk"
+],
+"d_b2": [
+"P",
+"Want to know a secret, old man? The sea... is wet.",
+"Drunk"
+],
+"d_b3": [
+"P",
+"Somebody's stolen my pint. Oh. No. I've drunk it.",
+"Drunk"
+],
+"d_c1": [
+"P",
+"She said Hove. I said Brighton. Now I'm out here, and she's in there.",
+"Drunk"
+],
+"d_c2": [
+"P",
+"Detective! Arrest that seagull! It's had my hat and it's coming back for the rest of me.",
+"Drunk"
+],
+"d_c3": [
+"P",
+"Just resting me eyes. Wake me when it's last orders.",
+"Drunk"
 ]
 }
