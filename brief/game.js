@@ -6597,6 +6597,97 @@ startBtn.onclick = () => {
 };
 window.__game = { RIGS, HUMAN, rubberWalk, updateRigs, QUIPS: () => QUIPS, SF, circles, solids, streetName, roadPt, probe: (x, z, lv) => { LEVEL = lv; const r = [groundAt(x, z, lv === "hi"), blocked(x, z)]; LEVEL = "hi"; return r; }, travel: () => { if (!TRAVEL) buildTravel(); return TRAVEL; }, travelTo: t => travelTo(t), handR, handL, THREE, camera, toonPerson, makeVehicle, scene, mountBike, summonTaxi, traffic, interact, S, player, setView(x, z, y, p) { player.set(x, 0, z); yaw = y; pitch = p; }, start: () => startBtn.onclick(), cityMap, ride, PLACES, startFight, playerPunch, lanesTarget, get fight() { return fight; } };
 window.__rd = (x, z) => roadAt(x, z) > .5 ? "R" : blockedPt(x, z) ? "#" : ".";
+
+// ---------- scene select: jump to any point in the story by playing the real steps quickly behind a curtain ----------
+// Every jump runs the game's own interactions (talk, examine, win the fight) at high speed, so the story state is
+// exactly what a player would have on reaching that point. From the title screen, or F2 at any time.
+const SCENES = [
+  { id: 'ch1', name: 'Chapter 1 · The Clock Tower', note: 'the start' },
+  { id: 'pub', name: 'Chapter 1 · The Quiet Man', note: 'the man in the corner' },
+  { id: 'ch2', name: 'Chapter 2 · The Lanes', note: 'after the pub' },
+  { id: 'ch3', name: 'Chapter 3 · The Pavilion dragons', note: 'turn the dragons' },
+  { id: 'tunnel', name: 'Chapter 3 · The tunnel', note: 'free the woman tied up' },
+  { id: 'zara', name: 'Chapter 3 · Madame Zara', note: 'the fortune teller' },
+  { id: 'regent', name: 'Chapter 4 · The Regent', note: 'outside, with the sketch' },
+  { id: 'ballroom', name: 'Chapter 4 · The ballroom', note: 'find the bandleader' },
+  { id: 'fight', name: 'Chapter 5 · Grime at the building site', note: 'the fight' },
+  { id: 'chase', name: 'Chapter 5 · The girder chase', note: 'climb after him' },
+  { id: 'top', name: 'Chapter 5 · The top', note: 'the arrest' },
+];
+const SKIP = { busy: false };
+{
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (fn, ms = 30000, what = 'the next step') => { const t0 = performance.now(); while (!fn()) { if (performance.now() - t0 > ms) throw new Error('waited too long for ' + what); await wait(100); } };
+  const find = rx => interact.find(i => { try { return rx.test(i.label) && i.x < 1e5; } catch (e) { return false; } });
+  const use = async rx => { await until(() => find(rx), 20000, String(rx)); find(rx).use(); await wait(300); };
+  const click = sel => { const e = document.querySelector(sel); if (e) e.click(); return !!e; };
+  const ok = async () => { await until(() => { const e = document.getElementById('ok'); return e && !e.classList.contains('hide'); }, 20000, 'a card'); click('#ok'); await wait(400); };
+  const ch1Done = () => { S.noteSolved = true; S.interview = 'done'; Object.assign(S.clues, { brief: true, receipt: true, note: true }); markers.forEach(m => m.ring.visible = false); };
+  const tp = (x, z, y) => { player.set(x, 0, z); if (y != null) yaw = y; pitch = 0; };
+  const steps = {
+    async pub() { ch1Done(); objectives();
+      if (!TRAVEL) buildTravel(); travelTo(TRAVEL.find(t => t.pub)); await wait(2500); tp(1503.5, 1501.5, -1.75); },
+    async ch2() { await use(/man in the corner/);
+      for (const q of ['m_q1', 'm_q2', 'm_q3']) { await until(() => document.querySelector(`[data-q=${q}]`), 30000, 'the questions'); click(`[data-q=${q}]`); await wait(1200); }
+      await until(() => fight && fight.state && fight.state !== 'intro', 40000, 'the fight'); winFight();
+      await until(() => S.pub || (document.getElementById('ok') && !document.getElementById('ok').classList.contains('hide')), 60000, 'the pub to finish'); await wait(600); click('#ok'); await until(() => S.pub, 30000, 'the pub to finish'); await wait(800);
+      if (!TRAVEL) buildTravel(); travelTo(TRAVEL.find(t => /chip/i.test(t.name))); await wait(2500);
+      await use(/fish and chip/); await until(() => { click('#ok'); return S.lanes; }, 40000, 'the card'); await wait(800); click('#ok'); },
+    async ch3() { ch1Done(); Object.assign(S, { pub: true, lanes: true, knocked: true, teaQuest: true, tea: true, tramp: true, ch2done: true }); PAVCLUES.forEach(c => S.pav[c.k] = true); objectives(); await wait(1500);
+      await until(() => find(/Turn the dragon/), 20000, 'the dragons'); const d = find(/Turn the dragon/); tp(d.x + 2.5, d.z + 2.5, Math.atan2(2.5, 2.5)); },
+    async tunnel() { interact.filter(i => { try { return /Turn the dragon/.test(i.label); } catch (e) { return false; } }).forEach(it => { let n = 0; while (!/Dome/.test(it.label) && n < 5) { it.use(); n++; } });
+      await until(() => CH3.opened, 60000, 'the wall to open'); await use(/hidden stair/); await wait(2500); tp(TUN.enter[0], TUN.enter[1], 0); },
+    async zara() { tp(TUN.iris[0] + .2, TUN.iris[1] + 1.5, 0); await use(/Untie the woman/); await until(() => S.irisFree, 30000, 'the woman');
+      for (const k of [/empty chair/, /black stub/, /card on the floor/]) { await use(k); await ok(); }
+      await use(/Climb back/); await until(() => !TUN.inside, 30000, 'the way out'); await wait(800);
+      if (CH3.zara) tp(CH3.zara.sx, CH3.zara.sz, Math.PI); },
+    async regent() { await until(() => interact.find(i => { try { return /Madame Zara/.test(i.label); } catch (e) { return false; } }), 20000, 'Zara'); interact.find(i => { try { return /Madame Zara/.test(i.label); } catch (e) { return false; } }).use(); await until(() => document.querySelector('[data-t="0"]'), 30000, 'the cards');
+      for (let i = 0; i < 3; i++) { click(`[data-t="${i}"]`); await wait(400); } await ok(); await until(() => S.zara, 30000, 'Zara');
+      await use(/drawing pinned/); await ok(); await until(() => S.sketch, 30000, 'the sketch');
+      const r = find(/Go into the Regent/); if (r) tp(r.x, r.z); },
+    async ballroom() { await use(/Go into the Regent/); await wait(3500); await use(/lift up/); await wait(4500); },
+    async fight() { await use(/bandleader/); await until(() => S.regent, 30000, 'the bandleader'); await use(/lift back down/); await wait(4000); await use(/Back out/); await wait(3000);
+      const m = CH3.site.meet; tp(m[0] + 8, m[1] + 4, 1.1); await until(() => S.overheard, 40000, 'the overheard talk'); await wait(2500); tp(m[0] + 3, m[1] + 3, .8); await wait(500); await use(/Step in/); },
+    async chase() { await until(() => fight && fight.state && fight.state !== 'intro', 40000, 'the fight'); fight.hp = 0; winFight();
+      await until(() => S.grimeDone && CHASE.armed, 60000, 'the chase'); await wait(1200); tp(CHASE.start[0], CHASE.start[1], 0); },
+    async top() { tp(CHASE.start[0], CHASE.start[1], 0); await until(() => CHASE.active, 20000, 'the chase to start'); await wait(1500);
+      for (let k = 0; k < 40 && !S.top; k++) { tp(CHASE.topAt[0], CHASE.topAt[2]); CHASE.y = CHASE.topAt[1]; CHASE.vy = 0; await wait(150); }
+      await until(() => S.top, 30000, 'the top'); },
+  };
+  const curtain = document.createElement('div'); curtain.id = 'skipCurtain';
+  curtain.style.cssText = 'position:fixed;inset:0;z-index:60;background:#0b0b0b;color:#e9e6dc;display:none;place-items:center;font:600 18px Georgia,serif;text-align:center';
+  document.body.appendChild(curtain);
+  async function skipTo(id) {
+    if (SKIP.busy) return; const target = SCENES.findIndex(s => s.id === id); if (target < 0) return; SKIP.busy = true;
+    const order = SCENES.map(s => s.id), from = target >= order.indexOf('ch3') ? order.indexOf('ch3') : 1;
+    curtain.style.display = 'grid'; window.__fast = true;
+    try {
+      if (S.mode === 'title') { startBtn.onclick(); await wait(600); }
+      narrToken++; sub.innerHTML = '';
+      for (let i = from; i <= target; i++) { curtain.innerHTML = `<div>Skipping to<br><span style="font-size:28px">${SCENES[target].name}</span><br><span style="font-size:14px;color:#9a978f">${i - from + 1} of ${target - from + 1}</span></div>`; await steps[order[i]](); }
+      narrToken++; sub.innerHTML = ''; curtain.style.display = 'none';
+    } catch (err) { curtain.innerHTML = `<div>Couldn't skip there: ${err.message}<br><button class="btn" style="margin-top:14px" onclick="this.closest('#skipCurtain').style.display='none'">Carry on from here</button></div>`; console.error(err); }
+    window.__fast = false; SKIP.busy = false; lockPointer();
+  }
+  // the menu
+  const menu = document.createElement('div'); menu.id = 'sceneMenu'; menu.className = 'over hide';
+  menu.innerHTML = `<div class="card" style="max-width:520px"><h2 style="margin:0 0 6px">Scene select</h2><p style="margin:0 0 14px;color:var(--grey);font-size:14px">Jump to any point in the story. The game plays the steps before it at speed, so everything is as it would be.</p>
+    <div style="display:grid;gap:6px">${SCENES.map(s => `<button class="btn" data-scene="${s.id}" style="text-align:left;font-size:15px;padding:8px 12px">${s.name} <span style="color:var(--grey);font-size:13px">· ${s.note}</span></button>`).join('')}</div>
+    <p style="margin:14px 0 0;font-size:13px;color:var(--grey)">Jumping from the middle of the game starts a fresh copy of the case.</p><button class="btn" id="sceneClose" style="margin-top:10px">Close</button></div>`;
+  document.body.appendChild(menu);
+  const pick = id => { menu.classList.add('hide');
+    if (S.mode !== 'title') { let saved = false; try { sessionStorage.setItem('briefSkip', id); saved = true; } catch (e) { } if (saved) { location.reload(); return; } }
+    skipTo(id); };
+  menu.addEventListener('click', e => { const b = e.target.closest('[data-scene]'); if (b) pick(b.dataset.scene); if (e.target.id === 'sceneClose') menu.classList.add('hide'); });
+  window.openScenes = () => { if (document.pointerLockElement) document.exitPointerLock(); menu.classList.remove('hide'); };
+  addEventListener('keydown', e => { if (e.code === 'F2') { e.preventDefault(); menu.classList.contains('hide') ? openScenes() : menu.classList.add('hide'); } });
+  const sb = document.createElement('button'); sb.className = 'btn'; sb.textContent = 'Scene select'; sb.style.cssText = 'margin-left:10px;opacity:.85';
+  startBtn.after(sb); sb.onclick = () => openScenes();
+  // a jump asked for before a reload carries on once Brighton has loaded
+  let pending = null; try { pending = sessionStorage.getItem('briefSkip'); sessionStorage.removeItem('briefSkip'); } catch (e) { }
+  if (pending) (async () => { await until(() => window.__ready, 180000, 'Brighton to load'); skipTo(pending); })();
+  window.__skipTo = skipTo; window.__skipBusy = () => SKIP.busy;
+}
 window.__lm = () => LANDMARK; window.__chase = () => CHASE; window.__fight = { start: c => startFight(c), get: () => fight, win: () => winFight() }; window.__rt = () => ({ R: ROUTE && ROUTE.length, G: GOAL && [GOAL.x, GOAL.z], at: routeAt, t: routeT, mode: S.mode }); window.__ch3 = () => ({ CH3, TUN, S, interact, objectives, setPos: (x, z, y) => { player.set(x, 0, z); if (y != null) yaw = y; } }); window.__pathNear = pathNear; window.__setGoal = (x, z) => { GOAL = new THREE.Vector3(x, 0, z); }; window.__route = (a, b, c, d) => rgPath(a, b, c, d); window.__quip = () => { narrToken++; sub.innerHTML = ""; quipT = 0; }; window.__scene = scene; window.__trams = () => TRAMS.map(T => [+T.g.position.x.toFixed(1), +T.g.position.z.toFixed(1), +T.g.rotation.y.toFixed(2)]);
 window.__ch2 = () => ({ g: GDOOR && { x: GDOOR.x, z: GDOOR.z, nx: GDOOR.nx, nz: GDOOR.nz, tx: GDOOR.tx, tz: GDOOR.tz }, tea: TEA, pav: PAVCLUES.map(c => [c.k, +c.x.toFixed(1), +c.z.toFixed(1)]), S, man: PUB.manPos, sitDazed, enterPub, interact });
 }
