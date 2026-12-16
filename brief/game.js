@@ -2133,10 +2133,15 @@ async function loadHumans() {
     const gltf = await new Promise((res, rej) => L.parse(glb.buffer, '', res, rej));
     if (eyeBytes) { try { const bmp = await createImageBitmap(new Blob([eyeBytes], { type: 'image/png' })); const tx = new THREE.Texture(bmp); tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.needsUpdate = true; gltf.scene.traverse(o => { if (o.isMesh && /Eye/i.test(o.material.name || '')) o.material.map = tx; }); } catch (e) { } }
     return gltf; };
-  const [m, f, A, H] = await Promise.all([body('male'), body('female'), fetch('people/anims.json').then(r => r.json()), fetch('people/hair.json').then(r => r.json())]);
+  const [m, f, A, H, SH] = await Promise.all([body('male'), body('female'), fetch('people/anims.json').then(r => r.json()), fetch('people/hair.json').then(r => r.json()), fetch('people/shoes.json').then(r => r.ok ? r.json() : null).catch(() => null)]);
   const hair = {};
   for (const k in H) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dec(H[k].p)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(dec(H[k].n)), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(dec(H[k].i)), 1)); hair[k] = g; }
-  return { male: prepBody(m.scene, A, dec), female: prepBody(f.scene, A, dec), hair };
+  // shoes: Quaternius' modelled footwear (CC0), cut down to the shoe and refitted to these feet, one piece per foot bone
+  const shoes = { male: {}, female: {} };
+  if (SH) for (const who of ['male', 'female']) for (const bone in SH[who]) { const d = SH[who][bone], g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(dec(d.p)), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(dec(d.n)), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(dec(d.u)), 2));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(dec(d.i)), 1)); shoes[who][bone] = g; }
+  return { male: prepBody(m.scene, A, dec), female: prepBody(f.scene, A, dec), hair, shoes };
 }
 function prepBody(scene, A, dec) {
   scene.updateMatrixWorld(true);
@@ -2339,8 +2344,16 @@ function updateRigs(t, cam) {
     if (!vis) continue;
     const d2 = p.g.getWorldPosition(_v1).distanceToSquared(cp);
     if (d2 > 8100 || (d2 > 1225 && (RIGF + R.k) % 3)) { R.req = 0; continue; }
+    // a set piece from the animation library (leaning on the rail, a drink, a punch, taking a hit) overrides walk and idle
+    const act = R.act; if (act) R.req = RIGF;
     const clip = R.req === RIGF;
-    if (clip) {
+    if (R.lastAct && R.lastAct !== act) { R.lastAct.a && R.lastAct.a.setEffectiveWeight(0); R.lastAct = null; }
+    if (clip && act) {
+      if (!act.a) { const c = R.B.clips[act.name]; if (!c) { R.act = null; continue; } act.a = (R.acts || (R.acts = {}))[act.name] || (R.acts[act.name] = R.mixer.clipAction(c)); act.a.play(); act.t0 = act.t0 ?? t; }
+      R.walk.setEffectiveWeight(0); R.idle.setEffectiveWeight(0); act.a.setEffectiveWeight(1); R.lastAct = act;
+      const dur = act.a.getClip().duration, e = (t - act.t0) * (act.speed || 1) + (act.off || 0) * dur;
+      act.a.time = act.loop ? ((e % dur) + dur) % dur : Math.min(dur - 1e-3, Math.max(0, e)); R.mixer.update(0);
+    } else if (clip) {
       const a = R.moving ? R.walk : R.idle, b = R.moving ? R.idle : R.walk; b.setEffectiveWeight(0); a.setEffectiveWeight(1);
       a.time = R.moving ? (((R.ph / (Math.PI * 2)) % 1 + 1) % 1) * a.getClip().duration : (t * .9 + R.k * 1.7) % a.getClip().duration;
       R.mixer.update(0);
@@ -2352,6 +2365,9 @@ function updateRigs(t, cam) {
   }
   RIGF++;
 }
+// play a clip from the animation library on someone: loop it, or once from now (t0 left to the next frame)
+function playAct(p, name, o = {}) { if (!p || !p.rig || !p.rig.B.clips[name]) return false; if (p.rig.act && p.rig.act.name === name && o.loop && p.rig.act.loop) return true; p.rig.act = { name, loop: !!o.loop, speed: o.speed || 1, off: o.off || 0, t0: o.t0 }; return true; }
+function stopAct(p) { if (p && p.rig) p.rig.act = null; }
 let PAPER_TEX = null;
 const SHOE_PARTS = false;   // hand-built shoes are off: real modelled footwear goes in their place
 function toonPerson(key, o = {}) { DKOFF++; try { return toonPerson0(key, o); } finally { DKOFF--; } }
@@ -2380,6 +2396,11 @@ function toonPerson0(key, o = {}) {
   const hairName = fem ? (key === 'scarfgirl' ? 'Hair_Long' : 'Hair_Buns') : (['heavy', 'bobby', 'newsboy'].includes(key) || rnd(30) < .3) ? 'Hair_Buzzed' : 'Hair_SimpleParted';
   const hairM = toon(new THREE.Color(HR).getHex());
   { const h = new THREE.Mesh(HUMAN.hair[hairName], hairM); h.userData.keep = true; h.castShadow = true; bones.Head.add(h); }
+  // shoes, in polished leather: black or brown for the men, a coloured court shoe for some of the women, boots for the police
+  { const SG = HUMAN.shoes[fem ? 'female' : 'male']; let sr = ((o.seed ?? 1) * 7.3 + 1) % 1;
+    const col = key === 'bobby' ? 0x0c0c0c : fem ? [0x1a1614, 0x4a1c1a, 0x1c1c24, 0x3a281c][(sr * 4) | 0] : [0x141110, 0x2a1810, 0x3a2414, 0x101010][(sr * 4) | 0];
+    const shoeM = new THREE.MeshPhongMaterial({ color: col, shininess: 60, specular: 0x333333 });
+    for (const bone in SG) if (bones[bone]) { const sh = new THREE.Mesh(SG[bone], shoeM); sh.userData.keep = true; sh.castShadow = true; bones[bone].add(sh); } }
   if (P.beard) { const h = new THREE.Mesh(HUMAN.hair.Hair_Beard, hairM); h.userData.keep = true; bones.Head.add(h); }
   // ---- the proxy skeleton, laid over the real bones (arms hanging)
   const G = () => new THREE.Group(), Bp = B.pos;
@@ -4388,7 +4409,7 @@ function seafront(data) {
   const keys = PED_KEYS.filter(k => k !== 'bobby'); let np = 0;
   rows.forEach((r, i) => { if (i % 9 !== 4 || np > 18) return; const lowP = i % 2 === 0, [x, y, z] = lowP ? at(r, r.d - 5) : [r.wx + r.nx * .9, 0, r.wz + r.nz * .9]; if (!inBound(x, z) || nearPier(x, z) || SF.stairs.some(s => Math.hypot(s.x - x, s.z - z) < 12)) return;
     if (lowP && !free(x, z, .6)) return; if (lowP) occ.push([x, z, .5]); const p = toonPerson(keys[(i * 5) % keys.length], { seed: i * 3.1 + 101 }); p.g.position.set(x, y, z); p.g.rotation.y = Math.atan2(-r.nx, -r.nz) + (rnd(i) - .5) * .6; SFG.add(p.g); circles.push([x, z, .45, lowP ? 'lo' : 'hi']); np++;
-    const ph = i * .9; FX.push(t => { p.head.rotation.y = Math.sin(t * .4 + ph) * .5; }); });
+    const ph = i * .9; if (!lowP) playAct(p, 'idle_rail_loop', { loop: true, off: (i * .37) % 1, speed: .8 }); else FX.push(t => { p.head.rotation.y = Math.sin(t * .4 + ph) * .5; }); });
   // the West Pier in its heyday (1866, concert hall 1916): a long neck on iron legs with toll kiosks at the shore end,
   // the concert hall halfway out, the pavilion theatre on the head, and strings of lamps the whole way
   { const wx = -330, wz = 470, G = new THREE.Group(); G.position.set(wx, -6.3, wz); G.userData.noDrop = true; G.rotation.y = .12; G.scale.setScalar(1.35); scene.add(G);
@@ -4811,13 +4832,13 @@ function sitDazed(m) { if (m.dazed) return; m.dazed = true; m.hurt && m.hurt();
   m.arms.forEach((a, k) => { a.sh.rotation.set(-.35, 0, (k ? -1 : 1) * .45); if (a.e) a.e.rotation.set(-.6, 0, 0); });
   FX.push(t => { if (!PUB.inside) return; m.head.rotation.x = .38 + Math.sin(t * .9) * .06; m.head.rotation.z = .22 + Math.sin(t * .5) * .08; m.torso.scale.y = 1 + Math.sin(t * 1.4) * .015; }); }
 function endFight(won) {
-  const f = fight; fists.visible = false; hands.visible = true; $('fighthud').classList.add('hide'); $('obj').style.visibility = '';
+  const f = fight; fists.visible = false; hands.visible = true; if (DETFP) { DETFP.g.visible = false; stopAct(DETFP); } $('fighthud').classList.add('hide'); $('obj').style.visibility = '';
   if (f) { f.props.forEach(p => { if (!p.keep) scene.remove(p.g); }); }
   if (f && f.cfg.onEnd) { scene.remove(f.h.g); fight = null; S.mode = 'play'; f.cfg.onEnd(won, f); return; }
   if (won) { fightDone = true; if (f) { scene.remove(f.h.g); if (PUB.man) { const m = PUB.man; m.g.visible = true; sitDazed(m); } } fight = null; S.mode = 'play'; S.pub = true; unlock('chips'); if (PIER_CHIPS) GOAL = new THREE.Vector3(PIER_CHIPS.fx, 0, PIER_CHIPS.fz); objectives(); }
   else { if (f) scene.remove(f.h.g); fight = null; S.mode = 'play'; if (PUB.man) PUB.man.g.visible = true; }
 }
-let fightDone = false;
+let fightDone = false, DETFP = null;
 function fightKey(k, down) {
   const f = fight; if (!f) return;
   if (!down) { keys.delete(k); return; }
@@ -4869,6 +4890,11 @@ function updateFight(dt, t) {
   else if (f.state === 'down') { f.ko += sdt; const k = Math.min(1, f.ko * 1.8), e = 1 - (1 - k) * (1 - k); h.baseHip = f.hip0 + (.13 - f.hip0) * e; h.g.position.y = 0; }
   if (f.kbYou > 0) { f.kbYou -= dt; const l = d || 1; const nx = player.x + dx / l * 6 * dt, nz = player.z + dz / l * 6 * dt; if (!blocked(nx, nz)) { player.x = nx; player.z = nz; } }
   h.g.position.x = f.x; h.g.position.z = f.z; h.g.rotation.y = f.face;
+  // the animation library for his big moments: the hook as he winds up and throws, the knockback when he's caught
+  if (f.state !== f.lastSt) { const st = f.state; f.lastSt = st;
+    if (st === 'windup' && f.atk && f.atk.kind !== 'charge') playAct(h, 'melee_hook', { speed: .47 / Math.max(.2, f.t + .12) });
+    else if (st === 'stagger' || st === 'stun') playAct(h, 'hit_knockback', { speed: .9 });
+    else if (st !== 'strike') stopAct(h); }
   // body language
   const bob2 = Math.sin(t * 6) * .04, walk = moved > 0 ? Math.sin(t * 11) : 0;
   h.hip.position.y = h.baseHip + Math.abs(bob2) * (f.state === 'down' ? 0 : 1);
@@ -4893,6 +4919,20 @@ function updateFight(dt, t) {
     if (f.act && f.act.side === side) { const a = f.act, span = a.wind + a.rec, k = a.t < a.wind ? a.t / a.wind : Math.max(0, 1 - (a.t - a.wind) / a.rec); const e = Math.sin(Math.min(1, k) * Math.PI / 2);
       if (a.kind === 'hook') { m.position.z -= e * .3; m.position.x += (side === 'L' ? 1 : -1) * e * .22; m.position.y += e * .1; m.rotation.z += (side === 'L' ? -1 : 1) * e * .8; } else { m.position.z -= e * .32; m.position.x += (side === 'L' ? 1 : -1) * e * .1; m.position.y += e * .06; } }
   }
+  // the detective's own arms: the same rigged, animated body as everyone else, seen from behind his eyes. His punches are
+  // the animation library's hook; between punches he keeps his guard up, and both forearms come up to the chin to block
+  if (!DETFP) { DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true }); DETFP.rig.bones.Head.scale.setScalar(.001); DETFP.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); scene.add(DETFP.g);
+    DETFP.g.updateMatrixWorld(true); DETFP.eye = DETFP.rig.bones.Head.getWorldPosition(new THREE.Vector3()).y - DETFP.g.position.y - .06; DETFP.rig.grip = [1, 1]; }
+  { const D = DETFP; D.g.visible = true; fists.visible = false; const cp = camera.getWorldPosition(_v1), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    D.g.position.set(cp.x - fx * .1, cp.y - D.eye, cp.z - fz * .1); D.g.rotation.y = yaw + Math.PI;
+    stopAct(D);
+    D.arms.forEach(a2 => { const r = a2.sh.position.x > 0 ? 1 : -1, side = r > 0 ? 'L' : 'R';
+      if (f.block) { a2.sh.rotation.set(-2.05, 0, r * .75); a2.e.rotation.set(-2.3, 0, 0); return; }
+      let sx = -1.6 + Math.sin(t * 6 + r) * .04, sz = r * .3, ex = -1.75;
+      if (f.act && (f.act.side === side || f.act.side == null)) { const A2 = f.act, k = A2.t < A2.wind ? A2.t / A2.wind : Math.max(0, 1 - (A2.t - A2.wind) / A2.rec), e = Math.sin(Math.min(1, k) * Math.PI / 2);
+        if (A2.kind === 'hook') { sx = -1.6 + e * .05; sz = r * (.3 + e * .9) ; ex = -1.75 + e * .9; }   // the hook swings round from the side, elbow bent
+        else { sx = -1.6 + e * .1; sz = r * (.3 - e * .12); ex = -1.75 + e * 1.2; } }   // the jab drives straight out
+      a2.sh.rotation.set(sx, 0, sz); a2.e.rotation.set(ex, 0, 0); }); }
   heldPlank.visible = f.plank > 0;
   if (heldPlank.visible) { const swing = f.act && f.act.side === 'R' ? Math.sin(Math.min(1, f.act.t / (f.act.wind + .001)) * Math.PI / 2) * (f.act.t < f.act.wind + f.act.rec ? 1 : 0) : 0;
     heldPlank.position.set(fistR.position.x - .02, fistR.position.y + .03, fistR.position.z - .02); heldPlank.rotation.set(-.35 - swing * 1.1, .1, .45 + swing * .5); }
@@ -6105,7 +6145,7 @@ function buildBallroom() {
     for (let k = 0; k < 9; k++) A(new THREE.CylinderGeometry(.05, .06, .3, 8), toon([0x3a5a3a, 0x7a3a1a, 0xd8c890][k % 3]), 7 + k * .6, 2.2, 10.8);
     A(new THREE.BoxGeometry(6, .06, .3), toon(0x3a1e12), 9.5, 2.02, 10.8);
     const bm = toonPerson('trench', { seed: 71, noProp: true, noHat: true }); bm.g.position.set(X + 9.5, 0, Z + 10.4); bm.g.rotation.y = Math.PI; scene.add(bm.g); play.push({ p: bm, instr: 'barman', ph: 1 });
-    for (const [x, k, sd] of [[8, 'gent', 81], [10.5, 'lady', 82], [11.5, 'trench', 83]]) { const p = toonPerson(k, { seed: sd, noProp: true, noHat: true }); p.g.position.set(X + x, 0, Z + 8.7); scene.add(p.g); circles.push([X + x, Z + 8.7, .4, 'in']); play.push({ p, instr: 'drinker', ph: sd }); } }
+    for (const [x, k, sd] of [[8, 'gent', 81], [10.5, 'lady', 82], [11.5, 'trench', 83]]) { const p = toonPerson(k, { seed: sd, noProp: true, noHat: true }); p.g.position.set(X + x, 0, Z + 8.7); scene.add(p.g); circles.push([X + x, Z + 8.7, .4, 'in']); playAct(p, sd % 2 ? 'consume' : 'idle_talking_loop', { loop: true, off: (sd * .31) % 1, speed: sd % 2 ? .45 : 1 }); } }
   // the lift doors you came up by, on the end wall
   A(new THREE.BoxGeometry(.3, 3.2, 3), toon(0x3a3632), W / 2 - .3, 1.6, 0); A(new THREE.BoxGeometry(.1, 2.6, 2.2), toon(0x14110e), W / 2 - .45, 1.3, 0);
   for (let k = 0; k < 9; k++) A(new THREE.BoxGeometry(.03, 2.5, .04), gold, W / 2 - .52, 1.3, -1 + k * .25);
