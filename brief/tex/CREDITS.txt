@@ -1,6 +1,15 @@
 Surface textures from Poly Haven (https://polyhaven.com), CC0 public domain.
-Downscaled to 512px JPEG for the game.
-- cobblestone_square  (streets, Clock Tower square)
-- concrete_tiles      (pavements)
-- asphalt_02          (Madeira Drive, lower promenade)
-- brick_wall_001      (Victorian brick facades)
+Downscaled to 512px (or 256px) JPEG for the game.
+- cobblestone_square    (streets, Clock Tower square)
+- concrete_tiles        (pavements, lower promenade)
+- asphalt_02            (Madeira Drive)
+- brick_wall_001        (Victorian brick facades)
+- pebble_ground_01      (the shingle beach)
+- sandstone_blocks_04   (Clock Tower, War Memorial, fountain, stonework)
+- plastered_wall_02     (general surface grain)
+- painted_plaster_wall  (painted ironwork and woodwork, the Pavilion)
+- brown_planks_04       (boats, groynes, benches, deckchairs)
+- bark_brown_02         (tree trunks)
+- roof_slates_02        (roofs)
+
+Wave sound (sfx/amb_surf.mp3) generated with ElevenLabs sound effects.
