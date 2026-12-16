@@ -233,6 +233,12 @@ function facadeTextures() {
 }
 
 
+// a scan as pure tone: greyscale, mean pulled to mid-grey and contrast evened out, so it can texture any colour without tinting it
+const GREYSCAN = {};
+function greyScan(name) { if (GREYSCAN[name] !== undefined) return GREYSCAN[name]; const im = SCAN[name]; if (!im) return GREYSCAN[name] = null;
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.drawImage(im, 0, 0, S, S); const D = g.getImageData(0, 0, S, S), d = D.data, L = new Float32Array(S * S); let m = 0;
+  for (let i = 0; i < S * S; i++) { L[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11; m += L[i]; } m /= S * S; let v = 0; for (let i = 0; i < S * S; i++) v += (L[i] - m) ** 2; const sd = Math.sqrt(v / (S * S)) || 1;
+  for (let i = 0; i < S * S; i++) { const q = Math.max(0, Math.min(255, 128 + (L[i] - m) / sd * 38)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = q; d[i * 4 + 3] = 255; } g.putImageData(D, 0, 0); return GREYSCAN[name] = c; }
 /* ---------- facade styles: each plot along a street gets one, so terraces read as separate houses ---------- */
 function facadeStyles() {
   const PX = 16, H = 336, out = [];
@@ -251,6 +257,9 @@ function facadeStyles() {
       g.lineWidth = 1.6; g.beginPath(); const cols = o.cols ?? 2, rows = o.rows ?? 2; for (let k = 1; k < cols; k++) { g.moveTo(wx + ww * k / cols, wy); g.lineTo(wx + ww * k / cols, wy + wh); } for (let k = 1; k < rows; k++) { g.moveTo(wx, wy + wh * k / rows); g.lineTo(wx + ww, wy + wh * k / rows); } g.stroke();
       if (lit) { x.fillStyle = '#fff'; x.fillRect(wx + 2, wy + 2, ww - 4, wh - 4); if (rnd() < .45) { x.fillStyle = '#000'; x.fillRect(wx + 2, wy + 2, ww * .4, wh - 4); g.fillStyle = '#4a4540'; g.fillRect(wx + 2, wy + 2, ww * .4, wh - 4); } } };
     draw(g, W, H, rnd, win);
+    // the real surface under the paint: a scanned render, stucco or flint, laid over the drawn facade in soft light so each house keeps its own colour
+    { const SKIN = ['painted_plaster_wall', null, 'plastered_wall_02', 'painted_plaster_wall', 'plastered_wall_02', 'painted_plaster_wall', 'pebble_ground_01'][out.length], gs = SKIN && greyScan(SKIN);
+      if (gs) { const pt = g.createPattern(gs, 'repeat'); pt.setTransform(new DOMMatrix().scale(SKIN === 'pebble_ground_01' ? 26 / 256 : 52 / 256)); g.save(); g.globalCompositeOperation = 'soft-light'; g.globalAlpha = SKIN === 'pebble_ground_01' ? .55 : .9; g.fillStyle = pt; g.fillRect(0, 0, W, H); g.restore(); } }
     // weather: grime rising from the pavement and hanging under the cornice, rain streaks, then a plaster grain over all
     { const gr = g.createLinearGradient(0, H - 70, 0, H); gr.addColorStop(0, 'rgba(30,26,22,0)'); gr.addColorStop(1, 'rgba(30,26,22,.32)'); g.fillStyle = gr; g.fillRect(0, H - 70, W, 70);
       const tg = g.createLinearGradient(0, 0, 0, 36); tg.addColorStop(0, 'rgba(20,20,20,.28)'); tg.addColorStop(1, 'rgba(20,20,20,0)'); g.fillStyle = tg; g.fillRect(0, 0, W, 36);
@@ -1584,7 +1593,7 @@ function roadSurface() {
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  const km = new THREE.Mesh(g, toon(0xc4c1ba, { side: THREE.DoubleSide })); km.receiveShadow = true; scene.add(km);
+  const km = new THREE.Mesh(g, toon(0xa8a49c, { side: THREE.DoubleSide, detail: 'stone' })); km.receiveShadow = true; scene.add(km);
   window.__kerb = { lines: lines.length, tris: pos.length / 9, kl: lines.map(L => dp(L, .04)) };
 }
 
@@ -2174,7 +2183,7 @@ function prepBody(scene, A, dec) {
   for (let i = 0; i < n; i++) if (cat[i] === 0 && P[i * 3 + 1] > headB.y + .02) { hw = Math.max(hw, Math.abs(P[i * 3] - headC.x)); if (Math.abs(P[i * 3]) < .01 && P[i * 3 + 2] > nose.z && P[i * 3 + 1] < headC.y) nose.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); }
   // the body's cross-section at a height: half width, half depth, centre in z
   const section = (y, cats, band = .03) => { let mx = 0, z0 = 9, z1 = -9; for (let i = 0; i < n; i++) if (cats.includes(cat[i]) && Math.abs(P[i * 3 + 1] - y) < band) { mx = Math.max(mx, Math.abs(P[i * 3])); z0 = Math.min(z0, P[i * 3 + 2]); z1 = Math.max(z1, P[i * 3 + 2]); } return { hw: mx, hd: (z1 - z0) / 2, zc: (z1 + z0) / 2 }; };
-  const pos = {}; for (const k of ['pelvis', 'spine_01', 'neck_01', 'Head', 'thigh_' + suf[0], 'thigh_' + suf[1], 'calf_' + suf[0], 'calf_' + suf[1], 'foot_' + suf[0], 'upperarm_' + suf[0], 'upperarm_' + suf[1]]) pos[k] = wp(k);
+  const pos = {}; for (const k of ['pelvis', 'spine_01', 'neck_01', 'Head', 'thigh_' + suf[0], 'thigh_' + suf[1], 'calf_' + suf[0], 'calf_' + suf[1], 'foot_' + suf[0], 'upperarm_' + suf[0], 'upperarm_' + suf[1], 'hand_' + suf[0], 'hand_' + suf[1]]) pos[k] = wp(k);
   // the clips, their hip height moved onto this body's own
   const pelRest = bones.pelvis.position.clone(), clips = {};
   for (const name in A) { const C = A[name];
@@ -2200,14 +2209,17 @@ function dressedBody(B, d) {
   const sk = JSON.stringify({ c: d.coatT, g: d.girth, l: d.long, s: d.skirt, sh: d.shorts, sl: d.skirtLen }); let shape = B.shapes && B.shapes.get(sk);
   if (!shape) { (B.shapes || (B.shapes = new Map())).set(sk, shape = dressShape(B, d)); }
   const n = B.n, P = B.P, cat = B.cat, src = B.body.geometry;
-  const C = h => new THREE.Color(h), skin = C(d.skin), coat = C(d.coat), legs = C(d.legs), shoes = C(d.shoes), gloves = C(d.gloves ?? d.skin), shirt = C(0xe9e6df), tie = C(d.tie ?? 0x2b2b33), lips = C(d.skin).multiplyScalar(.82);
+  const C = h => new THREE.Color(h), skin = C(d.skin), coat = C(d.coat), legs = C(d.legs), shoes = C(d.shoes), gloves = C(d.gloves ?? d.skin), shirt = C(0xe9e6df), tie = C(d.tie ?? 0x2b2b33), lips = C(d.skin).multiplyScalar(.82), cuffC = C(d.coat).multiplyScalar(.62);
   const kneeY = B.pos['calf_' + B.suf[0]].y, neckY = B.neckY;
   const col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], k = cat[i]; let c = coat;
     if (k === 0) { c = skin; if (y < neckY + .035 && d.collar) c = shirt; if (Math.abs(y - (B.nose.y - .045)) < .009 && z > B.nose.z - .035 && Math.abs(x) < .022) c = lips; }
     else if (k === 1) c = gloves;
-    else if (k === 2 || k === 3) c = coat;
+    else if (k === 2 || k === 3) { c = coat;
+      // a proper cuff at the wrist: a band of darker coat, then a line of white shirt, so the sleeve ends cleanly instead of fading into the hand
+      if (k === 3 && !d.noCuff) { let w = 9; for (const sf of B.suf) { const h = B.pos['hand_' + sf]; if (h) w = Math.min(w, Math.hypot(x - h.x, y - h.y, z - h.z)); }
+        if (w < .03) c = shirt; else if (w < .06) c = cuffC; } }
     else if (k === 4) c = d.skirt || d.long || d.shorts ? coat : legs;
     else if (k === 5) c = d.skirt || (d.shorts && y > kneeY + .16) ? coat : legs;
     else if (k === 6) c = legs;
@@ -2382,7 +2394,7 @@ function toonPerson0(key, o = {}) {
   const ink = toon(INK), girth = Math.max(0, ((P.girth || 1) - 1)) * .09 + (key === 'heavy' ? .03 : 0);
   // ---- the body
   const skirtLen = { trench: .7, lady: .86, vera: .86, scarfgirl: .8, gent: .3, heavy: .42, bobby: .36 }[key] || 0;
-  const dress = { skin: SK, coat: P.coatCol, legs: P.legCol, shoes: P.shoes ?? INK, gloves: P.gloves ? 0x3a3330 : null, coatT: key === 'newsboy' ? .006 : .014, girth: Math.round(girth / .02) * .02,
+  const dress = { skin: SK, coat: P.coatCol, legs: P.legCol, shoes: P.shoes ?? INK, gloves: P.gloves && !o.noGloves ? 0x3a3330 : null, coatT: key === 'newsboy' ? .006 : .014, girth: Math.round(girth / .02) * .02,
     collar: ['trench', 'gent', 'heavy'].includes(key), skirtLen, tie: [0x2b2b33, 0x5a1e1e, 0x1e2b45, 0x3a3a2a][rnd(22) * 4 | 0], skirt: fem, long: !fem && skirtLen > .5, shorts: !!P.shorts };
   const model = skClone(B.scene); inner.add(model); model.userData.dyn = true;
   const bones = {}; let body, eyes, brows; model.traverse(c => { if (c.isBone) bones[c.name] = c; if (c.isSkinnedMesh) { const nm = c.material.name || ''; if (/Superhero/i.test(nm)) body = c; else if (/Eye/i.test(nm)) eyes = c; else brows = c; } });
@@ -2820,9 +2832,18 @@ function pierFull() {
   const overBeach = (x, z) => { for (const [dx, dz] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2], [.85, .85], [-.85, .85], [.85, -.85], [-.85, -.85]]) { const px = x + dx, pz = z + dz; if (!pip(px, pz, P) && !inland(px, pz)) return true; } return false; };
   const stairGap = () => false;
   // planked deck
-  const plank = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#8f877a'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 16) { c.fillStyle = (y / 16) % 2 ? '#857d70' : '#948c7f'; c.fillRect(0, y, w, 14); c.fillStyle = '#4a453e'; c.fillRect(0, y + 14, w, 2); for (let x = (y * 7) % 90; x < w; x += 90) c.fillRect(x, y, 2, 14); } });
-  plank.wrapS = plank.wrapT = THREE.RepeatWrapping; plank.repeat.set(.25, .25);
-  const deck = flatShape(P, .07, 0xffffff, { map: plank }); deck.userData.noDrop = true; scene.add(deck);
+  // weathered deck boards: each one its own tone of salt-greyed oak, grain running along it, butt joints staggered, a dark gap and a pair of nail heads at every joist
+  const plank = canvasTex(512, 512, (c, w, h) => { let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    c.fillStyle = '#2a241e'; c.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 32) { let x = -((y * 13) % 140);
+      while (x < w) { const L = 130 + rnd() * 120, t = rnd(), r = 128 + t * 40, g = 112 + t * 32, b = 92 + t * 22;
+        c.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`; c.fillRect(x + 1, y + 1, L - 2, 28);
+        for (let k = 0; k < 14; k++) { const gy = y + 3 + rnd() * 24, a = .05 + rnd() * .12; c.strokeStyle = rnd() < .5 ? `rgba(40,30,20,${a})` : `rgba(230,220,200,${a * .7})`; c.lineWidth = .6 + rnd() * 1.2; c.beginPath(); c.moveTo(x + 2, gy); c.bezierCurveTo(x + L * .3, gy + (rnd() - .5) * 4, x + L * .7, gy + (rnd() - .5) * 4, x + L - 2, gy + (rnd() - .5) * 3); c.stroke(); }
+        if (rnd() < .35) { c.fillStyle = 'rgba(50,38,26,.35)'; c.beginPath(); c.ellipse(x + 20 + rnd() * (L - 40), y + 8 + rnd() * 14, 4 + rnd() * 5, 2 + rnd() * 2, 0, 0, 6.3); c.fill(); }
+        c.fillStyle = 'rgba(30,26,22,.8)'; for (const ny of [y + 8, y + 22]) for (const nx of [x + 6, x + L - 8]) c.fillRect(nx, ny, 2.4, 2.4);
+        x += L; } } });
+  plank.wrapS = plank.wrapT = THREE.RepeatWrapping; plank.repeat.set(1, 1); plank.anisotropy = 8;
+  const deck = flatShape(P, .07, 0xffffff, { map: plank, detail: 'wood' }); deck.userData.noDrop = true; scene.add(deck);
   // fascia round the edge, and railings with posts
   const edges = [], keepE = P.map((a, k) => { const b = P[(k + 1) % P.length], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; return overBeach(mx, mz) && !stairGap(mx, mz); });
   P.forEach((a, k) => { if (keepE[k]) edges.push([a, P[(k + 1) % P.length]]); });
@@ -3179,7 +3200,7 @@ function streetFurniture() {
   // the Clock Tower square: cobbles, a ring of bollards, benches facing the tower
   const ct = cobbleTexture(); ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.repeat.set(6, 6);
   const sqO = SCAN.cobblestone_square ? scanMat('cobblestone_square', cobbleTexture, 6.5) : { map: ct }, sq = new THREE.Mesh(new THREE.CircleGeometry(7.2, 48), toon(SCAN.cobblestone_square ? 0xa09c96 : 0xffffff, { ...sqO, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); sq.rotation.x = -Math.PI / 2; sq.position.y = .05; sq.receiveShadow = true; scene.add(sq);
-  const kerb = new THREE.Mesh(new THREE.TorusGeometry(7.2, .12, 6, 64), toon(0xbdbdbd)); kerb.rotation.x = Math.PI / 2; kerb.position.y = .06; kerb.scale.z = .6; scene.add(kerb);
+  const kerb = new THREE.Mesh(new THREE.TorusGeometry(7.2, .12, 6, 64), toon(0xa8a49c, { detail: 'stone' })); kerb.rotation.x = Math.PI / 2; kerb.position.y = .06; kerb.scale.z = .6; scene.add(kerb);
   const bolG = new THREE.CylinderGeometry(.09, .12, .9, 10); bolG.translate(0, .45, 0); const capG = new THREE.SphereGeometry(.11, 10, 8); capG.translate(0, .92, 0);
   const pts = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = Math.cos(a) * 7.6, z = Math.sin(a) * 7.6; if (!blockedPt(x, z) && !(x > 5.5 && z > -1 && z < 12)) pts.push([x, z]); }
   const bi = new THREE.InstancedMesh(bolG, toon(0x1b1b1b), pts.length), bc = new THREE.InstancedMesh(capG, toon(0x1b1b1b), pts.length), M = new THREE.Matrix4();
@@ -4230,7 +4251,7 @@ function seafront(data) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, toon(0xffffff, { map: archT, side: THREE.DoubleSide })); m.receiveShadow = true; SFG.add(m); }
   // ---- railings along the top, gaps at the head of each stair; lamps on the upper prom and down below
-  const railM = toon(0x6f8790), iron = toon(0x1d1d1d), stone = toon(0xcfc9bc);
+  const railM = toon(0x81c0bb, { detail: 'paint' }), iron = toon(0x1d1d1d), stone = toon(0xcfc9bc);
   const stairTop = (x, z) => SF.stairs.some(s => { const dx = x - s.x, dz = z - s.z, a = dx * s.ux + dz * s.uz, b = dx * s.nx + dz * s.nz; return a > -3 && a < 3 && b > -3 && b < s.W + 3; });
   const rail = [], posts = [], lampsU = [], lampsL = [];
   rows.forEach((r, i) => { const q = rows[i + 1]; if (!q || Math.hypot(q.wx - r.wx, q.wz - r.wz) > 9) return; const mx = (r.wx + q.wx) / 2, mz = (r.wz + q.wz) / 2;
@@ -4755,7 +4776,18 @@ function smash(p) {
 // sound helpers: play one of several takes, or fall back to a synthesised thump if the takes aren't loaded
 function sfxPlay(names, vol = 1, rate = 1) { const ok = names.filter(n => SFX[n]); if (ok.length) return sfx(ok[Math.random() * ok.length | 0], vol, rate * (.94 + Math.random() * .12)); thud(vol > .7); return null; }
 function fightHud() { if (!fight) return; $('hpYou').style.width = fight.you / fight.maxYou * 100 + '%'; $('hpHim').style.width = Math.max(0, fight.hp) / fight.maxHp * 100 + '%'; $('staYou').style.width = fight.sta + '%'; $('staYou').style.opacity = fight.sta < 25 ? .5 + Math.sin(performance.now() / 90) * .3 : 1; }
-function pow(text, x, y, big) { const el = document.createElement('div'); el.className = 'pow' + (big ? ' big' : ''); el.textContent = text; el.style.left = x + '%'; el.style.top = y + '%'; document.body.appendChild(el); setTimeout(() => el.remove(), 700); }
+// no comic-book pop-ups: the fight speaks through sound, the camera and his body. Only the few things you need telling come up, as a quiet line of type
+const POW_SAY = { 'HE READS YOU': "He's reading you. Mix it up.", 'GUARD BROKEN': 'Your guard breaks.', 'PARRY!': 'Parried.', 'PLANK SNAPS': 'The plank snaps.', 'HE STUMBLES': 'He stumbles.', 'PLANK!': 'A plank. Pick it up.' };
+let powEl = null, powT = 0;
+function pow(text, x, y, big) { if (text === '!' || text === '!!') { edgeFlash(text === '!!' ? .5 : .32, '200,150,60'); return; }
+  const say = POW_SAY[text]; if (!say) return;
+  if (!powEl) { powEl = document.createElement('div'); powEl.style.cssText = "position:fixed;left:50%;top:64%;transform:translateX(-50%);z-index:9;font:18px 'Special Elite',monospace;color:#ece6d8;text-shadow:0 2px 0 #000,0 0 12px #000;pointer-events:none;transition:opacity .4s"; document.body.appendChild(powEl); }
+  powEl.textContent = say; powEl.style.opacity = 1; clearTimeout(powT); powT = setTimeout(() => powEl.style.opacity = 0, 1400); }
+// a soft vignette at the screen edge: red when you're hit, amber as he winds up something big
+let edgeEl = null;
+function edgeFlash(k = .5, rgb = '150,20,14') { if (!edgeEl) { edgeEl = document.createElement('div'); edgeEl.style.cssText = 'position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .45s ease-out'; document.body.appendChild(edgeEl); }
+  edgeEl.style.background = `radial-gradient(ellipse at center,#0000 45%,rgba(${rgb},${k}) 100%)`; edgeEl.style.transition = 'none'; edgeEl.style.opacity = 1;
+  requestAnimationFrame(() => requestAnimationFrame(() => { edgeEl.style.transition = 'opacity .55s ease-out'; edgeEl.style.opacity = 0; })); }
 function thud(heavy) { if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(heavy ? 120 : 170, t); o.frequency.exponentialRampToValueAtTime(45, t + .18); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(g); g.connect(sfxBus || AC.destination); o.start(t); o.stop(t + .3); }
 const PUNCH = { jab: { wind: .1, rec: .3, dmg: 1, cost: 14, reach: 1.95 }, hook: { wind: .24, rec: .5, dmg: 2, cost: 26, reach: 1.9 } };
 function playerPunch(kind) {
@@ -4808,7 +4840,7 @@ function foeStrike() {
     if (now - f.blockT < .2) { pow('PARRY!', 50, 36, true); sfxPlay(['block1', 'block2'], 1, .8); f.state = 'stagger'; f.t = 1.4; f.atk = null; shake = .2; return 'parry'; }
     if (f.sta >= 10) { f.sta -= a.kind === 'hay' ? 30 : 12; f.staT = .7; sfxPlay(['block1', 'block2'], .8); pow('GUARD', 46, 52); if (a.kind === 'hay' || a.kind === 'charge') { f.you -= .5; shake = .2; } fightHud(); return false; }
     pow('GUARD BROKEN', 50, 40, true); }
-  f.you -= a.dmg; shake = a.dmg > 1 ? .5 : .3; sfxPlay(a.dmg > 1 ? ['punch3', 'punch4'] : ['punch1', 'punch2'], 1); setTimeout(() => sfxPlay(['oof1', 'oof2'], .8), 80);
+  f.you -= a.dmg; shake = a.dmg > 1 ? .5 : .3; edgeFlash(a.dmg > 1 ? .75 : .5); sfxPlay(a.dmg > 1 ? ['punch3', 'punch4'] : ['punch1', 'punch2'], 1); setTimeout(() => sfxPlay(['oof1', 'oof2'], .8), 80);
   pow(a.dmg > 1 ? 'KRAK!' : 'OOF!', 42 + Math.random() * 14, 55, a.dmg > 1); fightHud();
   if (f.you <= 0) { f.state = 'out'; narrate([fight.cfg.lose || 'f_lose']); setTimeout(() => iris(true).then(() => { endFight(false); iris(false); }), 2600); }
   return true;
@@ -4922,7 +4954,7 @@ function updateFight(dt, t) {
   }
   // the detective's own arms: the same rigged, animated body as everyone else, seen from behind his eyes. His punches are
   // the animation library's hook; between punches he keeps his guard up, and both forearms come up to the chin to block
-  if (!DETFP) { DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true }); DETFP.rig.bones.Head.scale.setScalar(.001); DETFP.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); scene.add(DETFP.g);
+  if (!DETFP) { DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true, noGloves: true }); DETFP.rig.bones.Head.scale.setScalar(.001); DETFP.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); scene.add(DETFP.g);
     DETFP.g.updateMatrixWorld(true); DETFP.eye = DETFP.rig.bones.Head.getWorldPosition(new THREE.Vector3()).y - DETFP.g.position.y - .06; DETFP.rig.grip = [1, 1]; }
   { const D = DETFP; D.g.visible = true; fists.visible = false; const cp = camera.getWorldPosition(_v1), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     D.g.position.set(cp.x - fx * .1, cp.y - D.eye, cp.z - fz * .1); D.g.rotation.y = yaw + Math.PI;
@@ -6392,8 +6424,34 @@ function topOfTheWorld() {
     openPanel(`<div style="text-align:center"><p style="margin:0;color:var(--grey)">Churchill Square · Brighton · first light</p><h2 style="font-size:clamp(36px,6vw,60px);margin:8px 0 14px">Case Closed</h2>
       <p style="max-width:48ch;margin:0 auto 12px">Nobody murdered the brief. It was killed: answered so completely that every agency in Brighton tried to lock away the man who did it. They hid him in a pub, a palace, a tunnel and a ballroom. A detective found him at the top of the town, and let him walk free, sketchbook first.</p>
       <p style="max-width:48ch;margin:0 auto 18px;color:var(--grey)">Who Killed the Brief? &nbsp;·&nbsp; designed and built by Harrison Greener</p>
-      <div class="row" style="justify-content:center"><button class="btn" id="ok">Climb down and keep walking</button></div></div>`);
+      <div class="row" style="justify-content:center"><button class="btn" id="ok">Climb down and keep walking</button></div></div>`);   // hireCard() is parked until the game is finished
     $('ok').onclick = () => { closePanel(); iris(true).then(() => { CHASE.active = false; CHASE.armed = false; player.set(CH3.site.meet[0], 0, CH3.site.meet[1]); gy = 0; iris(false); }); }; }); };
+}
+
+// ---- the last card: case closed, and the pitch. The man in the green scarf is the one who made this game
+const HIRE = { site: 'https://harrisongreener.co.uk', mail: '',linkedin: 'https://www.linkedin.com/in/harrison-greener-521341231' };
+function creditsHTML() {
+  const sec = (h, rows) => `<h3 style="font-family:Limelight,serif;font-weight:400;font-size:20px;margin:18px 0 4px;color:var(--green)">${h}</h3>` + rows.map(r => `<p style="margin:2px 0">${r}</p>`).join('');
+  return `<div style="text-align:center;max-height:min(70vh,640px);overflow:auto;padding:0 8px"><p style="margin:0;color:var(--grey)">Who Killed the Brief?</p><h2 style="margin:6px 0 4px">Credits</h2>
+    ${sec('Written, designed and built by', ['Harrison Greener'])}
+    ${sec('People and animation', ['Quaternius: Universal Base Characters, Universal Animation Library 1 &amp; 2, Modular Character Outfits (CC0)'])}
+    ${sec('Surfaces', ['Poly Haven scanned textures (CC0)'])}
+    ${sec('Voices and sound', ['Voices and wave sound made with ElevenLabs', 'Sound effects: OpenGameArt.org contributors (CC0)'])}
+    ${sec('Music', ['“Trouble Makers” Matthew Pablo (CC-BY 3.0)', '“Moil” Ruskerdax (CC0)', '“Coffee Black” GrimFrenzy (CC-BY 3.0)', 'Shane Ivers, silvermansound.com (CC BY 4.0)'])}
+    ${sec('Brighton', ['Map data © OpenStreetMap contributors', 'Engine: three.js'])}
+    <div class="row" style="justify-content:center;margin-top:20px"><button class="btn" id="credBack">Back</button></div></div>`;
+}
+function hireCard() {
+  const a = (href, label, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-grid;place-items:center">${label}</a>`;
+  openPanel(`<div style="text-align:center"><p style="margin:0;color:var(--grey)">Churchill Square · Brighton · first light</p><h2 style="font-size:clamp(36px,6vw,60px);margin:8px 0 12px">Case Closed</h2>
+    <p style="max-width:48ch;margin:0 auto 18px">Nobody murdered the brief. It was killed: answered so completely that every agency in Brighton tried to lock away the man who did it. You found him at the top of the town.</p>
+    <div style="border-top:2px solid var(--paper);border-bottom:2px solid var(--paper);padding:16px 8px;margin:0 auto 18px;max-width:520px">
+      <img src="brand/greener-g-green.svg" alt="" style="width:54px;height:54px;display:block;margin:0 auto 8px">
+      <p style="margin:0;font-family:Limelight,serif;font-size:clamp(24px,3.6vw,34px);line-height:1.15">You found him.<br><span style="color:var(--green)">Now hire him to kill your brief.</span></p>
+      <p style="margin:10px 0 0;color:var(--grey)">Harrison Greener · designer and developer · branding, websites, apps, print, and games like this one</p></div>
+    <div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px">${a(HIRE.site, 'See his portfolio')}${HIRE.mail ? a('mailto:' + HIRE.mail + '?subject=' + encodeURIComponent('I have a brief that needs killing'), 'Email him') : ''}${a(HIRE.linkedin, 'LinkedIn', true)}</div>
+    <div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button class="btn ghost" id="cred">Credits</button><button class="btn ghost" id="ok">Climb down and keep walking</button></div></div>`);
+  $('cred').onclick = () => { const ok = $('ok').onclick; pc.innerHTML = creditsHTML(); $('credBack').onclick = () => { hireCard(); $('ok').onclick = ok; }; };
 }
 // first light over the sea while they talk
 function dawn() { const bg0 = scene.background.clone(), f0 = scene.fog.color.clone(), h0 = HEMI.intensity, t0 = performance.now(), sky = new THREE.Color(0x6a7a9a), fogc = new THREE.Color(0x8a8aa0);
