@@ -2352,7 +2352,7 @@ function updateRigs(t, cam) {
       if (!act.a) { const c = R.B.clips[act.name]; if (!c) { R.act = null; continue; } act.a = (R.acts || (R.acts = {}))[act.name] || (R.acts[act.name] = R.mixer.clipAction(c)); act.a.play(); act.t0 = act.t0 ?? t; }
       R.walk.setEffectiveWeight(0); R.idle.setEffectiveWeight(0); act.a.setEffectiveWeight(1); R.lastAct = act;
       const dur = act.a.getClip().duration, e = (t - act.t0) * (act.speed || 1) + (act.off || 0) * dur;
-      act.a.time = act.loop ? ((e % dur) + dur) % dur : Math.min(dur - 1e-3, Math.max(0, e)); R.mixer.update(0);
+      act.a.time = act.loop ? ((e % dur) + dur) % dur : Math.min(dur - 1e-3, Math.max(0, e)); R.mixer.update(0); if (act.auto && !act.loop && e > dur) R.act = null;
     } else if (clip) {
       const a = R.moving ? R.walk : R.idle, b = R.moving ? R.idle : R.walk; b.setEffectiveWeight(0); a.setEffectiveWeight(1);
       a.time = R.moving ? (((R.ph / (Math.PI * 2)) % 1 + 1) % 1) * a.getClip().duration : (t * .9 + R.k * 1.7) % a.getClip().duration;
@@ -2366,7 +2366,7 @@ function updateRigs(t, cam) {
   RIGF++;
 }
 // play a clip from the animation library on someone: loop it, or once from now (t0 left to the next frame)
-function playAct(p, name, o = {}) { if (!p || !p.rig || !p.rig.B.clips[name]) return false; if (p.rig.act && p.rig.act.name === name && o.loop && p.rig.act.loop) return true; p.rig.act = { name, loop: !!o.loop, speed: o.speed || 1, off: o.off || 0, t0: o.t0 }; return true; }
+function playAct(p, name, o = {}) { if (!p || !p.rig || !p.rig.B.clips[name]) return false; if (p.rig.act && p.rig.act.name === name && o.loop && p.rig.act.loop) return true; p.rig.act = { name, loop: !!o.loop, speed: o.speed || 1, off: o.off || 0, t0: o.t0, auto: !!o.auto }; return true; }
 function stopAct(p) { if (p && p.rig) p.rig.act = null; }
 let PAPER_TEX = null;
 const SHOE_PARTS = false;   // hand-built shoes are off: real modelled footwear goes in their place
@@ -4786,7 +4786,7 @@ function landPunch() {
     return; }
   f.read = Math.max(0, f.read - 1);
   let dmg = P.dmg * (a.tired ? .5 : 1) + (f.plank ? 1 : 0) + (rel > 1.15 ? 1 : 0); if (a.combo) dmg += 2; if (f.state === 'stagger') dmg += 1;
-  f.hp -= dmg; f.flinch = .3; shake = Math.max(shake, a.kind === 'hook' ? .25 : .12);
+  f.hp -= dmg; f.flinch = .3; if (f.state !== 'windup' && f.state !== 'strike' && f.state !== 'down') { playAct(f.h, a.kind === 'hook' ? 'hit_head' : 'hit_chest', { speed: 1, auto: true }); } shake = Math.max(shake, a.kind === 'hook' ? .25 : .12);
   sfxPlay(a.kind === 'hook' || a.combo ? ['punch3', 'punch4'] : ['punch1', 'punch2'], a.kind === 'hook' ? 1 : .8); setTimeout(() => sfxPlay(['grunt1', 'grunt2', 'grunt3'], .7), 60);
   if (f.plank) { f.plank--; sfxPlay(['crate'], .4, 1.4); if (!f.plank) { pow('PLANK SNAPS', 50, 30); } }
   pow(a.combo ? 'COMBO!' : rel > 1.15 ? 'SIDE SHOT!' : ['POW!', 'BIFF!', 'WHAM!', 'SOCK!', 'BAM!'][Math.random() * 5 | 0], 38 + Math.random() * 22, 26 + Math.random() * 18, a.kind === 'hook' || a.combo);
@@ -4892,7 +4892,8 @@ function updateFight(dt, t) {
   h.g.position.x = f.x; h.g.position.z = f.z; h.g.rotation.y = f.face;
   // the animation library for his big moments: the hook as he winds up and throws, the knockback when he's caught
   if (f.state !== f.lastSt) { const st = f.state; f.lastSt = st;
-    if (st === 'windup' && f.atk && f.atk.kind !== 'charge') playAct(h, 'melee_hook', { speed: .47 / Math.max(.2, f.t + .12) });
+    if (st === 'windup' && f.atk && f.atk.kind !== 'charge') { const nm = f.atk.kind === 'hay' ? 'melee_hook' : f.atk.n % 2 ? 'punch_cross' : 'punch_jab', hitAt = nm === 'melee_hook' ? .47 : .34;
+      playAct(h, nm, { speed: hitAt / Math.max(.15, f.t + .08) }); }
     else if (st === 'stagger' || st === 'stun') playAct(h, 'hit_knockback', { speed: .9 });
     else if (st !== 'strike') stopAct(h); }
   // body language
