@@ -34,13 +34,14 @@ scene.add(camera); camera.layers.enable(1);
 
 const rtC = new THREE.WebGLRenderTarget(2, 2);
 rtC.depthTexture = new THREE.DepthTexture(2, 2); rtC.depthTexture.type = THREE.UnsignedIntType;
+rtC.texture.generateMipmaps = true; rtC.texture.minFilter = THREE.LinearMipmapLinearFilter;
 const rtN = new THREE.WebGLRenderTarget(2, 2);
 const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
 const post = new THREE.ShaderMaterial({
-  uniforms: { tC: { value: rtC.texture }, tD: { value: rtC.depthTexture }, tN: { value: rtN.texture }, useN: { value: QS.normals ? 1 : 0 }, taps: { value: QS.normals ? 8 : 4 }, res: { value: new THREE.Vector2(2, 2) }, time: { value: 0 }, near: { value: camera.near }, far: { value: camera.far }, flick: { value: 1 }, rainAmt: { value: 1 } },
+  uniforms: { tC: { value: rtC.texture }, tD: { value: rtC.depthTexture }, tN: { value: rtN.texture }, useN: { value: QS.normals ? 1 : 0 }, taps: { value: QS.normals ? 8 : 4 }, wet: { value: 1 }, bloomQ: { value: QS.normals ? 1 : 0 }, upV: { value: new THREE.Vector3(0, 1, 0) }, invProj: { value: new THREE.Matrix4() }, camWorld: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2(2, 2) }, time: { value: 0 }, near: { value: camera.near }, far: { value: camera.far }, flick: { value: 1 }, rainAmt: { value: 1 } },
   vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader: `
-  varying vec2 vUv;uniform sampler2D tC,tD,tN;uniform vec2 res;uniform float time,near,far,flick,rainAmt,useN,taps;
+  varying vec2 vUv;uniform sampler2D tC,tD,tN;uniform vec2 res;uniform float time,near,far,flick,rainAmt,useN,taps,wet,bloomQ;uniform vec3 upV;uniform mat4 invProj,camWorld;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float lin(vec2 uv){float z=texture2D(tD,uv).r*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
   float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -61,8 +62,31 @@ const post = new THREE.ShaderMaterial({
       if(useN>.5){vec3 n=texture2D(tN,u).xyz*2.-1.;ink=max(ink,smoothstep(.2,.4,1.-dot(n,n0))*.8);}
     }
     ink*=(1.-smoothstep(40.,105.,d0))*.85;
-    vec3 col=pow(texture2D(tC,vUv).rgb,vec3(.4545));
-    col=mix(col,vec3(.04,.035,.03),ink);
+    vec3 lc=texture2D(tC,vUv).rgb;
+    // glow: the blurred mip levels of the frame, only what's brighter than a threshold (lamps, lit windows, headlamps)
+    vec3 g2=texture2D(tC,vUv,2.5).rgb,g4=texture2D(tC,vUv,4.5).rgb,g6=texture2D(tC,vUv,6.).rgb;
+    vec3 glow=max(g4-.5,0.)*.55+max(g6-.38,0.)*.8; if(bloomQ>.5)glow+=max(g2-.62,0.)*.35;
+    // wet streets: where the surface faces up and lies at your feet's level, it's wet; puddles come and go across the
+    // ground (fixed to the world, not the screen), darkening it and catching streaks of whatever light stands above
+    if(wet>0.&&useN>.5){
+      float gnd=smoothstep(.78,.93,dot(n0,upV));
+      if(gnd>0.){
+        float z=texture2D(tD,vUv).r*2.-1.;vec4 vp=invProj*vec4(vUv*2.-1.,z,1.);vp/=vp.w;vec3 wp=(camWorld*vp).xyz;
+        float lvl=1.-smoothstep(.35,.7,abs(wp.y-(camWorld[3].y-1.62)));
+        vec2 q=wp.xz*.32;vec2 iq=floor(q),fq=fract(q);fq=fq*fq*(3.-2.*fq);
+        float pn=mix(mix(h(iq),h(iq+vec2(1.,0.)),fq.x),mix(h(iq+vec2(0.,1.)),h(iq+vec2(1.,1.)),fq.x),fq.y);
+        q=wp.xz*1.1;iq=floor(q);fq=fract(q);fq=fq*fq*(3.-2.*fq);pn=pn*.7+.3*mix(mix(h(iq+7.),h(iq+vec2(8.,7.)),fq.x),mix(h(iq+vec2(7.,8.)),h(iq+vec2(8.,8.)),fq.x),fq.y);
+        float puddle=smoothstep(.5,.62,pn),w=gnd*lvl*wet*(.35+.65*puddle)*(1.-smoothstep(30.,90.,d0));
+        vec3 refl=vec3(0.);float st=.012+.02*smoothstep(3.,25.,d0);
+        for(int i=1;i<9;i++){float fi=float(i);vec3 s=texture2D(tC,vUv+vec2(0.,fi*st),3.).rgb;refl+=max(s-.3,0.)*(1.-fi/9.);}
+        lc=mix(lc,lc*.62,w*puddle*.8)+refl*w*.32;
+      }
+    }
+    // a gentle filmic curve: highlights roll off instead of clipping, then a cool cast in the shadows and a warm one in the light
+    vec3 x=(lc+glow*.6)*1.18;vec3 ac=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
+    vec3 col=pow(mix(clamp(x,0.,1.),ac,.65),vec3(.4545));
+    float L=lum(col);col*=mix(vec3(.95,.98,1.05),vec3(1.04,1.,.93),smoothstep(.2,.8,L));
+    col=mix(col,vec3(.04,.035,.03),ink*(1.-smoothstep(.9,1.4,lum(glow)*3.)));
     // rain streaks
     float r=0.;
     for(int L=0;L<3;L++){
@@ -107,7 +131,19 @@ const SKINMAT = new Map();
 const RIGS = [], WPOOL = []; let RIGF = 1;
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
 const HEIGHT = { trench: 1.82, lady: 1.66, newsboy: 1.42, gent: 1.78, scarfgirl: 1.62, heavy: 1.86, bobby: 1.9, vera: 1.68 };
-const HUMAN = await loadHumans();
+// CC0 scanned surfaces from Poly Haven (see tex/CREDITS.txt): photo colour plus a normal map for the bumps, 512px so they stay light
+async function loadScans() {
+  const want = ['cobblestone_square', 'concrete_tiles', 'asphalt_02', 'brick_wall_001'], norm = QUALITY.level !== 'low';
+  const one = f => fetch('tex/' + f + '.jpg').then(r => r.ok ? r.blob() : null).then(b => b && createImageBitmap(b)).catch(() => null);
+  const out = {}; await Promise.all(want.flatMap(n => [one(n + '_diff').then(i => out[n] = i), norm && n !== 'brick_wall_001' ? one(n + '_nor_gl').then(i => out[n + '_n'] = i) : null])); return out;
+}
+// a repeating texture from a scan; normal maps go in as data, not colour
+function scanTex(name, normal) { const im = SCAN[normal ? name + '_n' : name]; if (!im) return null;
+  const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = normal ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.anisotropy = QUALITY.level === 'low' ? 2 : 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; }
+// toon material options for a scanned surface, falling back to the hand-drawn one if the scan didn't load
+function scanMat(name, fallback, rep, extra = {}) { const m = scanTex(name); if (!m) return { map: fallback(), ...extra };
+  const n = scanTex(name, true); m.repeat.set(rep, rep); const o = { map: m, ...extra }; if (n) { n.repeat.set(rep, rep); o.normalMap = n; o.normalScale = new THREE.Vector2(.9, .9); } return o; }
+const [HUMAN, SCAN] = await Promise.all([loadHumans(), loadScans()]);
 const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...extra });
 
 function facadeTextures() {
@@ -184,7 +220,8 @@ function facadeStyles() {
       else if (r === 1) { win(cx - 12, y0 + 6, 24, 46, { cols: 2, rows: 4 }); g.strokeStyle = '#111'; g.lineWidth = 2; g.strokeRect(cx - 20, y0 + 36, 40, 16); for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(cx - 20 + k * 5, y0 + 36); g.lineTo(cx - 20 + k * 5, y0 + 52); g.stroke(); } }
       else { win(cx - 11, y0 + 12, 22, 34, { cols: 2, rows: 3 }); g.fillStyle = '#a9a7a1'; g.fillRect(cx - 14, y0 + 8, 28, 4); } } }); });
   // 1 Victorian brick: dark brick, stone lintels and sills, arched heads
-  mk(5, (g, W, H, rnd, win) => { g.fillStyle = '#7d7873'; g.fillRect(0, 0, W, H); g.fillStyle = '#6a6560'; for (let y = 0; y < H; y += 4) { g.fillRect(0, y, W, 1); for (let x0 = (y / 4) % 2 ? 0 : 6; x0 < W; x0 += 12) g.fillRect(x0, y, 1, 4); }
+  mk(5, (g, W, H, rnd, win) => { if (SCAN.brick_wall_001) { const pt = g.createPattern(SCAN.brick_wall_001, 'repeat'); pt.setTransform(new DOMMatrix().scale(40 / 512)); g.fillStyle = pt; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(120,116,110,.35)'; g.fillRect(0, 0, W, H); }
+    else { g.fillStyle = '#7d7873'; g.fillRect(0, 0, W, H); g.fillStyle = '#6a6560'; for (let y = 0; y < H; y += 4) { g.fillRect(0, y, W, 1); for (let x0 = (y / 4) % 2 ? 0 : 6; x0 < W; x0 += 12) g.fillRect(x0, y, 1, 4); } }
     floors(H, 3.4, 6).forEach((y0, r) => { for (let c = 0; c < 2; c++) { const cx = c * W / 2 + W / 4;
       if (r === 0) { g.fillStyle = '#2a2a2a'; g.fillRect(cx - 16, y0 + 8, 32, 46); win(cx - 14, y0 + 10, 28, 30, { cols: 3, rows: 1, lit: .5 }); }
       else { g.fillStyle = '#cfcac0'; g.beginPath(); g.arc(cx, y0 + 16, 13, Math.PI, 0); g.fill(); win(cx - 10, y0 + 16, 20, 30, { cols: 2, rows: 2 }); g.fillStyle = '#cfcac0'; g.fillRect(cx - 13, y0 + 46, 26, 4); } } }); });
@@ -592,7 +629,7 @@ function buildCity(data) {
   // land, sea, pier
   const coast = data.coast;
   land = [...coast, [coast[coast.length - 1][0], -3000], [coast[0][0], -3000]];
-  { const top = SF.edge ? SF.edge.map(e => [e[0], e[1]]) : coast; const landTop = [...top, [top[top.length - 1][0], -3000], [top[0][0], -3000]]; const lm = flatShape(landTop, 0, 0xffffff, { map: flagTexture() }); lm.userData.noDrop = true; scene.add(lm); }
+  { const top = SF.edge ? SF.edge.map(e => [e[0], e[1]]) : coast; const landTop = [...top, [top[top.length - 1][0], -3000], [top[0][0], -3000]]; const lm = flatShape(landTop, 0, SCAN.concrete_tiles ? new THREE.Color(1.35, 1.58, 1.9) : 0xffffff, scanMat('concrete_tiles', flagTexture, 1.5)); lm.userData.noDrop = true; scene.add(lm); }
   const sea = [...coast, [coast[coast.length - 1][0], 3000], [coast[0][0], 3000]];
   { const sm = flatShape(sea, -6.3, 0x3a3a3a); sm.userData.noDrop = true; scene.add(sm); }
   piers = data.pier;
@@ -670,7 +707,10 @@ function buildCity(data) {
   const mk = (g, m) => { const im = new THREE.InstancedMesh(g, m, good.length); scene.add(im); return im; };
   const ip = mk(postG, toon(0x1c1c1c)), il = mk(lampG, new THREE.MeshBasicMaterial({ color: 0xffe3a6 })), ic = mk(capG, toon(0x1c1c1c)); ip.castShadow = ic.castShadow = true;
   const beamG = new THREE.ConeGeometry(2.7, 4.35, 24, 1, true); beamG.translate(0, 4.35 / 2, 0);
-  const beams = mk(beamG, new THREE.MeshBasicMaterial({ color: 0xffd98c, transparent: true, opacity: .09, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); beams.layers.set(1);
+  const beamM = new THREE.MeshBasicMaterial({ color: 0xffd98c, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  beamM.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vH;varying vec3 vNv;varying vec3 vVv;').replace('#include <project_vertex>', '#include <project_vertex>\nvH=position.y/4.35;vNv=normalize(normalMatrix*normal);vVv=-mvPosition.xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;varying vec3 vNv;varying vec3 vVv;').replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'float e=abs(dot(normalize(vNv),normalize(vVv)));vec4 diffuseColor=vec4(diffuse,opacity*pow(clamp(vH,0.,1.),1.4)*smoothstep(.05,.7,e));'); };
+  const beams = mk(beamG, beamM); beams.layers.set(1);
   const mtx = new THREE.Matrix4();
   good.forEach(([x, z], i) => { mtx.makeTranslation(x, 0, z); ip.setMatrixAt(i, mtx); il.setMatrixAt(i, mtx); ic.setMatrixAt(i, mtx); beams.setMatrixAt(i, mtx); lamps.push(new THREE.Vector3(x, 4.5, z)); });
   STREETLAMP.ims = [ip, il, ic, beams]; STREETLAMP.good = good;
@@ -1453,9 +1493,9 @@ function roadSurface() {
     c2.save(); c2.globalCompositeOperation = 'destination-in'; path(c2); c2.fillStyle = '#fff'; c2.fill(); c2.restore();
     if (SF.entr) { const rx = (SF.entr[0] - x0) * k, rw = (SF.entr[1] - SF.entr[0]) * k, rh = (SF.entr[2] - z0) * k; c.drawImage(C2, rx, 0, rw, rh, rx, 0, rw, rh); c2.clearRect(rx, 0, rw, rh); }
     alpha.needsUpdate = true; }
-  const rm = new THREE.Mesh(plane, toon(0xffffff, { map: sett, alphaMap: alpha, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); rm.receiveShadow = true; rm.userData.noDrop = true; scene.add(rm);
+  const rmO = scanMat('cobblestone_square', () => sett, 1.6), rm = new THREE.Mesh(plane, toon(SCAN.cobblestone_square ? 0x8a8a90 : 0xffffff, { ...rmO, alphaMap: alpha, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); rm.receiveShadow = true; rm.userData.noDrop = true; scene.add(rm);
   if (SF.ok) { const alpha2 = new THREE.CanvasTexture(C2); alpha2.flipY = false; alpha2.colorSpace = THREE.NoColorSpace; alpha2.repeat.copy(alpha.repeat); alpha2.offset.copy(alpha.offset);
-    const rl = new THREE.Mesh(plane.clone().translate(0, SF.LOW, 0), toon(0xffffff, { map: sett, alphaMap: alpha2, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); rl.receiveShadow = true; rl.userData.noDrop = true; scene.add(rl); }
+    const rl = new THREE.Mesh(plane.clone().translate(0, SF.LOW, 0), toon(SCAN.asphalt_02 ? 0x9c9ca0 : 0xffffff, { ...scanMat('asphalt_02', () => sett, 1.2), alphaMap: alpha2, alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); rl.receiveShadow = true; rl.userData.noDrop = true; scene.add(rl); }
   // marching squares at the 50% line -> continuous kerb lines
   const T = 128, val = (i, j) => D[j * W + i];
   const ek = (i, j, d) => (j * W + i) * 2 + d; // edge id: d=0 horizontal (i,j)-(i+1,j), d=1 vertical (i,j)-(i,j+1)
@@ -3017,7 +3057,7 @@ function streetFurniture() {
   const place = (obj, x, z, ry, r = .6) => { obj.position.set(x, 0, z); obj.rotation.y = ry; scene.add(obj); circles.push([x, z, r]); };
   // the Clock Tower square: cobbles, a ring of bollards, benches facing the tower
   const ct = cobbleTexture(); ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.repeat.set(6, 6);
-  const sq = new THREE.Mesh(new THREE.CircleGeometry(7.2, 48), toon(0xffffff, { map: ct, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); sq.rotation.x = -Math.PI / 2; sq.position.y = .05; sq.receiveShadow = true; scene.add(sq);
+  const sqO = SCAN.cobblestone_square ? scanMat('cobblestone_square', cobbleTexture, 6.5) : { map: ct }, sq = new THREE.Mesh(new THREE.CircleGeometry(7.2, 48), toon(SCAN.cobblestone_square ? 0xa09c96 : 0xffffff, { ...sqO, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })); sq.rotation.x = -Math.PI / 2; sq.position.y = .05; sq.receiveShadow = true; scene.add(sq);
   const kerb = new THREE.Mesh(new THREE.TorusGeometry(7.2, .12, 6, 64), toon(0xbdbdbd)); kerb.rotation.x = Math.PI / 2; kerb.position.y = .06; kerb.scale.z = .6; scene.add(kerb);
   const bolG = new THREE.CylinderGeometry(.09, .12, .9, 10); bolG.translate(0, .45, 0); const capG = new THREE.SphereGeometry(.11, 10, 8); capG.translate(0, .92, 0);
   const pts = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, x = Math.cos(a) * 7.6, z = Math.sin(a) * 7.6; if (!blockedPt(x, z) && !(x > 5.5 && z > -1 && z < 12)) pts.push([x, z]); }
@@ -4713,7 +4753,7 @@ function setQuality(level, auto) {
   QUALITY.level = level; QS = QSET[level]; try { localStorage.setItem('briefQuality', level); } catch (e) { }
   renderer.setPixelRatio(Math.min(devicePixelRatio, QS.pr)); resize();
   OUT_FOG.near = QS.fogNear; OUT_FOG.far = QS.fogFar;
-  post.uniforms.useN.value = QS.normals ? 1 : 0; post.uniforms.taps.value = QS.normals ? 8 : 4;
+  post.uniforms.useN.value = QS.normals ? 1 : 0; post.uniforms.taps.value = QS.normals ? 8 : 4; post.uniforms.bloomQ.value = QS.normals ? 1 : 0;
   if (moonLight.shadow.mapSize.x !== QS.shadow) { moonLight.shadow.mapSize.set(QS.shadow, QS.shadow); if (moonLight.shadow.map) { moonLight.shadow.map.dispose(); moonLight.shadow.map = null; } moonLight.shadow.needsUpdate = true; }
   spots.forEach(s => { s.castShadow = QS.spotShadows; });
   const b = document.getElementById('bGfx'); if (b) b.textContent = 'Graphics: ' + level[0].toUpperCase() + level.slice(1);
@@ -6718,6 +6758,7 @@ function frame() {
   camera.far = farC; camera.updateProjectionMatrix();
   scene.overrideMaterial = null; scene.fog = fog; scene.background = bg; moon.visible = true; camera.layers.enable(1);
   }
+  { const U = post.uniforms; U.invProj.value.copy(camera.projectionMatrixInverse); U.camWorld.value.copy(camera.matrixWorld); U.upV.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); U.wet.value = PUB.inside ? 0 : 1; }
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   PERF.c = (PERF.c || 0) + renderer.info.render.calls; PERF.sh = (PERF.sh || 0) + cS; PERF.t = (PERF.t || 0) + renderer.info.render.triangles;
   window.__perf = { avgCalls: Math.round(PERF.c / PERF.n), avgShadow: Math.round(PERF.sh / PERF.n), avgTris: Math.round(PERF.t / PERF.n), js: +(PERF.js / Math.max(1, PERF.n)).toFixed(2), n: PERF.n };
@@ -6744,6 +6785,8 @@ function G_IMG(px, col = 'green') { return `<img src="brand/greener-g-${col}.svg
     computeSeafront(data); pierStairs(); shelterStairs(data); westernTerrace(data); buildCity(data); busShelters(data); clockTower(); crimeScene(); pavilion(); { const c0 = circles.length, s0 = solids.length; pierEntrance(); pierFull(); for (let i = c0; i < circles.length; i++) circles[i][3] = circles[i][3] || 'hi'; for (let i = s0; i < solids.length; i++) solids[i].lvl = 'hi'; } aquarium(); warMemorial(); landmarks(); pavilionGates(); pavilionPlanting(data); kerbsAndTrees(); cullStreetLamps(); quietMan(); chapterTwo(); regentCinema(); decorateFacades(); streetFurniture(); shopfronts(); gardens(); seafront(data); buildingSite(); livedIn(); streetPlates(data); tramLines(data); lanesDressing(data); lanesLife(data); shopSigns(); spawnGulls(); setupPlaces(); setupQuips(); setupDrunks(); fingerposts(data); routeGraph(data); deadEnds(data); streetDoors(); chapterThree(); promShelters(); streetLife(); steamVents(); pigeons(); dropLower(); updateLampLights();
     { const [bx, bz] = findFree(15.5, -21.5); parkBike(bx, bz, 2.4); }
     scene.traverse(o => { if (o.isMesh && !o.castShadow && o.geometry && o.geometry.type !== 'BufferGeometry' && !o.isInstancedMesh && o !== moon) { o.castShadow = true; o.receiveShadow = true; } });
+    // small things don't need to throw shadows: a bolt, a sign, a bottle each cost a draw in every shadow pass for nothing you'd see
+    { const sc = new THREE.Vector3(); scene.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.isInstancedMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); o.getWorldScale(sc); if (g.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z) < .35) o.castShadow = false; }); }
     hands.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     loadEl.textContent = data.credit; startBtn.disabled = false; startBtn.focus();
     window.__ready = true;

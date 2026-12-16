@@ -1,0 +1,6 @@
+Surface textures from Poly Haven (https://polyhaven.com), CC0 public domain.
+Downscaled to 512px JPEG for the game.
+- cobblestone_square  (streets, Clock Tower square)
+- concrete_tiles      (pavements)
+- asphalt_02          (Madeira Drive, lower promenade)
+- brick_wall_001      (Victorian brick facades)
