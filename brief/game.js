@@ -11,13 +11,24 @@ if (isTouch) $('mob').classList.remove('hide');
 
 /* ---------- renderer + post ---------- */
 const canvas = $('c');
+// graphics quality: guessed from the graphics chip on first run, changeable from the HUD, remembered
+const QUALITY = { level: (() => { let q = null; try { q = localStorage.getItem('briefQuality'); } catch (e) { } if (q === 'low' || q === 'medium' || q === 'high') return q;
+  let gpu = ''; try { const gl = document.createElement('canvas').getContext('webgl'); const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(gl ? gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : '').toLowerCase(); } catch (e) { }
+  const weak = isTouch || /intel|uhd|iris|hd graphics|mali|adreno|powervr|swiftshader|llvmpipe|vega [0-9] |radeon\(tm\) graphics/.test(gpu) || (navigator.hardwareConcurrency || 8) <= 4;
+  const strong = /rtx|rx [5-9][0-9]{3}|gtx 1[0-9]{3}|apple m[1-9] (pro|max|ultra)/.test(gpu);
+  return weak ? 'low' : strong ? 'high' : 'medium'; })() };
+const QSET = {
+  low: { pr: .8, prMin: .5, fogNear: 18, fogFar: 115, shadow: 1024, spotShadows: false, normals: false, walkers: 14, traffic: 4, moonEvery: 5, rigNear: 22 },
+  medium: { pr: 1, prMin: .6, fogNear: 24, fogFar: 160, shadow: 2048, spotShadows: true, normals: true, walkers: 24, traffic: 7, moonEvery: 3, rigNear: 30 },
+  high: { pr: 1.5, prMin: .7, fogNear: 30, fogFar: 210, shadow: 2048, spotShadows: true, normals: true, walkers: 38, traffic: 10, moonEvery: 3, rigNear: 35 } };
+let QS = QSET[QUALITY.level];
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, QS.pr));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
 if (location.search.includes('trace')) { const _add = scene.add.bind(scene); scene.add = (...objs) => { const st = (new Error().stack || '').split('\n')[2] || ''; for (const o of objs) o.userData.from = st.trim().slice(3, 60); return _add(...objs); }; }
 scene.background = new THREE.Color(0x1b1e25);
-scene.fog = new THREE.Fog(0x272b33, 30, 210);
+const OUT_FOG = scene.fog = new THREE.Fog(0x272b33, QS.fogNear, QS.fogFar);
 const camera = new THREE.PerspectiveCamera(72, 1, 0.05, 900);
 scene.add(camera); camera.layers.enable(1);
 
@@ -26,33 +37,32 @@ rtC.depthTexture = new THREE.DepthTexture(2, 2); rtC.depthTexture.type = THREE.U
 const rtN = new THREE.WebGLRenderTarget(2, 2);
 const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
 const post = new THREE.ShaderMaterial({
-  uniforms: { tC: { value: rtC.texture }, tD: { value: rtC.depthTexture }, tN: { value: rtN.texture }, res: { value: new THREE.Vector2(2, 2) }, time: { value: 0 }, near: { value: camera.near }, far: { value: camera.far }, flick: { value: 1 }, rainAmt: { value: 1 } },
+  uniforms: { tC: { value: rtC.texture }, tD: { value: rtC.depthTexture }, tN: { value: rtN.texture }, useN: { value: QS.normals ? 1 : 0 }, taps: { value: QS.normals ? 8 : 4 }, res: { value: new THREE.Vector2(2, 2) }, time: { value: 0 }, near: { value: camera.near }, far: { value: camera.far }, flick: { value: 1 }, rainAmt: { value: 1 } },
   vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader: `
-  varying vec2 vUv;uniform sampler2D tC,tD,tN;uniform vec2 res;uniform float time,near,far,flick,rainAmt;
+  varying vec2 vUv;uniform sampler2D tC,tD,tN;uniform vec2 res;uniform float time,near,far,flick,rainAmt,useN,taps;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float lin(vec2 uv){float z=texture2D(tD,uv).r*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
   float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
   void main(){
     vec2 px=1./res;float st=floor(time*8.);
     vec2 cell=floor(vUv*res/7.);
-    vec2 j=(vec2(h(cell+st),h(cell+st+9.1))-.5)*px*1.6;
+    vec2 j=(vec2(h(cell+st),h(cell+st+9.1))-.5)*px*.7;
     vec2 uv=vUv+j;
-    float d0=lin(uv);vec3 n0=texture2D(tN,uv).xyz*2.-1.;vec3 c0=texture2D(tC,uv).rgb;
-    float t=clamp(res.y/420.,1.5,3.5);
+    float d0=lin(uv);vec3 n0=texture2D(tN,uv).xyz*2.-1.;
+    float t=clamp(res.y/640.,1.,2.4);
     float ink=0.;
     vec2 o[8];o[0]=vec2(t,0.);o[1]=vec2(-t,0.);o[2]=vec2(0.,t);o[3]=vec2(0.,-t);o[4]=vec2(.7,.7)*t;o[5]=vec2(-.7,.7)*t;o[6]=vec2(.7,-.7)*t;o[7]=vec2(-.7,-.7)*t;
     for(int i=0;i<8;i++){
+      if(float(i)>=taps)break;
       vec2 u=uv+o[i]*px;
       float d=lin(u);
-      ink=max(ink,step(.04,abs(d-d0)/min(d,d0)));
-      vec3 n=texture2D(tN,u).xyz*2.-1.;
-      ink=max(ink,step(.25,1.-dot(n,n0)));
-      ink=max(ink,step(.28,abs(lum(pow(texture2D(tC,u).rgb,vec3(.4545)))-lum(pow(c0,vec3(.4545))))));
+      ink=max(ink,smoothstep(.03,.07,abs(d-d0)/min(d,d0)));
+      if(useN>.5){vec3 n=texture2D(tN,u).xyz*2.-1.;ink=max(ink,smoothstep(.2,.4,1.-dot(n,n0))*.8);}
     }
-    ink*=1.-smoothstep(55.,110.,d0);
+    ink*=(1.-smoothstep(40.,105.,d0))*.85;
     vec3 col=pow(texture2D(tC,vUv).rgb,vec3(.4545));
-    col=mix(col,vec3(.03),ink);
+    col=mix(col,vec3(.04,.035,.03),ink);
     // rain streaks
     float r=0.;
     for(int L=0;L<3;L++){
@@ -88,8 +98,9 @@ function resize() {
 addEventListener('resize', resize); resize();
 
 /* ---------- materials ---------- */
-const grad = new THREE.DataTexture(new Uint8Array([70, 150, 255]), 3, 1, THREE.RedFormat);
-grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+// light in five soft bands rather than three hard ones: still drawn, less cartoon
+const grad = new THREE.DataTexture(new Uint8Array([58, 92, 138, 196, 255]), 5, 1, THREE.RedFormat);
+grad.minFilter = grad.magFilter = THREE.LinearFilter; grad.needsUpdate = true;
 const gradSoft = new THREE.DataTexture(new Uint8Array([78, 128, 190, 236, 255]), 5, 1, THREE.RedFormat); gradSoft.minFilter = gradSoft.magFilter = THREE.LinearFilter; gradSoft.needsUpdate = true;
 // rigged people (see toonPerson): loaded before anything is built
 const SKINMAT = new Map();
@@ -139,14 +150,27 @@ function facadeTextures() {
 function facadeStyles() {
   const PX = 16, H = 336, out = [];
   const mk = (tileW, draw) => {
-    const W = Math.round(tileW * PX), a = document.createElement('canvas'), e = document.createElement('canvas'); a.width = e.width = W; a.height = e.height = H;
-    const g = a.getContext('2d'), x = e.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+    // drawn at 16 px a metre, rendered sharper where the graphics allow
+    const SC = QUALITY.level === 'low' ? 1 : 1.5, W = Math.round(tileW * PX), a = document.createElement('canvas'), e = document.createElement('canvas'); a.width = e.width = Math.round(W * SC); a.height = e.height = Math.round(H * SC);
+    const g = a.getContext('2d'), x = e.getContext('2d'); g.scale(SC, SC); x.scale(SC, SC); x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
     let sd = out.length * 977 + 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const win = (wx, wy, ww, wh, o = {}) => { const lit = rnd() < (o.lit ?? .3); g.fillStyle = lit ? '#f4efe0' : '#2c2c2c'; g.fillRect(wx, wy, ww, wh);
+    const win = (wx, wy, ww, wh, o = {}) => { const lit = rnd() < (o.lit ?? .3);
+      if (lit) { const lg = g.createRadialGradient(wx + ww * .5, wy + wh * .55, 2, wx + ww * .5, wy + wh * .55, Math.max(ww, wh) * .7); lg.addColorStop(0, '#fbf4e2'); lg.addColorStop(1, '#d9c79f'); g.fillStyle = lg; }
+      else { const dg = g.createLinearGradient(wx, wy, wx + ww * .6, wy + wh); dg.addColorStop(0, '#4a5058'); dg.addColorStop(.45, '#2a2d33'); dg.addColorStop(1, '#1c1d20'); g.fillStyle = dg; }   // night sky caught in the glass
+      g.fillRect(wx, wy, ww, wh);
+      if (lit && rnd() < .5) { g.fillStyle = rnd() < .5 ? 'rgba(120,70,50,.55)' : 'rgba(90,95,70,.5)'; g.fillRect(wx, wy, ww * .22, wh); g.fillRect(wx + ww * .78, wy, ww * .22, wh); }   // curtains drawn back
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(wx - 2, wy + wh + 3, ww + 4, 2);
       g.strokeStyle = '#141414'; g.lineWidth = o.frame ?? 3; g.strokeRect(wx, wy, ww, wh);
       g.lineWidth = 1.6; g.beginPath(); const cols = o.cols ?? 2, rows = o.rows ?? 2; for (let k = 1; k < cols; k++) { g.moveTo(wx + ww * k / cols, wy); g.lineTo(wx + ww * k / cols, wy + wh); } for (let k = 1; k < rows; k++) { g.moveTo(wx, wy + wh * k / rows); g.lineTo(wx + ww, wy + wh * k / rows); } g.stroke();
       if (lit) { x.fillStyle = '#fff'; x.fillRect(wx + 2, wy + 2, ww - 4, wh - 4); if (rnd() < .45) { x.fillStyle = '#000'; x.fillRect(wx + 2, wy + 2, ww * .4, wh - 4); g.fillStyle = '#4a4540'; g.fillRect(wx + 2, wy + 2, ww * .4, wh - 4); } } };
     draw(g, W, H, rnd, win);
+    // weather: grime rising from the pavement and hanging under the cornice, rain streaks, then a plaster grain over all
+    { const gr = g.createLinearGradient(0, H - 70, 0, H); gr.addColorStop(0, 'rgba(30,26,22,0)'); gr.addColorStop(1, 'rgba(30,26,22,.32)'); g.fillStyle = gr; g.fillRect(0, H - 70, W, 70);
+      const tg = g.createLinearGradient(0, 0, 0, 36); tg.addColorStop(0, 'rgba(20,20,20,.28)'); tg.addColorStop(1, 'rgba(20,20,20,0)'); g.fillStyle = tg; g.fillRect(0, 0, W, 36);
+      for (let k = 0; k < W / 5; k++) { const x0 = rnd() * W, y0 = rnd() * H, len = 20 + rnd() * 90, sg = g.createLinearGradient(0, y0, 0, y0 + len); sg.addColorStop(0, 'rgba(38,34,30,.16)'); sg.addColorStop(1, 'rgba(38,34,30,0)'); g.fillStyle = sg; g.fillRect(x0, y0, 1.2 + rnd() * 2.6, len); }
+      const im = g.getImageData(0, 0, a.width, a.height), D = im.data; let q = 1234567 + out.length * 7919;
+      for (let i = 0; i < D.length; i += 4) { q = (q * 1103515245 + 12345) >>> 0; const n = ((q >>> 16) & 255) / 255 - .5, v = n * 16; D[i] += v; D[i + 1] += v; D[i + 2] += v * .9; }
+      g.putImageData(im, 0, 0); }
     const ta = new THREE.CanvasTexture(a), te = new THREE.CanvasTexture(e);
     for (const t of [ta, te]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
     out.push({ map: ta, emis: te, tileW });
@@ -1274,7 +1298,7 @@ function updateLife(dt, t) {
   spawnT -= dt;
   if (spawnT <= 0) {
     spawnT = .7 + Math.random() * 1.0;
-    if (traffic.length < 10 && Math.random() < .85) {
+    if (traffic.length < QS.traffic && Math.random() < .85) {
       const c = nearWays(vehWays, 70); const w = c[Math.random() * c.length | 0];
       if (w) {
         const rev = Math.random() < .5, P = rev ? w.P.slice().reverse() : w.P;
@@ -1284,7 +1308,7 @@ function updateLife(dt, t) {
         traffic.push({ obj: car, P, len: w.len, s: 0, v: type === 'bus' ? 6.5 : 8 + Math.random() * 4, off: Math.min(type === 'bus' ? 2.6 : 2.2, w.w * .28), cur: 0 }); }
       }
     }
-    for (let rep = 0; rep < 4; rep++) if (walkers.length < 38 && Math.random() < .85) {
+    for (let rep = 0; rep < 4; rep++) if (walkers.length < QS.walkers && Math.random() < .85) {
       const pool = Math.random() < .5 ? footWays : vehWays, c = nearWays(pool, 40); const w = c[Math.random() * c.length | 0];
       if (w) {
         const rev = Math.random() < .5, P = rev ? w.P.slice().reverse() : w.P;
@@ -2045,7 +2069,13 @@ function prepBody(scene, A, dec) {
       if (t.path === 'rotation') return new THREE.QuaternionKeyframeTrack(t.node + '.quaternion', times, Vv);
       const o = Vv.slice(); for (let i = 0; i < o.length; i += 3) { o[i] = pelRest.x + Vv[i] - C.pelvisRest[0]; o[i + 1] = pelRest.y + Vv[i + 1] - C.pelvisRest[1]; o[i + 2] = pelRest.z + Vv[i + 2] - C.pelvisRest[2]; }
       return new THREE.VectorKeyframeTrack(t.node + '.position', times, o); })); }
-  return { armS, dom, bp, scene, body, eyes, brows, bones, order, parent, restQ, restQinv, restLocal, armQ, rootM, rootInv, suf, armOff, upLen, loLen, P, cat, n, top, neckY, headC, hw, nose, section, pos, clips, variants: new Map() };
+  // the skull above the nose (and any hair on it), for fitting hats: half width, front, back, top, all in model space
+  const skull = { hw: 0, zf: -9, zb: 9, top: -9 }; for (let i = 0; i < n; i++) if (cat[i] === 0 && P[i * 3 + 1] > nose.y + .025) { skull.hw = Math.max(skull.hw, Math.abs(P[i * 3] - headC.x)); skull.zf = Math.max(skull.zf, P[i * 3 + 2]); skull.zb = Math.min(skull.zb, P[i * 3 + 2]); skull.top = Math.max(skull.top, P[i * 3 + 1]); }
+  const hairExt = {}, headExt = (hair, H) => { if (hairExt[hair]) return hairExt[hair]; const e = { ...skull }, g = H[hair], M = bones.Head.matrixWorld, v = new THREE.Vector3();
+    if (g) for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(M); if (v.y < nose.y + .025) continue; e.hw = Math.max(e.hw, Math.abs(v.x - headC.x)); e.zf = Math.max(e.zf, v.z); e.zb = Math.min(e.zb, v.z); e.top = Math.max(e.top, v.y); }
+    return (hairExt[hair] = e); };
+  const neck = section(neckY + .035, [0], .015);
+  return { skull, headExt, neck, armS, dom, bp, scene, body, eyes, brows, bones, order, parent, restQ, restQinv, restLocal, armQ, rootM, rootInv, suf, armOff, upLen, loLen, P, cat, n, top, neckY, headC, hw, nose, section, pos, clips, variants: new Map() };
 }
 function skirtMat() { if (!SKINMAT.has('skirt')) SKINMAT.set('skirt', new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: grad, side: THREE.DoubleSide, emissive: 0x16130f })); return SKINMAT.get('skirt'); }
 function skinMat(soft) { if (!SKINMAT.has(soft)) SKINMAT.set(soft, new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: soft ? gradSoft : grad, emissive: 0x16130f })); return SKINMAT.get(soft); }
@@ -2208,7 +2238,7 @@ function updateRigs(t, cam) {
       R.mixer.update(0);
     } else if (R.wasClip) for (const n of R.B.order) if (!R.map[n]) R.bones[n].quaternion.copy(R.B.restLocal[n]);
     rigSync(p, clip); R.wasClip = clip;
-    const near = d2 < 625; if (R.body.castShadow !== near) R.body.castShadow = near;
+    const near = d2 < QS.rigNear * QS.rigNear; if (R.body.castShadow !== near) R.body.castShadow = near;
     if (R.grip && (R.grip[0] || R.grip[1])) gripHands(R);
     if (R.upright) for (const o of R.upright) { o.parent.getWorldQuaternion(_q1).invert(); p.g.getWorldQuaternion(_q2); _q2.multiply(_qt.setFromAxisAngle(_ax, o.userData.upright)); o.quaternion.copy(_q1).multiply(_q2); }
   }
@@ -2270,10 +2300,33 @@ function toonPerson(key, o = {}) {
   if (P.belt) { const s0 = sec(tY + .02); const b = add(new THREE.TorusGeometry(1, .02, 6, 32), ink, torso, 0, .02, s0.zc - tZ); b.rotation.x = Math.PI / 2; b.scale.set(s0.hw + .006, s0.hd + .006, 1);
     const bk = add(new THREE.TorusGeometry(.03, .009, 6, 4), toon(0xbdbdbd), torso, 0, .02, s0.zc + s0.hd + .014 - tZ); bk.rotation.z = Math.PI / 4; }
   if (P.buttons) for (let i = 0; i < 3; i++) { const y = B.neckY - .2 - i * .11, s0 = DV.section(y, [2], .02); add(new THREE.SphereGeometry(.012, 8, 6), toon(P.buttons === 'light' ? 0xcfcfcf : INK), torso, .03, y - tY, s0.zc + s0.hd - tZ + .002); }
+  // collars: a white shirt collar round the neck, and on suits and coats a turned collar with lapels; all ride on the upper spine
+  { const an = new THREE.Group(); an.quaternion.copy(B.restQinv.spine_03); an.scale.setScalar(1 / B.armS); bones.spine_03.add(an);
+    const o = B.bp.spine_03, nk = B.neck, nY = B.neckY, rel = (x, y, z) => new THREE.Vector3(x - o.x, y - o.y, z - o.z);
+    const ring = (prof, mat, gap = 0, zs = 1) => { const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28, gap, Math.PI * 2 - gap * 2); const m = new THREE.Mesh(g, mat); m.position.copy(rel(0, 0, nk.zc)); m.scale.z = zs; an.add(m); return m; };
+    const rn = nk.hw + .006, zs = Math.max(.8, Math.min(1.25, nk.hd / Math.max(.03, nk.hw))), shirtM = toon(0xe9e6df, { side: THREE.DoubleSide }), coatM2 = toon(new THREE.Color(P.coatCol).multiplyScalar(.82).getHex(), { side: THREE.DoubleSide });
+    const suit = ['trench', 'gent', 'heavy'].includes(key);
+    if (suit || key === 'newsboy') ring([[rn + .001, nY - .015], [rn + .004, nY + .02], [rn + .012, nY + .045]], shirtM, suit ? .28 : .2, zs);
+    if (key === 'bobby') ring([[rn + .012, nY - .03], [rn + .01, nY + .01], [rn + .014, nY + .045]], toon(P.coatCol, { side: THREE.DoubleSide }), 0, zs);
+    if (suit) {
+      const sh = DV.section(nY - .05, [2], .02), rb = Math.max(sh.hw * .55, rn + .03);
+      ring([[rb, nY - .06], [rn + .03, nY], [rn + .045, nY + .045], [rn + .06, nY + .06]], coatM2, .55, zs * .95);
+      // lapels: from the collar's open ends down to a V on the chest
+      const ch = DV.section(nY - .2, [2], .02), fz = ch.zc + ch.hd + .004, top = DV.section(nY - .06, [2], .02), tz = top.zc + top.hd + .004;
+      for (const side of [-1, 1]) { const g = new THREE.BufferGeometry();
+        const pts = [[side * .028, nY - .045, tz], [side * .095, nY - .07, tz - .012], [side * .012, nY - .23, fz + .002]].map(([x, y, z]) => rel(x, y, z));
+        g.setFromPoints(pts); g.setIndex(side > 0 ? [0, 1, 2] : [0, 2, 1]); g.computeVertexNormals(); an.add(new THREE.Mesh(g, coatM2)); }
+    }
+    bakeVC(an); }
   if (P.fur) { const s0 = DV.section(B.neckY - .03, [2], .03); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; add(new THREE.IcosahedronGeometry(.045, 1), toon(0xe9e7e2), torso, Math.cos(a) * (s0.hw * .8 + .01), B.neckY - .04 - tY + Math.sin(i * 3) * .008, s0.zc - tZ + Math.sin(a) * (s0.hd * .95 + .01)); } }
   // ---- the head: a hat, and what a face might wear
-  const R = B.hw / .92 * 1.07;
-  if (P.hat) { const h = fittedHat(P.hat, R, P.hatCol); h.rotation.x = P.hat === 'cloche' ? -.1 : P.hat === 'fedora' ? -.06 : 0; h.position.y = R * .06; head.add(h);
+  const HX = B.headExt(hairName, HUMAN.hair), hatW = HX.hw + .006, R = hatW / 1.07;
+  if (P.hat) { const h = fittedHat(P.hat, R, P.hatCol);
+    // the crown sits just over the top of the head and hair, the cap stretched front to back to the skull's real length
+    const bb = new THREE.Box3().setFromObject(h), lift = { fedora: .012, bowler: .006, cloche: .004, flatcap: .002, bobby: .0, scarf: 0 }[P.hat] ?? 0;
+    h.scale.z = Math.max(1, ((HX.zf - HX.zb) / 2 + .006) / hatW);
+    h.position.set(0, P.hat === 'bobby' ? HX.top - B.headC.y - bb.max.y + R * .95 : P.hat === 'scarf' ? 0 : HX.top + lift - B.headC.y - bb.max.y, (HX.zf + HX.zb) / 2 - B.headC.z);
+    h.rotation.x = P.hat === 'cloche' ? -.06 : P.hat === 'fedora' ? -.04 : P.hat === 'flatcap' ? .05 : 0; head.add(h);
     if (P.flower) { const st = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(R * .7, R * 1.0, 0), new THREE.Vector3(R * .95, R * 1.4, -.02), new THREE.Vector3(R * .85, R * 1.75, -.04)]), 8, .008, 5), ink); h.add(st);
       const fl = new THREE.Group(); fl.position.set(R * .85, R * 1.78, -.04); h.add(fl); for (let i = 0; i < 6; i++) { const pp = new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), toon(0xf3f3f3)); const a = i / 6 * Math.PI * 2; pp.position.set(Math.cos(a) * .035, Math.sin(a) * .035, 0); pp.scale.z = .4; fl.add(pp); } fl.add(new THREE.Mesh(new THREE.SphereGeometry(.018, 8, 6), toon(GREEN))); } }
   const face = B.nose.clone().sub(B.headC);   // the tip of the nose, from the middle of the head
@@ -4574,7 +4627,7 @@ const moonDir = new THREE.Vector3(-.5, .42, .75).normalize();
 /* ---------- lights ---------- */
 const HEMI = new THREE.HemisphereLight(0xbcc3cf, 0x3b3631, 1.15); scene.add(HEMI);
 const moonLight = new THREE.DirectionalLight(0xcdd8ff, 1.1);
-moonLight.castShadow = true; moonLight.shadow.mapSize.set(2048, 2048);
+moonLight.castShadow = true; moonLight.shadow.mapSize.set(QS.shadow, QS.shadow);
 Object.assign(moonLight.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 400 });
 moonLight.shadow.bias = -.0006; moonLight.shadow.normalBias = .04; moonLight.shadow.autoUpdate = false;
 scene.add(moonLight, moonLight.target);
@@ -4582,10 +4635,22 @@ const moonOff = new THREE.Vector3(-90, 160, 120);
 const spots = [], points = [];
 for (let i = 0; i < 3; i++) {
   const s = new THREE.SpotLight(0xffd48a, 46, 24, 1.15, .55, 1.3);
-  s.castShadow = true; s.shadow.mapSize.set(512, 512); s.shadow.camera.near = .5; s.shadow.camera.far = 24; s.shadow.bias = -.0008;
+  s.castShadow = QS.spotShadows; s.shadow.mapSize.set(512, 512); s.shadow.camera.near = .5; s.shadow.camera.far = 24; s.shadow.bias = -.0008;
   s.shadow.autoUpdate = false; s.shadow.needsUpdate = true; scene.add(s, s.target); spots.push(s);
 }
 for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xffd48a, 17, 18, 1.4); scene.add(l); points.push(l); }
+window.__setQuality = (l) => setQuality(l);
+function setQuality(level, auto) {
+  QUALITY.level = level; QS = QSET[level]; try { localStorage.setItem('briefQuality', level); } catch (e) { }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, QS.pr)); resize();
+  OUT_FOG.near = QS.fogNear; OUT_FOG.far = QS.fogFar;
+  post.uniforms.useN.value = QS.normals ? 1 : 0; post.uniforms.taps.value = QS.normals ? 8 : 4;
+  if (moonLight.shadow.mapSize.x !== QS.shadow) { moonLight.shadow.mapSize.set(QS.shadow, QS.shadow); if (moonLight.shadow.map) { moonLight.shadow.map.dispose(); moonLight.shadow.map = null; } moonLight.shadow.needsUpdate = true; }
+  spots.forEach(s => { s.castShadow = QS.spotShadows; });
+  const b = document.getElementById('bGfx'); if (b) b.textContent = 'Graphics: ' + level[0].toUpperCase() + level.slice(1);
+  if (auto) toast('Graphics turned down to keep things smooth. Change it top right.');
+}
+{ const b = document.getElementById('bGfx'); if (b) { b.textContent = 'Graphics: ' + QUALITY.level[0].toUpperCase() + QUALITY.level.slice(1); b.onclick = () => setQuality({ low: 'medium', medium: 'high', high: 'low' }[QUALITY.level]); } }
 function updateLampLights() {
   const p = camera.position;
   const near = lamps.slice().sort((a, b) => a.distanceToSquared(p) - b.distanceToSquared(p));
@@ -4660,7 +4725,7 @@ function startAudio() {
   }).catch(() => jazz(lp));
   sfxBus = AC.createGain(); sfxBus.gain.value = .9; sfxBus.connect(master);
   for (const n of [...SFX_LIST, ...AMB_LIST]) fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => SFX[n] = buf).catch(() => { });
-  for (const id of Object.keys(LINES)) fetch('voice/' + id + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => VOICE[id] = buf).catch(() => { });
+  ['intro1', 'intro2', 'intro3', 'intro4'].forEach(loadVoice);   // the rest load as they're needed
 }
 let setMusicMode = () => { };
 function jazz(out) {
@@ -4696,12 +4761,31 @@ function jazz(out) {
 
 /* ---------- narration (pre-recorded lines) ---------- */
 let LINES = {}, curSrc = null, veraTalking = 0;
-function playLine(id) {
+// voice lines load only when they're about to be spoken, so the game starts without downloading every line
+const VOICE_LOAD = {};
+function loadVoice(id) { if (VOICE[id]) return Promise.resolve(VOICE[id]); if (!AC) return Promise.resolve(null);
+  return VOICE_LOAD[id] || (VOICE_LOAD[id] = fetch('voice/' + id + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(buf => (VOICE[id] = buf)).catch(() => null)); }
+// a voice comes from where its speaker stands: walk away and it fades, turn and it moves between your ears.
+// TALK is set by whatever started the talking (pressing E on someone, a passer-by, a drunk).
+let TALK = null, CURV = null;
+function talkFrom(x, z, obj) { TALK = { x, z, obj, t: performance.now() }; }
+function talkPos() { if (!TALK) return null; if (TALK.obj) { const v = TALK.obj.getWorldPosition(new THREE.Vector3()); return [v.x, v.z]; } return [TALK.x, TALK.z]; }
+function updateVoice() {
+  if (!CURV || !AC) { sub.style.opacity = ''; return; }
+  const p = talkPos(); if (!p) return; const sp = spatial(p[0], p[1]), d = sp.d;
+  const vol = d < 4 ? 1 : Math.max(0, 1 - (d - 4) / 16) ** 1.3;
+  CURV.g.gain.setTargetAtTime(vol, AC.currentTime, .08); if (CURV.p) CURV.p.pan.setTargetAtTime(sp.pan * .6 * Math.min(1, d / 3), AC.currentTime, .08);
+  sub.style.opacity = String(.35 + .65 * vol);
+}
+async function playLine(id, placed) {
+  if (!voiceOn || !AC) return false;
+  const buf = VOICE[id] || await Promise.race([loadVoice(id), new Promise(r => setTimeout(() => r(null), 2500))]);
+  if (!buf) return false;
   return new Promise(res => {
-    const buf = VOICE[id];
-    if (!voiceOn || !AC || !buf) return res(false);
     try { curSrc && curSrc.stop(); } catch { }
-    const s = AC.createBufferSource(); s.buffer = buf; s.connect(voiceBus); s.onended = () => res(true); s.start(); curSrc = s;
+    const s = AC.createBufferSource(); s.buffer = buf;
+    if (placed) { const g = AC.createGain(), p = AC.createStereoPanner ? AC.createStereoPanner() : null; s.connect(g); if (p) g.connect(p).connect(voiceBus); else g.connect(voiceBus); CURV = { g, p }; updateVoice(); } else { s.connect(voiceBus); CURV = null; }
+    s.onended = () => { if (curSrc === s) CURV = null; res(true); }; s.start(); curSrc = s;
     if (musicBus) { musicBus.gain.setTargetAtTime(.12, AC.currentTime, .2); setTimeout(() => musicOn && musicBus.gain.setTargetAtTime(.3, AC.currentTime, .6), buf.duration * 1000); }
   });
 }
@@ -4711,6 +4795,9 @@ function say(ids) { const est = ids.reduce((a, id) => a + 900 + ((LINES[id] || [
 async function narrate(ids) {
   const tok = ++narrToken;
   try { curSrc && curSrc.stop(); } catch { }
+  ids.forEach(loadVoice);
+  // a speaker placed in the world only if the talking started near where they stand; otherwise heard as before
+  const tp = talkPos(), placedOK = tp && Math.hypot(tp[0] - player.x, tp[1] - player.z) < 9;
   for (const id of ids) {
     if (tok !== narrToken) return;
     const [who, line] = LINES[id] || ['D', id];
@@ -4719,7 +4806,7 @@ async function narrate(ids) {
     if (who === 'V') veraTalking = 1;
     const typing = new Promise(r => { const iv = setInterval(() => { if (tok !== narrToken) { clearInterval(iv); return r(); } span.textContent = line.slice(0, ++i); if (i >= line.length) { clearInterval(iv); r(); } }, 26); });
     sfx('type' + (1 + (Math.random() * 6 | 0)), .18, 1.1);
-    const spoke = playLine(id);
+    const spoke = playLine(id, placedOK && who !== 'D');
     const min = new Promise(r => setTimeout(r, 700 + line.length * (voiceOn && VOICE[id] ? 20 : 45)));
     await Promise.all([typing, spoke, min]);
     veraTalking = 0;
@@ -4816,7 +4903,7 @@ function updateDrunks(dt, t) {
       if (Math.random() < dt * .25 && dd < 18) sfxAt('grunt' + (1 + (Math.random() * 3 | 0)), d.x, d.z, .25, 1.6);   // a hiccup
     }
     if (dd < 12) { const ang = Math.atan2(player.x - d.x, player.z - d.z) - p.g.rotation.y; p.head.rotation.y = Math.max(-.9, Math.min(.9, Math.atan2(Math.sin(ang), Math.cos(ang)))); }
-    if (dd < 4.5 && drunkT <= 0 && d.lines.length && sub.innerHTML === '' && S.mode === 'play') { drunkT = 9; const id = d.lines.shift(); LINES[id][2] = 'Drunk outside ' + d.pub; narrate([id]); }
+    if (dd < 4.5 && drunkT <= 0 && d.lines.length && sub.innerHTML === '' && S.mode === 'play') { drunkT = 9; const id = d.lines.shift(); LINES[id][2] = 'Drunk outside ' + d.pub; talkFrom(d.x, d.z, p.g); narrate([id]); }
   }
 }
 // (FEM is declared with the figures, above)
@@ -4828,7 +4915,7 @@ function quips(dt) {
       let who = null; for (const w of walkers) { const p = w.p; if (q.news ? p.key !== 'newsboy' : (p.key === 'newsboy' || p.key === 'bobby' || FEM.has(p.key) !== !!q.fem)) continue; if (Math.hypot(p.g.position.x - player.x, p.g.position.z - player.z) < (q.news ? 10 : 6)) { who = p; break; } }
       if (!who || Math.random() < .5) continue;
       q.done = true; quipT = 18; LINES[q.id][2] = q.news ? 'Newsboy' : (LABEL[who.key] || 'Passer-by');
-      who.head.rotation.y = Math.max(-.8, Math.min(.8, Math.atan2(player.x - who.g.position.x, player.z - who.g.position.z) - who.g.rotation.y)); narrate([q.id]); return; }
+      who.head.rotation.y = Math.max(-.8, Math.min(.8, Math.atan2(player.x - who.g.position.x, player.z - who.g.position.z) - who.g.rotation.y)); talkFrom(0, 0, who.g); narrate([q.id]); return; }
     if (Math.hypot(q.x - player.x, q.z - player.z) > q.r) continue;
     q.done = true; quipT = 18;
     // whoever is nearest and fits the voice turns to say it; if nobody is about it is simply overheard
@@ -6364,7 +6451,7 @@ addEventListener('keydown', e => {
   if (k === 'q' && riding) return ringBell();
   if (k === 'b' && riding) return dismount();
   if (k === 'e' && riding && !near) return dismount();
-  if (k === 'e' && near) { reach = 1; near.use(); return; }
+  if (k === 'e' && near) { reach = 1; talkFrom(near.x, near.z, near.who || null); near.use(); return; }
   keys.add(k);
 });
 addEventListener('keyup', e => { if (S.mode === 'fight') return fightKey(e.key.toLowerCase(), false); keys.delete(e.key.toLowerCase()); });
@@ -6377,7 +6464,7 @@ canvas.addEventListener('touchmove', e => { for (const t of e.changedTouches) {
 } }, { passive: true });
 canvas.addEventListener('touchend', e => { for (const t of e.changedTouches) { if (touch.move && t.identifier === touch.move.id) { touch.move = null; touch.mx = touch.mz = 0; } if (touch.look && t.identifier === touch.look.id) touch.look = null; } });
 const prompt = $('prompt');
-prompt.style.pointerEvents = 'auto'; prompt.onclick = () => { if (near && S.mode === 'play') near.use(); };
+prompt.style.pointerEvents = 'auto'; prompt.onclick = () => { if (near && S.mode === 'play') { talkFrom(near.x, near.z, near.who || null); near.use(); } };
 
 /* ---------- loop ---------- */
 let lastStep = 0, wasAir = false, spokeLoop = null;
@@ -6428,8 +6515,8 @@ function distanceCull() {
 }
 function shadowRota() {
   frameNo++;
-  if (frameNo % 3 === 0) moonLight.shadow.needsUpdate = true;          // the moon's map every third frame
-  spots.forEach((s, i) => { if (frameNo % 4 === i % 4) s.shadow.needsUpdate = true; });   // each street lamp every third frame
+  if (frameNo % QS.moonEvery === 0) moonLight.shadow.needsUpdate = true;          // the moon's map every third frame
+  if (QS.spotShadows) spots.forEach((s, i) => { if (frameNo % 4 === i % 4) s.shadow.needsUpdate = true; });   // each street lamp every third frame
   if (torchOn && torchLight.intensity > 0) torchLight.shadow.needsUpdate = true;      // the torch only when it's out
   if (++cullTick >= 12) { cullTick = 0; distanceCull(); }
 }
@@ -6439,8 +6526,9 @@ function frame() {
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05), t = clock.elapsedTime;
   // keep the frame rate up: render at a lower resolution while frames are slow, climb back when there's room
   if (rawDt > 0 && rawDt < .5) { ADAPT.ema = ADAPT.ema * .95 + rawDt * .05; if ((ADAPT.t += rawDt) > 1.5) { ADAPT.t = 0;
-    const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, 1.5);
-    if (ADAPT.ema > 1 / 45 && pr > .55) { renderer.setPixelRatio(Math.max(.55, pr - .15)); resize(); }
+    const pr = renderer.getPixelRatio(), max = Math.min(devicePixelRatio, QS.pr);
+    if (ADAPT.ema > 1 / 45 && pr > QS.prMin + .01) { renderer.setPixelRatio(Math.max(QS.prMin, pr - .15)); resize(); }
+    else if (ADAPT.ema > 1 / 25 && pr <= QS.prMin + .01 && QUALITY.level !== 'low' && (ADAPT.slow = (ADAPT.slow || 0) + 1) > 4) { ADAPT.slow = 0; setQuality(QUALITY.level === 'high' ? 'medium' : 'low', true); }
     else if (ADAPT.ema < 1 / 70 && pr < max) { renderer.setPixelRatio(Math.min(max, pr + .1)); resize(); } } }
   let moving = false, running = false;
   if (S.mode === 'fight') updateFight(dt, t);
@@ -6482,7 +6570,7 @@ function frame() {
     }
     if (!CHASE.active) { const tg = groundAt(player.x, player.z, gy > -2); gy = tg < gy - .6 ? Math.max(tg, gy - dt * 14) : tg; }
     if (turning !== null) { let d = turning - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * 3.5); if (Math.abs(d) < .03) turning = null; }
-    updateLife(dt, t); updateCharm(dt, t); greetings(dt); quips(dt); updateDrunks(dt, t); goalBeacon(t); updateRoute(dt); updateChase(dt); overhear(); updateAmbience(dt);
+    updateLife(dt, t); updateCharm(dt, t); greetings(dt); quips(dt); updateDrunks(dt, t); goalBeacon(t); updateRoute(dt); updateChase(dt); overhear(); updateAmbience(dt); updateVoice();
     if (!riding && moving && jumpY === 0) { const st = Math.floor(bob / Math.PI); if (st !== lastStep) { lastStep = st; footstep((running ? .55 : .36) * (1 - crouch * .6)); } }
     if (wasAir && jumpY === 0) footstep(.6, .85); wasAir = jumpY > 0;
     if (riding) { if (!spokeLoop && SFX.bike) spokeLoop = sfx('bike', 0, 1, 0, true); if (spokeLoop) { spokeLoop.g.gain.value = Math.min(.42, bikeSpeed / 22); spokeLoop.s.playbackRate.value = .75 + Math.min(bikeSpeed, 12) / 40; } } else if (spokeLoop) { spokeLoop.s.stop(); spokeLoop = null; }
@@ -6552,12 +6640,14 @@ function frame() {
   PERF.js += performance.now() - tJ0; PERF.n++;
   shadowRota(); renderer.shadowMap.needsUpdate = true;
   const cS = renderer.info.render.calls; renderer.setRenderTarget(rtC); renderer.render(scene, camera); window.__calls = renderer.info.render.calls; const cC = renderer.info.render.calls;
+  if (QS.normals) {
   const fog = scene.fog, bg = scene.background; scene.overrideMaterial = normalMat; scene.fog = null; scene.background = null;
   moon.visible = false; camera.layers.disable(1); renderer.setClearColor(0x000000, 1);
-  const farC = camera.far; camera.far = 115; camera.updateProjectionMatrix();
+  const farC = camera.far; camera.far = Math.min(115, QS.fogFar); camera.updateProjectionMatrix();
   renderer.setRenderTarget(rtN); renderer.clear(); renderer.render(scene, camera);
   camera.far = farC; camera.updateProjectionMatrix();
   scene.overrideMaterial = null; scene.fog = fog; scene.background = bg; moon.visible = true; camera.layers.enable(1);
+  }
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   PERF.c = (PERF.c || 0) + renderer.info.render.calls; PERF.sh = (PERF.sh || 0) + cS; PERF.t = (PERF.t || 0) + renderer.info.render.triangles;
   window.__perf = { avgCalls: Math.round(PERF.c / PERF.n), avgShadow: Math.round(PERF.sh / PERF.n), avgTris: Math.round(PERF.t / PERF.n), js: +(PERF.js / Math.max(1, PERF.n)).toFixed(2), n: PERF.n };
