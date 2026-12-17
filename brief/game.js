@@ -602,7 +602,13 @@ function westernTerrace(data) {
     if (!clash) data.b.push([P, 10 + ((k * 31) % 6), null]);
     t += w; k++; }
 }
+function tidyMap(data) {
+  // a jagged notch in the mapped outline of the block beside the designer's twitten stood out into the lane like a free-standing slab
+  const drop = new Set(['234,127', '235,126', '236,127']);
+  for (const b of data.b) { const P = b[0]; if (!P || !P.some(p => p[0] === 235 && p[1] === 126) || !P.some(p => p[0] === 237 && p[1] === 126)) continue; b[0] = P.filter(p => !drop.has(p[0] + ',' + p[1])); }
+}
 function buildCity(data) {
+  tidyMap(data);
   const FSTY = facadeStyles(), PLOT = FSTY.map(() => ({ p: [], n: [], u: [], c: [] })), PIL = [], PIPE = [];
   const wp = [], wn = [], wu = [], wc = [], rp = [], chim = [], cp = [], mp = [], dormers = [];
   const TINTS = [0xd6d6d6, 0xd9d0bf, 0xc8cdd3, 0xe0d8c6, 0xbdbdbd, 0xd4cbc0, 0xcfd4cb].map(h => new THREE.Color(h));
@@ -3903,6 +3909,46 @@ function lanesDressing(data) {
   bakeStatic(LR); window.__lanes = { signs: ns, lamps: nl };
 }
 
+/* ---------- Meeting House Lane, lived in: front doors set into the walls on both sides, all the way along, between the shops ----------
+   a painted surround, a panelled door in one of a handful of colours, a fanlight (some lit), a step, a brass number, now and then a lantern */
+function laneHouses(data) {
+  const LR = new THREE.Group(); scene.add(LR);
+  const cols = [0x2f5a3c, 0x5e1d1a, 0x1b2a40, 0x1a1a1a, 0x3a4a5a, 0x6a5a3a, 0x2a3a30].map(c => toon(c));
+  const panel = cols.map(m => toon(new THREE.Color(m.color).multiplyScalar(.82).getHex()));
+  const cream = toon(0xe6e0d2), stone = toon(0x8c8a84), brass = toon(0xc9a24a), dark = toon(0x1a1a1a), fanD = toon(0x2a2c2a), fanL = new THREE.MeshBasicMaterial({ color: 0xf2cf86 }), glow = new THREE.MeshBasicMaterial({ color: 0xffd98a });
+  const numM = []; for (let i = 0; i < 24; i++) { const n = 2 + i * 2 - (i % 2); numM.push(new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (c) => { c.fillStyle = '#1a1a1a'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#d8b45a'; c.font = 'bold 40px Georgia'; c.textAlign = 'center'; c.fillText(String(n), 32, 46); }) })); }
+  const clear = (x, z, dx, dz, max) => { for (let r = .4; r <= max; r += .2) if (blockedPt(x + dx * r, z + dz * r)) return r; return 0; };
+  let n = 0;
+  // the twitten the designer lives on: not a mapped road, so its centre line is set out here, from the street end down past the green door
+  const ALLEY = [[224.5, 116], [229, 120], [233, 124], [233.6, 127.6], [232.3, 130.7], [231, 132.6]];
+  for (const [P, name] of [[ALLEY, 'alley']]) {
+    for (const side of [1, -1]) { let acc = 1.5;
+      for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az); if (L < .3) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, px = -uz * side, pz = ux * side;
+        for (let d = 0; d < L; d += .5) { acc += .5; if (acc < 2.8) continue; const x = ax + ux * d, z = az + uz * d;
+          const wd = clear(x, z, px, pz, 4.2); if (!wd) continue; const wx = x + px * wd, wz = z + pz * wd, nx = -px, nz = -pz;
+          if (occupied.some(([ox, oz, r]) => Math.hypot(wx - ox, wz - oz) < Math.min(r, 2) + .7)) continue;
+          if (GDOOR && Math.hypot(wx - GDOOR.x, wz - GDOOR.z) < 4.6) continue;   // the designer's own house front
+          if (!blockedPt(wx + ux * .8 - nx * .25, wz + uz * .8 - nz * .25) || !blockedPt(wx - ux * .8 - nx * .25, wz - uz * .8 - nz * .25)) continue;   // a straight bit of wall either side
+          if (blockedPt(wx + nx * .7, wz + nz * .7)) continue;
+          acc = 0; occupied.push([wx, wz, 1.3]); const k = n++, c = (k * 5 + (side > 0 ? 2 : 0)) % cols.length;
+          const G = new THREE.Group(); G.position.set(wx + nx * .02, 0, wz + nz * .02); G.rotation.y = Math.atan2(nx, nz); LR.add(G);
+          const A = (geo, m, X, Y, Z) => { const o = new THREE.Mesh(geo, m); o.position.set(X, Y, Z); o.castShadow = o.receiveShadow = true; G.add(o); return o; };
+          A(new THREE.BoxGeometry(1.4, 2.98, .12), cream, 0, 1.49, .01); A(new THREE.BoxGeometry(1.56, .12, .2), cream, 0, 3.0, .05);   // surround and its little cornice
+          A(new THREE.BoxGeometry(1.0, 2.15, .06), cols[c], 0, 1.235, .08);                               // the door
+          for (const [y, h] of [[.6, .66], [1.66, .78]]) for (const X of [-.22, .22]) A(new THREE.BoxGeometry(.33, h, .025), panel[c], X, y, .12);
+          A(new THREE.SphereGeometry(.03, 8, 6), brass, .36, 1.1, .13); A(new THREE.BoxGeometry(.24, .05, .02), brass, 0, .95, .12);
+          if (k % 3) { const kn = A(new THREE.TorusGeometry(.06, .014, 6, 14), brass, 0, 1.55, .13); }
+          const lit = k % 3 === 1; A(new THREE.CircleGeometry(.46, 16, 0, Math.PI), lit ? fanL : fanD, 0, 2.33, .075); A(new THREE.TorusGeometry(.47, .03, 5, 16, Math.PI), cream, 0, 2.33, .08);
+          for (let s2 = 1; s2 < 5; s2++) { const sp = A(new THREE.BoxGeometry(.02, .4, .02), cream, Math.cos(Math.PI * s2 / 5) * .2, 2.33 + Math.sin(Math.PI * s2 / 5) * .2, .11); sp.rotation.z = Math.PI * s2 / 5 - Math.PI / 2; }
+          A(new THREE.BoxGeometry(1.55, .14, .45), stone, 0, .07, .24);                                    // the step
+          const nm = new THREE.Mesh(new THREE.PlaneGeometry(.12, .12), numM[k % numM.length]); nm.position.set(0, 2.0, .115); G.add(nm);
+          if (k % 4 === 2) { A(new THREE.BoxGeometry(.28, .02, .06), dark, -.55, .2, .5); }               // boot scraper
+          if (k % 4 === 0) { A(new THREE.CylinderGeometry(.045, .05, .2, 8), toon(0xeeeeea), .55, .24, .38); }   // a milk bottle
+          if (k % 3 === 0) { A(new THREE.BoxGeometry(.04, .04, .38), dark, -.85, 2.75, .2); A(new THREE.CylinderGeometry(.12, .09, .28, 6), glow, -.85, 2.56, .38); A(new THREE.ConeGeometry(.15, .14, 6), dark, -.85, 2.77, .38); }
+          circles.push([wx + nx * .35, wz + nz * .35, .45]); } } } }
+  bakeStatic(LR); window.__laneHouses = n;
+}
+
 /* ---------- the Lanes, busy: bunting strung wall to wall across the twittens, bow-fronted little shops with their windows lit
    (jewellers, books, clocks, sweets, hats, flowers), crates and pots and café chairs spilling out, and people window-shopping ---------- */
 function lanesLife(data) {
@@ -4214,9 +4260,11 @@ function shopfronts() {
       const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
       if (!(roadAt(mx + nx * 5, mz + nz * 5) > .5 || roadAt(mx + nx * 8, mz + nz * 8) > .5)) continue;    // faces a street
       if (blockedPt(mx + nx * 1.5, mz + nz * 1.5)) continue;
+      { let near = false; for (let r = 2; r <= 4.5; r += .5) if (blockedPt(mx + nx * r, mz + nz * r)) { near = true; break; } if (near) continue; }   // a twitten: no room for a shopfront
       const n = Math.max(1, Math.floor((len - .8) / 6.5)), w = (len - .8) / n;
       for (let i = 0; i < n && count <= 190; i++) { const t = .4 + w * (i + .5), x = a[0] + ux * t, z = a[1] + uz * t;
         if (occupied.some(([ox, oz, r]) => Math.hypot(x - ox, z - oz) < r + w / 2 - .5)) continue;
+        { let near = false; for (let r = 2; r <= 4.5; r += .5) if (blockedPt(x + nx * r, z + nz * r)) { near = true; break; } if (near) continue; }
         const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
         if (h < .22) continue;                                                       // the odd house or blank wall in between
         const kind = h < .37 ? 'pub' : h < .55 ? 'shop' : h < .65 ? 'deco' : h < .75 ? 'butch' : h < .86 ? 'news' : h < .94 ? 'tea' : 'shop';
@@ -7282,55 +7330,92 @@ async function ride(p, fromTaxi) {
 
 /* ---------- minimap ---------- */
 const mm = $('mini'), mg = mm.getContext('2d');
+// each look gets its own map: chalk on slate, an inked map on notebook paper, a printed black-and-white plan, or the original ink
+const MINI_LOOKS = {
+  ink: { shape: 'circle', sea: '#3d3d3d', land: '#e8e5dd', pier: '#c9c5bb', bld: '#262626', bldLine: null, car: '#8b8b8b', line: '#0d0d0d', me: '#fff', rimIn: '#0d0d0d', rimOut: '#ecebe6', nBg: '#0d0d0d', nFg: '#ecebe6', font: '13px Limelight, serif', green: '#3fd47a', bike: '#f2efe6' },
+  chalk: { shape: 'circle', sea: '#151815', land: '#272b26', pier: '#30352f', bld: 'rgba(242,242,238,.13)', bldLine: 'rgba(242,242,238,.75)', car: '#9a9d97', line: '#151815', me: '#f2f2ee', rimIn: '#151815', rimOut: '#f2f2ee', chalky: true, nBg: '#151815', nFg: '#f2f2ee', font: '15px Schoolbell, cursive', green: '#3fd47a', bike: '#f2f2ee' },
+  scrap: { shape: 'square', sea: '#c9d3d2', land: '#f6f1e3', pier: '#e2d8bd', bld: '#d8ccaa', bldLine: '#2a2622', car: '#6d675d', line: '#1b1a18', me: '#1b1a18', rimIn: '#1b1a18', rimOut: '#f6f1e3', tape: true, nBg: '#1b1a18', nFg: '#f6f1e3', font: '15px "Gochi Hand", cursive', green: '#1f9d55', bike: '#f6f1e3' },
+  type: { shape: 'square', sea: '#d9d7d1', land: '#f6f5f1', pier: '#e7e5df', bld: '#0d0d0d', bldLine: null, car: '#6c6a66', line: '#0d0d0d', me: '#f6f5f1', rimIn: '#0d0d0d', rimOut: '#f6f5f1', ruled: true, nBg: '#0d0d0d', nFg: '#f6f5f1', font: '13px "Special Elite", monospace', green: '#1f9d55', bike: '#f6f5f1' }
+};
+const miniLook = () => { const c = document.body.classList; return MINI_LOOKS[c.contains('t-chalk') ? 'chalk' : c.contains('t-scrap') ? 'scrap' : c.contains('t-type') ? 'type' : 'ink']; };
 function drawMini() {
+  const K = miniLook(), SQ = K.shape === 'square';
   const pr = devicePixelRatio || 1, D = mm.clientWidth; if (!D) return;
   if (mm.width !== D * pr) { mm.width = mm.height = D * pr; }
   const R = D / 2, sc = 1.15;
   mg.setTransform(pr, 0, 0, pr, 0, 0); mg.clearRect(0, 0, D, D);
-  mg.save(); mg.beginPath(); mg.arc(R, R, R - 3, 0, 7); mg.clip();
-  mg.fillStyle = '#3d3d3d'; mg.fillRect(0, 0, D, D);
+  mg.save(); mg.beginPath(); if (SQ) mg.rect(6, 6, D - 12, D - 12); else mg.arc(R, R, R - 3, 0, 7); mg.clip();
+  mg.fillStyle = K.sea; mg.fillRect(0, 0, D, D);
+  if (K.ruled) { mg.strokeStyle = 'rgba(13,13,13,.25)'; mg.lineWidth = 1; mg.beginPath(); for (let y = 4; y < D; y += 5) { mg.moveTo(0, y); mg.lineTo(D, y); } mg.stroke(); }
   mg.translate(R, R); mg.rotate(yaw); mg.scale(sc, sc); mg.translate(-player.x, -player.z);
-  mg.fillStyle = '#e8e5dd'; mg.beginPath(); land.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.fill();
-  mg.fillStyle = '#c9c5bb'; for (const p of piers) { mg.beginPath(); p.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.fill(); }
+  mg.fillStyle = K.land; mg.beginPath(); land.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.fill();
+  mg.fillStyle = K.pier; for (const p of piers) { mg.beginPath(); p.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.fill(); }
   const rad = R / sc + 10, seen = new Set();
-  mg.fillStyle = '#262626';
+  mg.fillStyle = K.bld; if (K.bldLine) { mg.strokeStyle = K.bldLine; mg.lineWidth = (K.chalky ? 1.3 : 1) / sc; mg.lineJoin = 'round'; }
   for (let cx = Math.floor((player.x - rad) / CELL); cx <= Math.floor((player.x + rad) / CELL); cx++)
     for (let cz = Math.floor((player.z - rad) / CELL); cz <= Math.floor((player.z + rad) / CELL); cz++) {
       const l = grid.get(cx + ',' + cz); if (!l) continue;
-      for (const s of l) { if (seen.has(s)) continue; seen.add(s); mg.beginPath(); s.P.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.fill(); }
+      for (const s of l) { if (seen.has(s)) continue; seen.add(s); mg.beginPath(); if (K.chalky) { const j = (x, z) => ((Math.sin(x * 3.1 + z * 1.7) * 43758) % 1) * .35; s.P.forEach(([x, z], i) => i ? mg.lineTo(x + j(x, z), z + j(z, x)) : mg.moveTo(x, z)); mg.closePath(); } else { s.P.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.closePath(); } mg.fill(); if (K.bldLine) mg.stroke(); }
     }
-  mg.beginPath(); mg.arc(0, 0, 3.2, 0, 7); mg.fill(); // tower
+  mg.fillStyle = K.chalky ? '#f2f2ee' : K.line; mg.beginPath(); mg.arc(0, 0, 3.2, 0, 7); mg.fill(); // tower
   mg.fillStyle = 'rgba(13,13,13,.5)'; mg.beginPath(); mg.rect(player.x - 400, player.z - 400, 800, 800); BOUND.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.closePath(); mg.fill('evenodd');
-  for (const c of traffic) { mg.save(); mg.translate(c.obj.position.x, c.obj.position.z); mg.rotate(-c.obj.rotation.y); mg.fillStyle = taxi && taxi.ent === c ? '#3fd47a' : '#8b8b8b'; mg.fillRect(-1, -2.2, 2, 4.4); mg.restore(); }
-  const dot = (x, z, c, r = 3) => { mg.fillStyle = c; mg.strokeStyle = '#0d0d0d'; mg.lineWidth = 1.2; mg.beginPath(); mg.arc(x, z, r, 0, 7); mg.fill(); mg.stroke(); };
+  for (const c of traffic) { mg.save(); mg.translate(c.obj.position.x, c.obj.position.z); mg.rotate(-c.obj.rotation.y); mg.fillStyle = taxi && taxi.ent === c ? K.green : K.car; mg.fillRect(-1, -2.2, 2, 4.4); mg.restore(); }
+  const dot = (x, z, c, r = 3) => { mg.fillStyle = c; mg.strokeStyle = K.line; mg.lineWidth = 1.2; mg.beginPath(); mg.arc(x, z, r, 0, 7); mg.fill(); mg.stroke(); };
   for (const m of markers) if (m.ring.visible) dot(m.g.position.x, m.g.position.z, '#f2c230');
-  if (S.interview !== 'done') dot(-8, -6, S.clues.brief ? '#3fd47a' : '#bdbdbd', 3.4);
+  if (S.interview !== 'done') dot(-8, -6, S.clues.brief ? K.green : '#bdbdbd', 3.4);
   if (!riding) { // your bicycle, where you left it
     const bx = bike.g.position.x, bz = bike.g.position.z;
     mg.save(); mg.translate(bx, bz); mg.rotate(-yaw); mg.lineCap = 'round';
-    for (const [w, c] of [[4.2, '#0d0d0d'], [1.8, '#f2efe6']]) { mg.strokeStyle = c; mg.lineWidth = w; mg.beginPath(); mg.arc(-3.2, 1.2, 2.2, 0, 7); mg.moveTo(5.4, 1.2); mg.arc(3.2, 1.2, 2.2, 0, 7); mg.moveTo(-3.2, 1.2); mg.lineTo(-.6, -1.8); mg.lineTo(2.2, -1.8); mg.lineTo(3.2, 1.2); mg.moveTo(-.6, -1.8); mg.lineTo(0, 1.2); mg.lineTo(-3.2, 1.2); mg.moveTo(2.2, -1.8); mg.lineTo(1.8, -3.2); mg.stroke(); }
+    for (const [w, c] of [[4.2, K.line], [1.8, K.bike]]) { mg.strokeStyle = c; mg.lineWidth = w; mg.beginPath(); mg.arc(-3.2, 1.2, 2.2, 0, 7); mg.moveTo(5.4, 1.2); mg.arc(3.2, 1.2, 2.2, 0, 7); mg.moveTo(-3.2, 1.2); mg.lineTo(-.6, -1.8); mg.lineTo(2.2, -1.8); mg.lineTo(3.2, 1.2); mg.moveTo(-.6, -1.8); mg.lineTo(0, 1.2); mg.lineTo(-3.2, 1.2); mg.moveTo(2.2, -1.8); mg.lineTo(1.8, -3.2); mg.stroke(); }
     mg.restore();
   }
   if (ROUTE && GOAL && !PUB.inside) { mg.lineJoin = mg.lineCap = 'round';
-    for (const [w, c] of [[6 / sc, '#0d0d0d'], [3.2 / sc, '#3fd47a']]) { mg.strokeStyle = c; mg.lineWidth = w; mg.beginPath(); ROUTE.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.stroke(); }
-    mg.fillStyle = '#3fd47a'; mg.strokeStyle = '#0d0d0d'; mg.lineWidth = 2 / sc; mg.beginPath(); mg.arc(GOAL.x, GOAL.z, 5 / sc, 0, 7); mg.fill(); mg.stroke(); }
+    if (K.chalky || K.tape) mg.setLineDash([5 / sc, 3 / sc]);
+    for (const [w, c] of [[6 / sc, K.line], [3.2 / sc, K.green]]) { mg.strokeStyle = c; mg.lineWidth = w; mg.beginPath(); ROUTE.forEach(([x, z], i) => i ? mg.lineTo(x, z) : mg.moveTo(x, z)); mg.stroke(); }
+    mg.setLineDash([]); mg.fillStyle = K.green; mg.strokeStyle = K.line; mg.lineWidth = 2 / sc; mg.beginPath(); mg.arc(GOAL.x, GOAL.z, 5 / sc, 0, 7); mg.fill(); mg.stroke(); }
   mg.restore();
   // objective arrow on the rim
   if (GOAL && !PUB.inside) {
     const dx = GOAL.x - player.x, dz = GOAL.z - player.z, d = Math.hypot(dx, dz);
-    const a = Math.atan2(dz, dx) + yaw, rr = Math.min(R - 12, d * sc);
-    mg.fillStyle = '#3fd47a'; mg.strokeStyle = '#0d0d0d'; mg.lineWidth = 2;
-    mg.save(); mg.translate(R + Math.cos(a) * rr, R + Math.sin(a) * rr); mg.rotate(a); mg.beginPath(); mg.moveTo(8, 0); mg.lineTo(-6, -6); mg.lineTo(-6, 6); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
+    const a = Math.atan2(dz, dx) + yaw, ca = Math.cos(a), sa = Math.sin(a);
+    // on a square map the arrow runs out to the edge of the square, not a circle
+    const lim = SQ ? (R - 16) / Math.max(Math.abs(ca), Math.abs(sa)) : R - 12, rr = Math.min(lim, d * sc);
+    mg.fillStyle = K.green; mg.strokeStyle = K.line; mg.lineWidth = 2;
+    mg.save(); mg.translate(R + ca * rr, R + sa * rr); mg.rotate(a); mg.beginPath(); mg.moveTo(8, 0); mg.lineTo(-6, -6); mg.lineTo(-6, 6); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
   }
   // player arrow (always faces up)
-  mg.fillStyle = '#fff'; mg.strokeStyle = '#0d0d0d'; mg.lineWidth = 2.5;
+  mg.fillStyle = K.me; mg.strokeStyle = K.line; mg.lineWidth = 2.5;
   mg.beginPath(); mg.moveTo(R, R - 9); mg.lineTo(R + 7, R + 7); mg.lineTo(R, R + 3); mg.lineTo(R - 7, R + 7); mg.closePath(); mg.stroke(); mg.fill();
-  mg.lineWidth = 5; mg.strokeStyle = '#0d0d0d'; mg.beginPath(); mg.arc(R, R, R - 4, 0, 7); mg.stroke();
-  mg.lineWidth = 2.5; mg.strokeStyle = '#ecebe6'; mg.beginPath(); mg.arc(R, R, R - 2, 0, 7); mg.stroke();
+  // the frame
+  if (SQ) {
+    mg.lineWidth = 6; mg.strokeStyle = K.rimOut; mg.strokeRect(4, 4, D - 8, D - 8);
+    mg.lineWidth = K.ruled ? 1.5 : 2; mg.strokeStyle = K.rimIn; mg.strokeRect(6.5, 6.5, D - 13, D - 13); if (K.ruled) mg.strokeRect(1.5, 1.5, D - 3, D - 3);
+    if (K.tape) { mg.fillStyle = 'rgba(226,212,160,.85)'; for (const [x, y, r] of [[R - 22, 2, -.06], [D - 30, D - 12, .5]]) { mg.save(); mg.translate(x + 22, y + 6); mg.rotate(r); mg.fillRect(-22, -7, 44, 14); mg.restore(); } }
+  } else if (K.chalky) {
+    mg.lineWidth = 6; mg.strokeStyle = K.rimIn; mg.beginPath(); mg.arc(R, R, R - 4, 0, 7); mg.stroke();
+    mg.strokeStyle = K.rimOut; mg.lineCap = 'round';
+    for (const [w, o, a0] of [[2.2, 2, .1], [1.2, 3.4, 2.3]]) { mg.lineWidth = w; mg.beginPath(); for (let t = 0; t <= 6.5; t += .1) { const rr = R - o + Math.sin(t * 7 + a0) * .7; const x = R + Math.cos(t + a0) * rr, y = R + Math.sin(t + a0) * rr; t ? mg.lineTo(x, y) : mg.moveTo(x, y); } mg.stroke(); }
+  } else {
+    mg.lineWidth = 5; mg.strokeStyle = K.rimIn; mg.beginPath(); mg.arc(R, R, R - 4, 0, 7); mg.stroke();
+    mg.lineWidth = 2.5; mg.strokeStyle = K.rimOut; mg.beginPath(); mg.arc(R, R, R - 2, 0, 7); mg.stroke();
+  }
   // north tick
-  const na = -Math.PI / 2 + yaw; mg.fillStyle = '#ecebe6'; mg.font = '13px Limelight, serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
-  mg.fillStyle = '#0d0d0d'; mg.beginPath(); mg.arc(R + Math.cos(na) * (R - 14), R + Math.sin(na) * (R - 14), 9, 0, 7); mg.fill();
-  mg.fillStyle = '#ecebe6'; mg.fillText('N', R + Math.cos(na) * (R - 14), R + Math.sin(na) * (R - 14) + 1);
+  const na = -Math.PI / 2 + yaw, nr = SQ ? (R - 18) / Math.max(Math.abs(Math.cos(na)), Math.abs(Math.sin(na))) : R - 14, nX = R + Math.cos(na) * nr, nY = R + Math.sin(na) * nr;
+  mg.font = K.font; mg.textAlign = 'center'; mg.textBaseline = 'middle';
+  mg.fillStyle = K.nBg; mg.beginPath(); if (SQ) mg.rect(nX - 8, nY - 8, 16, 16); else mg.arc(nX, nY, 9, 0, 7); mg.fill();
+  if (K.chalky) { mg.strokeStyle = K.rimOut; mg.lineWidth = 1.2; mg.stroke(); }
+  mg.fillStyle = K.nFg; mg.fillText('N', nX, nY + 1);
+  bikeTip();
+}
+
+// a reminder that the bicycle is there to be ridden: at the start, and whenever you're on foot near it
+let tipT0 = 0, tipOn = null;
+function bikeTip() {
+  const el = $('biketip'); if (!el) return; const now = performance.now();
+  if (S.mode === 'play' && !tipT0) tipT0 = now;
+  const near = !riding && bike.g.visible && Math.hypot(bike.g.position.x - player.x, bike.g.position.z - player.z) < 14;
+  const on = S.mode === 'play' && !riding && !PUB.inside && (near || (tipT0 && now - tipT0 < 25000));
+  if (on !== tipOn) { tipOn = on; el.classList.toggle('on', on); }
 }
 
 /* ---------- controls ---------- */
@@ -7684,7 +7769,7 @@ function G_IMG(px, col = 'green') { return `<img src="brand/greener-g-${col}.svg
     const data = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
     loadEl.textContent = 'Raising the buildings…';
     await new Promise(r => setTimeout(r, 30));
-    computeSeafront(data); pierStairs(); shelterStairs(data); westernTerrace(data); buildCity(data); busShelters(data); clockTower(); crimeScene(); pavilion(); { const c0 = circles.length, s0 = solids.length; pierEntrance(); pierFull(); pierMouth(); for (let i = c0; i < circles.length; i++) circles[i][3] = circles[i][3] || 'hi'; for (let i = s0; i < solids.length; i++) solids[i].lvl = 'hi'; } aquarium(); warMemorial(); landmarks(); pavilionGates(); pavilionPlanting(data); kerbsAndTrees(); cullStreetLamps(); quietMan(); chapterTwo(); regentCinema(); decorateFacades(); streetFurniture(); shopfronts(); gardens(); seafront(data); buildingSite(); livedIn(); streetPlates(data); tramLines(data); lanesDressing(data); lanesLife(data); shopSigns(); spawnGulls(); setupPlaces(); setupQuips(); setupDrunks(); fingerposts(data); routeGraph(data); deadEnds(data); streetDoors(); chapterThree(); promShelters(); streetLife(); steamVents(); pigeons(); dropLower(); updateLampLights();
+    computeSeafront(data); pierStairs(); shelterStairs(data); westernTerrace(data); buildCity(data); busShelters(data); clockTower(); crimeScene(); pavilion(); { const c0 = circles.length, s0 = solids.length; pierEntrance(); pierFull(); pierMouth(); for (let i = c0; i < circles.length; i++) circles[i][3] = circles[i][3] || 'hi'; for (let i = s0; i < solids.length; i++) solids[i].lvl = 'hi'; } aquarium(); warMemorial(); landmarks(); pavilionGates(); pavilionPlanting(data); kerbsAndTrees(); cullStreetLamps(); quietMan(); chapterTwo(); regentCinema(); decorateFacades(); streetFurniture(); shopfronts(); gardens(); seafront(data); buildingSite(); livedIn(); streetPlates(data); tramLines(data); lanesDressing(data); lanesLife(data); laneHouses(data); shopSigns(); spawnGulls(); setupPlaces(); setupQuips(); setupDrunks(); fingerposts(data); routeGraph(data); deadEnds(data); streetDoors(); chapterThree(); promShelters(); streetLife(); steamVents(); pigeons(); dropLower(); updateLampLights();
     { const [bx, bz] = findFree(15.5, -21.5); parkBike(bx, bz, 2.4); }
     scene.traverse(o => { if (o.isMesh && !o.castShadow && o.geometry && o.geometry.type !== 'BufferGeometry' && !o.isInstancedMesh && o !== moon) { o.castShadow = true; o.receiveShadow = true; } });
     // small things don't need to throw shadows: a bolt, a sign, a bottle each cost a draw in every shadow pass for nothing you'd see
@@ -7700,7 +7785,7 @@ startBtn.onclick = () => {
   S.mode = 'play'; objectives(); startAudio(); lockPointer();
   setTimeout(() => narrate(['intro1', 'intro2', 'intro3', 'intro4']), 400);
 };
-window.__game = { roadAt, enterLobby: () => enterLobby(), TRAMS, makeTram, RIGS, HUMAN, rubberWalk, updateRigs, QUIPS: () => QUIPS, SF, circles, solids, streetName, roadPt, probe: (x, z, lv) => { LEVEL = lv; const r = [groundAt(x, z, lv === "hi"), blocked(x, z)]; LEVEL = "hi"; return r; }, travel: () => { if (!TRAVEL) buildTravel(); return TRAVEL; }, travelTo: t => travelTo(t), handR, handL, THREE, camera, toonPerson, makeVehicle, scene, mountBike, summonTaxi, traffic, interact, S, player, setView(x, z, y, p) { player.set(x, 0, z); yaw = y; pitch = p; }, start: () => startBtn.onclick(), cityMap, ride, PLACES, startFight, playerPunch, lanesTarget, get fight() { return fight; } };
+window.__game = { roadAt, enterLobby: () => enterLobby(), TRAMS, makeTram, RIGS, HUMAN, rubberWalk, updateRigs, QUIPS: () => QUIPS, SF, circles, solids, streetName, roadPt, probe: (x, z, lv) => { LEVEL = lv; const r = [groundAt(x, z, lv === "hi"), blocked(x, z)]; LEVEL = "hi"; return r; }, travel: () => { if (!TRAVEL) buildTravel(); return TRAVEL; }, travelTo: t => travelTo(t), handR, handL, THREE, camera, toonPerson, makeVehicle, scene, mountBike, summonTaxi, traffic, interact, S, player, setView(x, z, y, p) { player.set(x, 0, z); yaw = y; pitch = p; }, start: () => startBtn.onclick(), cityMap, ride, PLACES, startFight, playerPunch, lanesTarget, get GDOOR() { return GDOOR; }, get fight() { return fight; } };
 window.__rd = (x, z) => roadAt(x, z) > .5 ? "R" : blockedPt(x, z) ? "#" : ".";
 
 // ---------- scene select: jump to any point in the story by playing the real steps quickly behind a curtain ----------

@@ -64,7 +64,7 @@ kbd{font:inherit;border:2px solid var(--paper);border-radius:6px;padding:0 6px;f
 .badge{position:absolute;top:128px;display:flex;align-items:center;gap:10px;transform:scale(.8);transform-origin:left top}
 .disc{width:74px;height:74px;border-radius:50%;background:var(--paper);border:4px solid var(--ink);box-shadow:0 0 0 3px var(--paper);display:grid;place-items:center}
 .ribbon{background:var(--ink);border:2px solid var(--paper);padding:2px 14px;font-family:Limelight,serif;font-size:22px;border-radius:4px;white-space:nowrap}
-#street{position:absolute;right:16px;top:236px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 0 0 2px var(--paper);padding:4px 16px;font-family:Limelight,serif;font-size:20px;border-radius:4px;white-space:nowrap;transition:opacity .4s}
+#street{position:absolute;right:101px;transform:translateX(50%);top:236px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 0 0 2px var(--paper);padding:4px 16px;font-family:Limelight,serif;font-size:20px;border-radius:4px;white-space:nowrap;transition:opacity .4s}
 #prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:var(--ink);border:2px solid var(--paper);border-radius:30px;padding:6px 18px;white-space:nowrap}
 #prompt kbd{background:var(--green);color:var(--ink);border-color:var(--ink)}
 #dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--paper);box-shadow:0 0 0 2px var(--ink)}
@@ -80,7 +80,7 @@ body.modal #sub,body.modal #prompt,body.modal #toast{display:none}
 #taxicard{position:fixed;inset:0;z-index:31;display:grid;place-items:center;font-family:Limelight,serif;font-size:clamp(34px,6vw,64px);color:var(--paper);text-align:center;padding:20px}
 .mapwrap{width:min(760px,86vw,calc((86vh - 250px) / .86))}
 #bigmap{width:100%;display:block;border-radius:10px;border:3px solid var(--paper);cursor:pointer}
-@media(max-width:600px){#mini{width:110px;height:110px}#street{font-size:14px;top:176px}.disc{width:54px;height:54px}.ribbon{font-size:17px}#sub{font-size:16px;bottom:150px}#tip{display:none}}
+@media(max-width:600px){#mini{width:110px;height:110px}#street{font-size:14px;top:176px;right:71px}#biketip{display:none}.disc{width:54px;height:54px}.ribbon{font-size:17px}#sub{font-size:16px;bottom:150px}#tip{display:none}}
 </style>
 <div id="hud" class="hide">
   <div id="obj"></div>
@@ -97,6 +97,7 @@ body.modal #sub,body.modal #prompt,body.modal #toast{display:none}
   </div>
   <canvas id="mini"></canvas>
   <div id="street">Queen's Road</div>
+  <div id="biketip">Your bicycle's parked nearby.<br>Walk up to it and press <kbd>E</kbd> to ride.</div>
 </div>
 
 <style>
@@ -142,7 +143,17 @@ body.modal #sub,body.modal #prompt,body.modal #toast{display:none}
 .badge{display:none!important}
 #obj .cluecount{margin:6px 0 0 22px;font-size:14px;color:var(--grey)}
 #obj .cluecount span{color:var(--green)}
-#obj b{font-family:Limelight,serif!important}
+#obj b{font-family:Limelight,serif!important;display:block;text-align:center;font-size:22px;padding:0 4px 5px;margin-bottom:6px;border-bottom:2px solid currentColor}
+#obj b::before{display:none!important}
+#obj ul,#obj .cluecount{margin-left:22px}
+#biketip{position:absolute;right:16px;top:290px;width:200px;box-sizing:border-box;padding:7px 12px;font-size:15px;line-height:1.3;text-align:center;background:#0d0d0dd9;color:var(--paper);border:2px solid var(--paper);border-radius:8px;opacity:0;transform:translateY(-6px);transition:opacity .6s,transform .6s;pointer-events:none}
+#biketip.on{opacity:1;transform:none}
+#biketip kbd{display:inline-block;background:var(--green);color:#0d0d0d;border-radius:4px;padding:0 6px;font-family:inherit;font-weight:bold}
+body.t-chalk #biketip{background:#1b1e1b;color:#f2f2ee;border:2px dashed #f2f2eeaa;border-radius:3px 7px 4px 6px;font-family:Schoolbell,cursive;font-size:17px;transform:rotate(-1.5deg) translateY(-6px)}
+body.t-chalk #biketip.on{transform:rotate(-1.5deg)}
+body.t-chalk #biketip kbd{background:transparent;color:var(--green);border:2px solid var(--green);border-radius:50%}
+body.t-scrap #biketip{background:#f6e27a;color:#1b1a18;border:0;border-radius:2px;box-shadow:2px 3px 0 #0007;font-family:"Gochi Hand",cursive;font-size:17px}
+body.t-type #biketip{background:#f1efe9;color:#0d0d0d;border:0;border-radius:1px;box-shadow:0 0 0 1px #0d0d0d22,3px 4px 0 #000b;font-family:"Special Elite",monospace;font-size:13px}
 
 /* ---- Chalkboard: black slate, chalk-white hand lettering, wobbly drawn borders ---- */
 body.t-chalk{--paper:#f2f2ee;--ink:#141614;--grey:#a9aca6}
@@ -153,8 +164,8 @@ body.t-chalk #obj li::before{content:"";position:absolute;left:-20px;top:5px;wid
 body.t-chalk #obj li.done{color:#9a9d97;text-decoration:line-through 2px #f2f2eeaa}
 body.t-chalk #obj li.done::after{content:"\2713";position:absolute;left:-19px;top:-4px;color:var(--green);font-size:18px}
 body.t-chalk #obj li.new{color:var(--green)}
-body.t-chalk #obj b::before{border-color:#f2f2ee;background:transparent}
-body.t-chalk #street{font-size:22px;padding:6px 18px;transform:rotate(1.5deg)}
+body.t-chalk #obj b{border-bottom:2px dashed #f2f2eebb;font-size:23px}
+body.t-chalk #street{font-size:22px;padding:6px 18px;transform:translateX(50%) rotate(1.5deg)}
 body.t-chalk #prompt kbd{background:transparent;color:var(--green);border:2px solid var(--green);border-radius:50%;padding:0 7px}
 body.t-chalk .mini-b{font-size:15px}
 body.t-chalk #settings h3{font-family:Schoolbell,cursive;font-size:21px;color:#f2f2ee;border-bottom:2px dashed #f2f2ee66}
@@ -178,7 +189,7 @@ body.t-scrap #obj ul{font-size:19px;line-height:1.2}
 body.t-scrap #obj li.done{color:#8a8477;text-decoration:line-through 2px #1b1a18aa}
 body.t-scrap #obj li.new{color:#1d7f45}
 body.t-scrap #obj .cluecount span{color:#1d7f45}
-body.t-scrap #street{background:#eadfbf;color:#1b1a18;border:0;border-radius:2px;box-shadow:2px 3px 0 #0007;font-family:"Special Elite",monospace;font-size:17px;letter-spacing:.04em;transform:rotate(2deg);padding:6px 18px 6px 26px;-webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) left/100% 100% no-repeat}
+body.t-scrap #street{background:#eadfbf;color:#1b1a18;border:0;border-radius:2px;box-shadow:2px 3px 0 #0007;font-family:"Special Elite",monospace;font-size:17px;letter-spacing:.04em;transform:translateX(50%) rotate(2deg);padding:6px 18px 6px 26px;-webkit-mask:radial-gradient(circle 6px at 0 50%,#0000 98%,#000) left/100% 100% no-repeat}
 body.t-scrap #prompt{background:#f6e27a;color:#1b1a18;border:0;border-radius:2px;box-shadow:2px 3px 0 #0007;font-family:"Gochi Hand",cursive;font-size:19px;transform:translateX(-50%) rotate(-2deg)}
 body.t-scrap #prompt kbd{background:#1d7f45;color:#f6f1e3;border-color:#1b1a18}
 body.t-scrap #toast{background:#f6f1e3;color:#1b1a18;border:0;border-radius:2px;box-shadow:3px 4px 0 #0007;font-family:"Gochi Hand",cursive;font-size:20px}
