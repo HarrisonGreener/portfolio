@@ -3546,13 +3546,18 @@ function makeTram(i) {
   const ad = canvasTex(512, 64, (c, w, h) => { c.fillStyle = '#e8dfc8'; c.fillRect(0, 0, w, h); c.fillStyle = '#7a1c16'; c.font = 'bold 40px Georgia'; c.textAlign = 'center'; c.fillText(['GLOSSOP’S COCOA · THE NATION’S NIGHTCAP', 'SANS SERIF STOUT · GOOD FOR YOU', 'ZEPHYR SOAP · WASHES WHITER'][i % 3], w / 2, 46); });
   for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(.06, .7, L - 1.4), cream, sx * W / 2, 3.25, 0); add(new THREE.PlaneGeometry(L - 1.6, .55), toon(0xffffff, { map: ad }), sx * (W / 2 + .04), 3.25, 0).rotation.y = sx * Math.PI / 2; }
   for (const sz of [-1, 1]) add(new THREE.BoxGeometry(W, .7, .06), cream, 0, 3.25, sz * (L / 2 - .7));
-  for (let k = -2; k <= 2; k++) add(new THREE.BoxGeometry(1.6, .1, .4), toon(0x5a4632), 0, 3.0, k * 1.3);       // garden seats
+  // the top deck closed in, as on the later Brighton cars: a lit saloon with passengers in the windows, under a red roof
+  const pax = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#f2cf86'; c.fillRect(0, 0, w, h); c.fillStyle = '#3a2c20'; for (let k = 0; k < 5; k++) { if (k === 2) continue; const x = 26 + k * 50; c.beginPath(); c.arc(x, 30, 9, 0, 7); c.fill(); c.fillRect(x - 14, 40, 28, 24); if (k % 2) { c.fillRect(x - 13, 18, 26, 4); c.fillRect(x - 8, 12, 16, 7); } } });
+  const paxM = new THREE.MeshBasicMaterial({ map: pax });
+  for (let k = -2; k <= 2; k++) for (const sx of [-1, 1]) add(new THREE.PlaneGeometry(1.05, .55), paxM, sx * (W / 2 + .01), 3.92, k * 1.25).rotation.y = sx * Math.PI / 2;
+  for (const sx of [-1, 1]) for (let k = -2; k <= 3; k++) add(new THREE.BoxGeometry(.05, .62, .14), cream, sx * W / 2, 3.92, k * 1.25 - .625);
+  add(new THREE.BoxGeometry(W + .08, .14, L - 1.3), red, 0, 4.3, 0); for (const sz of [-1, 1]) add(new THREE.BoxGeometry(W, .62, .06), cream, 0, 3.92, sz * (L / 2 - .7));
   // route board and fleet number
   const rb = canvasTex(256, 48, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2ead4'; c.font = 'bold 30px Arial'; c.textAlign = 'center'; c.fillText(['AQUARIUM · HOVE', 'PALACE PIER · KEMP TOWN', 'OLD STEINE'][i % 3], w / 2, 34); });
-  for (const sz of [-1, 1]) { const b = add(new THREE.PlaneGeometry(1.6, .3), new THREE.MeshBasicMaterial({ map: rb }), 0, 3.75, sz * (L / 2 - .66)); if (sz < 0) b.rotation.y = Math.PI; }
+  for (const sz of [-1, 1]) { const b = add(new THREE.PlaneGeometry(1.6, .3), new THREE.MeshBasicMaterial({ map: rb }), 0, 3.92, sz * (L / 2 - .74)); if (sz < 0) b.rotation.y = Math.PI; }
   // trolley pole up to the wire
-  const pole = new THREE.Group(); pole.position.set(0, 3.0, 0); g.add(pole); const pl = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 5.2, 6), dark); pl.position.set(0, 2.6, 0); pole.add(pl); pole.rotation.x = .82;
-  add(new THREE.BoxGeometry(.6, .3, .6), dark, 0, 3.05, 0);
+  const pole = new THREE.Group(); pole.position.set(0, 4.37, 0); g.add(pole); const pl = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 3.2, 6), dark); pl.position.set(0, 1.6, 0); pole.add(pl); pole.rotation.x = .82;
+  add(new THREE.BoxGeometry(.6, .2, .6), dark, 0, 4.42, 0);
   pole.userData.dyn = true; bakeStatic(g);
   g.userData.pole = pole; g.userData.half = L / 2;
   return g;
@@ -3707,7 +3712,10 @@ function lanesLife(data) {
           if (l && r && l + r > 2.4 && l + r < 12) { accB = 0; nBunt++;
             const A = [x + px * l, 4.7 + (nBunt % 3) * .25, z + pz * l], B = [x - px * r, 4.6 + ((nBunt + 1) % 3) * .25, z - pz * r], span = l + r, sag = .35 + span * .04, n = Math.max(3, Math.floor(span / .42));
             const pt = s => [A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s - sag * 4 * s * (1 - s), A[2] + (B[2] - A[2]) * s];
+            const wash = nBunt % 2 === 0;   // every other span is somebody's washing line instead of bunting
             for (let k = 0; k < n; k++) { const p0 = pt(k / n), p1 = pt((k + .7) / n), pm = pt((k + .35) / n); lineP.push(...pt(k / n), ...pt((k + 1) / n));
+              if (wash) { if ((k + nBunt) % 3 === 2) continue; const kind = (k * 7 + nBunt) % 4, c = [[.86, .85, .8], [.7, .72, .74], [.62, .68, .78], [.55, .5, .46]][(k + nBunt) % 4], dh = kind === 1 ? .75 : kind === 2 ? .3 : .5, q0 = pt(k / n), q1 = pt((k + (kind === 1 ? .45 : .85)) / n);
+                const a0 = q0, b0 = q1, a1 = [q0[0], q0[1] - dh, q0[2]], b1 = [q1[0], q1[1] - dh * (kind === 3 ? .8 : 1), q1[2]]; bverts.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1); for (let v = 0; v < 6; v++) bcols.push(...c); continue; }
               const c = PAL[(k + nBunt) % PAL.length]; bverts.push(...p0, ...p1, pm[0], pm[1] - .32, pm[2]); bcols.push(...c, ...c, ...c); } } }
         if (acc < 5) continue;
         // ---- a shopfront on one side or the other, wherever there is a clear wall
@@ -5913,7 +5921,7 @@ function chapterThree() {
           for (const sd of [-.19, .19]) { const m = new THREE.Mesh(gm, mm); m.rotation.set(-Math.PI / 2, 0, -Math.atan2(dx, dz) + wob); m.position.set(x - dz * sd, .07, z + dx * sd); DM.add(m); } } }
       DM.visible = false; FX.push(() => { DM.visible = !!S.tramp; }); CH3.drag = path; } }
   CH3.ok = true;
-  buildTunnel(); zaraArch(); buildBallroom(); siteFinale();
+  buildTunnel(); zaraArch(); buildBallroom(); siteFinale(); streetStalls();
 }
 const lookingAt = (d) => { const h = CH3.ry + d.state * Math.PI / 2, df = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   if (df(h, CH3.domeDir) < Math.PI / 4 + .01) return 'towards the Dome, the Prince\u2019s old stables'; if (df(h, CH3.pavDir) < Math.PI / 4) return 'at the Pavilion';
@@ -6065,6 +6073,29 @@ function zaraArch() {
   for (let i = circles.length - 1; i >= 0; i--) { const c2 = circles[i]; if (c2[3] === 'lo' && Math.hypot(c2[0] - (x + sx * 1.8), c2[1] - (z + sz * 1.8)) < 1.6) circles.splice(i, 1); }
   const cR = Math.cos(G.rotation.y), sR = Math.sin(G.rotation.y);
   CH3.zara = { fx: x + sx * 1.8, fz: z + sz * 1.8, sx: x + cR * -(OW / 2 + .75) + sx * 1.4, sz: z - sR * -(OW / 2 + .75) + sz * 1.4 };
+}
+
+/* street stalls from the concept: a newspaper stand by the Clock Tower under a striped awning, and a whelk stall down on the lower prom */
+function streetStalls() {
+  const stall = (x, z, ry, y0, o) => { const G = new THREE.Group(); G.position.set(x, y0, z); G.rotation.y = ry; scene.add(G); const A = (geo, m, px, py, pz) => { const q = new THREE.Mesh(geo, m); q.position.set(px, py, pz); q.castShadow = true; G.add(q); return q; };
+    const wood = toon(o.wood, { detail: 'wood' }), canvasM = toon(0xffffff, { map: o.awn, side: THREE.DoubleSide });
+    A(new THREE.BoxGeometry(1.6, .95, .7), wood, 0, .48, 0); A(new THREE.BoxGeometry(1.7, .05, .8), toon(0x2a1a10), 0, .97, 0);
+    for (const sx of [-.78, .78]) A(new THREE.BoxGeometry(.06, 2.2, .06), toon(0x2a2a2a), sx, 1.1, -.32);
+    const aw = A(new THREE.PlaneGeometry(1.9, 1.1), canvasM, 0, 2.25, .1); aw.rotation.x = -1.05;
+    const sg = A(new THREE.PlaneGeometry(1.5, .4), new THREE.MeshBasicMaterial({ map: o.sign }), 0, .62, .36);
+    o.dress(A); const v = toonPerson(o.who, { seed: o.seed, noProp: true }); v.g.position.set(x - Math.sin(ry) * .75, y0, z - Math.cos(ry) * .75); v.g.rotation.y = ry; scene.add(v.g);
+    circles.push([x, z, 1.0, o.lvl], [v.g.position.x, v.g.position.z, .4, o.lvl]); occupied.push([x, z, 2]); return G; };
+  const stripes = (a, b) => canvasTex(128, 64, (c, w, h) => { for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? a : b; c.fillRect(k * 16, 0, 16, h); } c.fillStyle = 'rgba(0,0,0,.15)'; c.fillRect(0, h - 6, w, 6); });
+  // the newspaper stand: somewhere clear on the pavement round the Clock Tower
+  let spot = null; for (let r = 11; r < 20 && !spot; r += 1.5) for (let a = 0; a < 6.28 && !spot; a += .35) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if (roadAt(x, z) < .1 && !blockedPt(x, z) && !blockedPt(x + 1, z) && !blockedPt(x - 1, z) && !occupied.some(([ox, oz, rr]) => Math.hypot(x - ox, z - oz) < rr + 1.5)) spot = [x, z, Math.atan2(-x, -z)]; }
+  if (spot) stall(spot[0], spot[1], spot[2], 0, { wood: 0x3a2a1a, lvl: undefined, who: 'newsboy', seed: 51, awn: stripes('#2c5a3a', '#e8e0cc'),
+    sign: canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#f2ead4'; c.fillRect(0, 0, w, h); c.fillStyle = '#111'; c.font = 'bold 26px Georgia'; c.textAlign = 'center'; c.fillText('EVENING ARGUS', w / 2, 28); c.fillStyle = '#8e231b'; c.font = 'bold 18px Arial'; c.fillText('BRIGHTON STORM LATEST', w / 2, 52); }),
+    dress: A => { for (let k = 0; k < 4; k++) A(new THREE.BoxGeometry(.38, .06 + k * .01, .28), toon(0xe8e2d2), -.55 + k * .37, 1.02 + k * .005, 0); const bd = A(new THREE.BoxGeometry(.5, .75, .04), toon(0xf2ead4), .95, .45, .45); bd.rotation.x = -.15; } });
+  // the whelk stall on the lower prom, a little way along from Zara's arch
+  const e = zaraSite && zaraSite(); if (e) { const sx = -e[5], sz = -e[6], ux = -sz, uz = sx, x = e[0] + sx * 3.2 + ux * 9, z = e[1] + sz * 3.2 + uz * 9;
+    stall(x, z, Math.atan2(sx, sz), SF.LOW, { wood: 0xe8e2d2, lvl: 'lo', who: 'gent', seed: 57, awn: stripes('#e8e8e8', '#1d3a5f'),
+      sign: canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#1d3a5f'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2ead4'; c.font = 'bold 22px Georgia'; c.textAlign = 'center'; c.fillText('WHELKS · COCKLES', w / 2, 28); c.font = 'italic 18px Georgia'; c.fillText('jellied eels · 2d a cup', w / 2, 52); }),
+      dress: A => { for (let k = 0; k < 5; k++) { A(new THREE.CylinderGeometry(.09, .06, .07, 12), toon(0xf4f2ea), -.6 + k * .3, 1.03, .05); A(new THREE.SphereGeometry(.07, 8, 6), toon(0x8a7a5a), -.6 + k * .3, 1.07, .05).scale.y = .4; } A(new THREE.CylinderGeometry(.04, .04, .2, 8), toon(0x9a6a2a), .7, 1.1, -.15); } }); }
 }
 /* the designer, at midnight on the Churchill Square site, sat on a stack of girders under a work lamp, drawing */
 
@@ -6585,7 +6616,7 @@ function regentCinema() {
   for (const x of [-2.4, -.8, .8, 2.4]) { add(new THREE.BoxGeometry(1.4, 2.6, .1), toon(0x2a201a), x, 1.6, .14); add(new THREE.PlaneGeometry(1.1, 1.2), lit, x, 2.1, .2); }
   // canopy over the pavement with the bill on its face
   add(new THREE.BoxGeometry(W - .4, .7, 3), dark, 0, 3.75, 1.5);
-  const bill = canvasTex(1024, 96, (c, ww, h) => { c.fillStyle = '#f2ead4'; c.fillRect(0, 0, ww, h); c.fillStyle = '#121212'; c.font = 'bold 54px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('THE MALTESE BRIEF  ·  NIGHT MUST FALL', ww / 2, 68); });
+  const bill = canvasTex(1024, 96, (c, ww, h) => { c.fillStyle = '#f2ead4'; c.fillRect(0, 0, ww, h); c.fillStyle = '#121212'; c.font = 'bold 54px Arial Black, Arial'; c.textAlign = 'center'; c.fillText('NOW SHOWING: THE 39 STEPS  ·  THE MALTESE BRIEF', ww / 2, 68, ww - 40); });
   add(new THREE.PlaneGeometry(W - .8, .55), new THREE.MeshBasicMaterial({ map: bill }), 0, 3.75, 3.01);
   const bulbs = [], bg = new THREE.SphereGeometry(.06, 6, 5);
   for (let x = -(W - .4) / 2; x <= (W - .4) / 2; x += .3) for (const y of [3.45, 4.05]) bulbs.push([x, y, 3.03]);
