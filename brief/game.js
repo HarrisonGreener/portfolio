@@ -1541,6 +1541,10 @@ function roadSurface() {
   // lanes and mews that stop just short of a street get joined onto it
   for (const w of vehWays) { if (w.t !== 'service' || w.skip) continue;
     [w.P[0], w.P[w.P.length - 1]].forEach((e, i) => { const bp = w.ends[i]; if (bp && bp[2] > .3) { a.lineWidth = w.w / res; a.beginPath(); a.moveTo((e[0] - x0) / res, (e[1] - z0) / res); a.lineTo((bp[0] - x0) / res, (bp[1] - z0) / res); a.stroke(); } }); }
+  // the promenade footway carries straight on along the top of the sea wall across the land end of the pier: no road runs up to the planks
+  if (SF.pa && SF.wall) { const A2 = SF.pa, Wf = 6.2, band = SF.wall.filter(e => { const sv = (e[0] - A2.T[0]) * A2.d[0] + (e[1] - A2.T[1]) * A2.d[1], hv = (e[0] - A2.T[0]) * A2.p[0] + (e[1] - A2.T[1]) * A2.p[1]; return hv > -A2.R - 7 && hv < A2.R + 8 && Math.abs(sv - A2.sEdge(hv) - .4) < 2.5; });
+    if (band.length > 2) { a.fillStyle = '#000'; a.beginPath(); band.forEach((e, k) => { const x = (e[0] - e[5] * .6 - x0) / res, z = (e[1] - e[6] * .6 - z0) / res; k ? a.lineTo(x, z) : a.moveTo(x, z); });
+      for (let k = band.length - 1; k >= 0; k--) { const e = band[k]; a.lineTo((e[0] + e[5] * Wf - x0) / res, (e[1] + e[6] * Wf - z0) / res); } a.closePath(); a.fill(); } }
   // the Clock Tower stands on its own paved island
   a.fillStyle = '#000'; a.beginPath(); a.arc((0 - x0) / res, (0 - z0) / res, 6.5 / res, 0, Math.PI * 2); a.fill();
   // round the corners where streets meet, the way a kerb line really curves
@@ -2871,12 +2875,6 @@ function pierMouth() { const PA = SF.pa; if (!PA) return; const archS = PA.sMax 
       for (const tx of [-6.3, -3.3, 3.3, 6.3]) { A(new THREE.BoxGeometry(.5, 1.0, .5), toon(0x5a3a22, { detail: 'wood' }), tx, .5, 0); for (let k = 0; k < 3; k++) { const arm = A(new THREE.BoxGeometry(.7, .04, .04), white, tx + .1, .85, 0); arm.rotation.y = k * 2.09; }
         circles.push([...Wp(tx, 0), .45, 'hi']); }
       const EL = new THREE.PointLight(0xffd59a, 10, 18, 1.5); const [lx, lz] = Wp(0, -1.5); EL.position.set(lx, 4.5, lz); EL.userData.noDrop = true; scene.add(EL); bakeStatic(E);
-      // a raised paved apron along the land end of the pier, kerbed on the road side, so the road stops short and the pavement meets the planks
-      { const ap = [], H0 = PA.R + 3.5, Dp = 6.5; for (let h = -H0; h <= H0 + .01; h += 1) ap.push(PA.P(PA.sEdge(h) + .35, h)); for (let h = H0; h >= -H0 - .01; h -= 1) ap.push(PA.P(PA.sEdge(h) + .35 - Dp, h));
-        const pm = flatShape(ap, .12, SCAN.concrete_tiles ? new THREE.Color(1.35, 1.58, 1.9) : 0xffffff, scanMat('concrete_tiles', flagTexture, 1.5)); pm.userData.noDrop = true; pm.renderOrder = 1; scene.add(pm);
-        const kerbM = toon(0xbdb6a6, { detail: 'stone' }), KG = new THREE.Group(); KG.userData.noDrop = true; scene.add(KG);
-        const kerb = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .05) return; const k = new THREE.Mesh(new THREE.BoxGeometry(.25, .16, L + .02), kerbM); k.position.set((a[0] + b[0]) / 2, .06, (a[1] + b[1]) / 2); k.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); k.castShadow = k.receiveShadow = true; KG.add(k); };
-        const n = ap.length / 2; for (let k = n; k < ap.length - 1; k++) kerb(ap[k], ap[k + 1]); kerb(ap[n - 1], ap[n]); kerb(ap[ap.length - 1], ap[0]); }
       }
 function pierFull() {
   const P = piers.find(p => p.length > 40) || piers[0]; if (!P) return;
@@ -4957,7 +4955,8 @@ function endFight(won) {
 let fightDone = false, DETFP = null; const OUTL = { t: 0 }, RAIN = { amt: 1, g: null };
 // the detective's own rigged body, seen from behind his eyes: it fights, and between fights its right hand holds the torch
 function ensureDETFP() { if (DETFP) return DETFP; if (!HUMAN.male) return null;
-  DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true, noGloves: true, coatCol: 0x2a2a2a });   // the same charcoal coat as the torch arm const bo = DETFP.rig.bones;
+  DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true, noGloves: true, coatCol: 0x2a2a2a });
+  const bo = DETFP.rig.bones;   // the same charcoal coat as the torch arm
   bo.Head.scale.setScalar(.001); for (const n of ['thigh_l', 'thigh_r']) if (bo[n]) bo[n].scale.setScalar(.001);   // no head in the way, no legs left standing still while he walks
   DETFP.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); scene.add(DETFP.g);
   DETFP.g.updateMatrixWorld(true); DETFP.eye = bo.Head.getWorldPosition(new THREE.Vector3()).y - DETFP.g.position.y - .06; DETFP.rig.grip = [1, 1];
@@ -7467,7 +7466,7 @@ startBtn.onclick = () => {
   S.mode = 'play'; objectives(); startAudio(); lockPointer();
   setTimeout(() => narrate(['intro1', 'intro2', 'intro3', 'intro4']), 400);
 };
-window.__game = { TRAMS, makeTram, RIGS, HUMAN, rubberWalk, updateRigs, QUIPS: () => QUIPS, SF, circles, solids, streetName, roadPt, probe: (x, z, lv) => { LEVEL = lv; const r = [groundAt(x, z, lv === "hi"), blocked(x, z)]; LEVEL = "hi"; return r; }, travel: () => { if (!TRAVEL) buildTravel(); return TRAVEL; }, travelTo: t => travelTo(t), handR, handL, THREE, camera, toonPerson, makeVehicle, scene, mountBike, summonTaxi, traffic, interact, S, player, setView(x, z, y, p) { player.set(x, 0, z); yaw = y; pitch = p; }, start: () => startBtn.onclick(), cityMap, ride, PLACES, startFight, playerPunch, lanesTarget, get fight() { return fight; } };
+window.__game = { roadAt, TRAMS, makeTram, RIGS, HUMAN, rubberWalk, updateRigs, QUIPS: () => QUIPS, SF, circles, solids, streetName, roadPt, probe: (x, z, lv) => { LEVEL = lv; const r = [groundAt(x, z, lv === "hi"), blocked(x, z)]; LEVEL = "hi"; return r; }, travel: () => { if (!TRAVEL) buildTravel(); return TRAVEL; }, travelTo: t => travelTo(t), handR, handL, THREE, camera, toonPerson, makeVehicle, scene, mountBike, summonTaxi, traffic, interact, S, player, setView(x, z, y, p) { player.set(x, 0, z); yaw = y; pitch = p; }, start: () => startBtn.onclick(), cityMap, ride, PLACES, startFight, playerPunch, lanesTarget, get fight() { return fight; } };
 window.__rd = (x, z) => roadAt(x, z) > .5 ? "R" : blockedPt(x, z) ? "#" : ".";
 
 // ---------- scene select: jump to any point in the story by playing the real steps quickly behind a curtain ----------
