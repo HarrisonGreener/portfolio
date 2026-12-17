@@ -4870,7 +4870,7 @@ function endFight(won) {
   if (won) { fightDone = true; if (f) { scene.remove(f.h.g); if (PUB.man) { const m = PUB.man; m.g.visible = true; sitDazed(m); } } fight = null; S.mode = 'play'; S.pub = true; unlock('chips'); if (PIER_CHIPS) GOAL = new THREE.Vector3(PIER_CHIPS.fx, 0, PIER_CHIPS.fz); objectives(); }
   else { if (f) scene.remove(f.h.g); fight = null; S.mode = 'play'; if (PUB.man) PUB.man.g.visible = true; }
 }
-let fightDone = false, DETFP = null;
+let fightDone = false, DETFP = null; const OUTL = { t: 0 };
 // the detective's own rigged body, seen from behind his eyes: it fights, and between fights its right hand holds the torch
 function ensureDETFP() { if (DETFP) return DETFP; if (!HUMAN.male) return null;
   DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true, noGloves: true }); const bo = DETFP.rig.bones;
@@ -6702,7 +6702,17 @@ function pubInterior() {
     const fr = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#5a2a12'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a1206'; c.lineWidth = 4; for (let x = 4; x < w; x += 42) c.strokeRect(x, 8, 36, h - 16); }); fr.wrapS = THREE.RepeatWrapping; fr.repeat.set(bl / 1.6, 1);
     add(new THREE.PlaneGeometry(bl, 1.0), toon(0xffffff, { map: fr }), bx, .55, bz + .38);
     const rail = add(new THREE.CylinderGeometry(.03, .03, bl, 8), M.brass, bx, .22, bz + .52); rail.rotation.z = Math.PI / 2;
-    for (let k = 0; k < 5; k++) { const px = bx - 2 + k * .9; add(new THREE.CylinderGeometry(.05, .07, .22, 10), M.brass, px, 1.25, bz + .1); add(new THREE.CylinderGeometry(.035, .03, .42, 8), toon(0xf1e6d0), px, 1.55, bz + .12).rotation.x = -.15; add(new THREE.SphereGeometry(.045, 8, 6), toon(0x1d1d1d), px, 1.77, bz + .15); }
+    { // hand pumps, as in an old English pub: a brass collar on the bar top, a tall turned handle (polished wood, a brass ferrule, a ceramic pull with the brewery's badge), a swan-neck spout and a drip tray
+      const hw = toon(0x4a2412, { detail: 'wood' }), cer = toon(0xf1e8d4), badgeT = canvasTex(128, 64, (c, w, h) => { ['#8e231b', '#1d3a5f', '#2c5a3a', '#6a4a1a', '#1c1c1c'].forEach((col, k) => { c.fillStyle = col; c.fillRect(k * 25.6, 0, 25.6, h); c.fillStyle = '#e8c46a'; c.beginPath(); c.arc(k * 25.6 + 12.8, 32, 8, 0, 7); c.fill(); }); });
+      add(new THREE.BoxGeometry(4.6, .03, .32), M.brass, bx - .2, 1.15, bz + .1);   // the brass drip tray along the front of the pumps
+      for (let k = 0; k < 5; k++) { const px = bx - 2 + k * .9, P = new THREE.Group(); P.position.set(px, 1.15, bz + .1); P.rotation.x = -.08; G.add(P);
+        add(new THREE.CylinderGeometry(.065, .085, .06, 16), M.brass, 0, .03, 0, P); add(new THREE.CylinderGeometry(.04, .05, .12, 12), M.brass, 0, .12, 0, P);
+        add(new THREE.CylinderGeometry(.022, .03, .06, 10), M.brass, 0, .2, 0, P);
+        add(new THREE.LatheGeometry([[.012, 0], [.024, .02], [.02, .1], [.03, .18], [.032, .27], [.026, .33], [.018, .36]].map(([r, y]) => new THREE.Vector2(r, y)), 14), hw, 0, .23, 0, P);
+        add(new THREE.CylinderGeometry(.03, .03, .02, 12), M.brass, 0, .59, 0, P);
+        const top = add(new THREE.CylinderGeometry(.03, .026, .09, 12), cer, 0, .645, 0, P); add(new THREE.SphereGeometry(.03, 12, 8), cer, 0, .69, 0, P);
+        const bd = add(new THREE.PlaneGeometry(.05, .06), toon(0xffffff, { map: badgeT }), 0, .64, .032, P); const uv = bd.geometry.attributes.uv; for (let q = 0; q < uv.count; q++) uv.setX(q, (k + uv.getX(q)) / 5);
+        const sp = add(new THREE.TorusGeometry(.05, .01, 6, 10, Math.PI), M.brass, 0, .1, .05, P); sp.rotation.y = Math.PI / 2; } }
     solid(bx, bz, bl / 2 + .1, .5);
     // back bar
     const by = -D / 2 + .35; add(new THREE.BoxGeometry(bl, .95, .6), M.mahog, bx, .48, by); add(new THREE.BoxGeometry(bl, .05, .65), M.top, bx, .97, by);
@@ -6723,9 +6733,15 @@ function pubInterior() {
   const fire = { x: -W / 2 + .45, z: -1.5 }; { add(new THREE.BoxGeometry(.6, H, 2.4), M.mahog, fire.x - .05, H / 2, fire.z); add(new THREE.BoxGeometry(.1, 1.1, 1.2), toon(0x111111), fire.x + .27, .55, fire.z);
     add(new THREE.BoxGeometry(.5, .1, 2.6), M.top, fire.x + .1, 1.3, fire.z); add(new THREE.BoxGeometry(.06, 1.1, 1.5), M.brass, fire.x + .28, 2.1, fire.z); add(new THREE.PlaneGeometry(1.3, .95), toon(0xb59060, { emissive: 0x4a3010, emissiveIntensity: .6 }), fire.x + .32, 2.1, fire.z).rotation.y = Math.PI / 2;
     add(new THREE.BoxGeometry(.2, .3, .25), toon(0x2a1408), fire.x + .1, 1.5, fire.z); add(new THREE.CircleGeometry(.08, 16), toon(0xf4efe2), fire.x + .21, 1.53, fire.z).rotation.y = Math.PI / 2;
-    const flames = []; for (let k = 0; k < 4; k++) { const f = add(new THREE.ConeGeometry(.12 + (k % 2) * .05, .5, 8), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xffa030 : 0xffd060 }), fire.x + .3, .35, fire.z - .3 + k * .2); flames.push(f); }
+    // the fire: a bed of glowing coals in the grate, tongues of flame drawn as soft sprites that lick and shrink, sparks drifting up the chimney
+    const flameT = canvasTex(64, 128, (c, w, h) => { const g = c.createRadialGradient(32, 100, 2, 32, 90, 60); g.addColorStop(0, 'rgba(255,250,210,1)'); g.addColorStop(.25, 'rgba(255,200,90,.95)'); g.addColorStop(.6, 'rgba(255,110,30,.6)'); g.addColorStop(1, 'rgba(180,40,10,0)'); c.fillStyle = g;
+      c.beginPath(); c.moveTo(32, 4); c.bezierCurveTo(44, 40, 60, 70, 52, 104); c.quadraticCurveTo(32, 126, 12, 104); c.bezierCurveTo(4, 70, 20, 40, 32, 4); c.fill(); });
+    for (let k = 0; k < 9; k++) { const coal = add(new THREE.DodecahedronGeometry(.07 + (k % 3) * .02, 0), new THREE.MeshBasicMaterial({ color: k % 3 ? 0x7a1a08 : 0xff6a1a }), fire.x + .25 + (k % 3) * .06, .12 + (k % 2) * .04, fire.z - .35 + k * .09); coal.rotation.set(k, k * 2, 0); }
+    const flames = []; for (let k = 0; k < 7; k++) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameT, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.set(X + fire.x + .3, .32, Z + fire.z - .36 + k * .12); f.scale.set(.2, .42, 1); f.userData.ph = k * 1.9; scene.add(f); flames.push(f); }
+    const sparks = []; for (let k = 0; k < 10; k++) { const sp = new THREE.Mesh(new THREE.SphereGeometry(.008, 4, 3), new THREE.MeshBasicMaterial({ color: 0xffb060 })); sp.userData.ph = k / 10; scene.add(sp); sparks.push(sp); }
+    FX.push(t => { if (!PUB.inside) return; for (const sp of sparks) { const f = (t * .35 + sp.userData.ph) % 1; sp.position.set(X + fire.x + .3 + Math.sin(t * 3 + sp.userData.ph * 20) * .05, .3 + f * 1.1, Z + fire.z - .3 + sp.userData.ph * .6); sp.visible = f < .85; } });
     const fl = new THREE.PointLight(0xff8a30, 0, 9, 1.4); fl.position.set(fire.x + 1, .8, fire.z); G.add(fl); PUB.lights.push(fl);
-    FX.push(t => { if (!PUB.inside) return; flames.forEach((f, k) => { f.scale.y = .8 + Math.sin(t * 11 + k * 2) * .2 + Math.sin(t * 23 + k) * .1; }); fl.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2; });
+    FX.push(t => { if (!PUB.inside) return; flames.forEach((f, k) => { const ph = f.userData.ph, a = .75 + Math.sin(t * 9 + ph) * .18 + Math.sin(t * 21 + ph * 2) * .1; f.scale.set(.18 + Math.sin(t * 7 + ph) * .03, .42 * a, 1); f.position.y = .2 + .21 * a; f.material.opacity = .65 + Math.sin(t * 13 + ph) * .25; }); fl.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2; });
     solid(fire.x, fire.z, .4, 1.3); }
   // pendant lamps
   for (const [x, z] of [[-4.5, 1.5], [-1, 2.5], [2.2, -1.5], [-4.5, -2.6], [5.2, 2.6]]) { add(new THREE.CylinderGeometry(.01, .01, .9, 4), toon(0x1d1d1d), x, H - .45, z); add(new THREE.SphereGeometry(.2, 14, 10), M.glow, x, H - 1, z); add(new THREE.CylinderGeometry(.07, .3, .24, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xf6e2b8, side: THREE.DoubleSide }), x, H - .86, z); add(new THREE.TorusGeometry(.3, .012, 6, 24), M.brass, x, H - .98, z).rotation.x = Math.PI / 2;
@@ -6754,7 +6770,7 @@ function pubInterior() {
   { const cb = canvasTex(256, 320, (c, w, h) => { c.fillStyle = '#4a2a14'; c.fillRect(0, 0, w, h); c.fillStyle = '#1c201e'; c.fillRect(12, 12, w - 24, h - 24); c.fillStyle = '#ece6d4'; c.textAlign = 'center';
       c.font = 'bold 40px Georgia'; c.fillText('PIE &', w / 2, 70); c.fillText('MASH', w / 2, 112); c.font = '26px Georgia'; c.fillText('· Bitter 4d ·', w / 2, 170); c.fillText('· Stout 5d ·', w / 2, 210); c.fillText('· Whelks ·', w / 2, 250); });
     add(new THREE.PlaneGeometry(.75, .95), toon(0xffffff, { map: cb }), -W / 2 + .03, 1.9, 2.9).rotation.y = Math.PI / 2;
-    for (const [lab, x] of [['BRIGHTON\nALES', -1.2], ['BRIGHTON\nSTOUT', 5.6]]) { const mt = canvasTex(192, 192, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#5a5048'); g.addColorStop(.5, '#8a8076'); g.addColorStop(1, '#4a4038'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (const [lab, x] of [['BRIGHTON\nALES', -2.55], ['BRIGHTON\nSTOUT', 6.75]]) { const mt = canvasTex(192, 192, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#5a5048'); g.addColorStop(.5, '#8a8076'); g.addColorStop(1, '#4a4038'); c.fillStyle = g; c.fillRect(0, 0, w, h);
         c.strokeStyle = '#d9b45a'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#e8c870'; c.font = 'bold 30px Georgia'; c.textAlign = 'center'; lab.split('\n').forEach((l, k) => c.fillText(l, w / 2, 86 + k * 40)); });
       add(new THREE.PlaneGeometry(.9, .9), toon(0xffffff, { map: mt, emissive: 0x1a1006 }), x, 2.0, -D / 2 + .05); }
     for (const x of [-.6, .5, 1.6, 3.4, 4.5]) { add(new THREE.CylinderGeometry(.19, .19, .08, 14), toon(0x8a1c18), x, .78, -1.3); add(new THREE.CylinderGeometry(.03, .04, .74, 8), M.brass, x, .37, -1.3); add(new THREE.TorusGeometry(.14, .012, 6, 16), M.brass, x, .3, -1.3).rotation.x = Math.PI / 2; }
@@ -6794,14 +6810,14 @@ function pubInterior() {
   PUB.lights.forEach(l => { l.visible = false; });
 }
 // stepping in and out: warm light and a warm fog inside, the night outside put back when you leave
-const PUB_ATMOS = { fog: new THREE.Fog(0x1e1008, 6, 24), bg: new THREE.Color(0x120904) };
+const PUB_ATMOS = { fog: new THREE.Fog(0x170c06, 5, 20), bg: new THREE.Color(0x0c0603) };
 let outsideAtmos = null;
 function enterPub() {
   if (PUB.inside || !QUIET) return;
   iris(true).then(() => {
     PUB.inside = true; LEVEL = 'in'; outsideAtmos = { fog: scene.fog, bg: scene.background, hs: HEMI.color.getHex(), hg: HEMI.groundColor.getHex(), hi: HEMI.intensity, ml: moonLight.intensity };
-    scene.fog = PUB_ATMOS.fog; scene.background = PUB_ATMOS.bg; HEMI.color.setHex(0xffc890); HEMI.groundColor.setHex(0x3a1c0c); HEMI.intensity = .42; moonLight.intensity = 0;
-    PUB.lights.forEach(l => { l.visible = true; l.intensity = l.userData.gas ? 2.2 : (l.intensity || 4.5); }); setMusicMode('pub');
+    scene.fog = PUB_ATMOS.fog; scene.background = PUB_ATMOS.bg; HEMI.color.setHex(0xe0b888); HEMI.groundColor.setHex(0x24120a); HEMI.intensity = .26; moonLight.intensity = 0;
+    PUB.lights.forEach(l => { l.visible = true; l.intensity = l.userData.gas ? 2 : (l.intensity || 3.2); }); setMusicMode('pub');
     player.set(PUB_IN.x, 0, PUB_IN.z + PUB_IN.D / 2 - 1.2); yaw = 0; pitch = -.05; gy = 0; jumpY = 0; vy = 0; lastStreet = 'The Quiet Man'; $('street').textContent = 'The Quiet Man';
     iris(false); if (!PUB.seen) { PUB.seen = true; toast('The Quiet Man. Warm, loud, and nobody looks up.'); } });
 }
@@ -7248,6 +7264,9 @@ function frame() {
   PERF.js += performance.now() - tJ0; PERF.n++;
   shadowRota(); renderer.shadowMap.needsUpdate = true;
   const cS = renderer.info.render.calls; renderer.setRenderTarget(rtC); renderer.render(scene, camera); window.__calls = renderer.info.render.calls; const cC = renderer.info.render.calls;
+  // see-through things (smoke, haze, beams, glows) belong to the colour pass only, so the ink-outline pass doesn't draw lines round them
+  if ((OUTL.t -= 1) <= 0) { OUTL.t = 180; scene.traverse(o => { if (o.userData.lchk || !(o.isMesh || o.isSprite || o.isPoints)) return; o.userData.lchk = 1; const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (m && (o.isSprite || (m.transparent && (m.depthWrite === false || m.opacity < .6)) || m.blending === THREE.AdditiveBlending)) o.layers.set(1); }); }
   if (QS.normals) {
   const fog = scene.fog, bg = scene.background; scene.overrideMaterial = normalMat; scene.fog = null; scene.background = null;
   moon.visible = false; camera.layers.disable(1); renderer.setClearColor(0x000000, 1);
