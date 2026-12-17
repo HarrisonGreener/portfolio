@@ -4871,6 +4871,53 @@ function endFight(won) {
   else { if (f) scene.remove(f.h.g); fight = null; S.mode = 'play'; if (PUB.man) PUB.man.g.visible = true; }
 }
 let fightDone = false, DETFP = null;
+// the detective's own rigged body, seen from behind his eyes: it fights, and between fights its right hand holds the torch
+function ensureDETFP() { if (DETFP) return DETFP; if (!HUMAN.male) return null;
+  DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true, noGloves: true }); const bo = DETFP.rig.bones;
+  bo.Head.scale.setScalar(.001); for (const n of ['thigh_l', 'thigh_r']) if (bo[n]) bo[n].scale.setScalar(.001);   // no head in the way, no legs left standing still while he walks
+  DETFP.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); scene.add(DETFP.g);
+  DETFP.g.updateMatrixWorld(true); DETFP.eye = bo.Head.getWorldPosition(new THREE.Vector3()).y - DETFP.g.position.y - .06; DETFP.rig.grip = [1, 1];
+  // the right hand's own axes, in hand-bone space: s from index to little finger, f from wrist to knuckles, b out of the back of the hand
+  // (for the left hand the same three are mirrored, so b is f x s there)
+  DETFP.handMi = {}; for (const sd of ['r', 'l']) { const h = bo['hand_' + sd], L = n => h.worldToLocal(bo[n + '_' + sd].getWorldPosition(new THREE.Vector3()));
+    const f = L('middle_01').normalize(), sx = L('pinky_01').sub(L('index_01')); sx.addScaledVector(f, -sx.dot(f)).normalize();
+    const b = sd === 'r' ? new THREE.Vector3().crossVectors(sx, f) : new THREE.Vector3().crossVectors(f, sx);
+    DETFP.handMi[sd] = new THREE.Matrix4().makeBasis(sx, f, b).invert(); }
+  return DETFP; }
+// two-bone IK and a hand orientation, straight on the bones after the animation pass: wrist to W, hand frame to (s, f, b)
+const FPT = { on: false, v: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()), q: [0, 1, 2].map(() => new THREE.Quaternion()), m: new THREE.Matrix4() };
+function aimBone(bone, from, to) { const [q0, q1] = FPT.q, a = FPT.v[4].copy(from).sub(bone.getWorldPosition(FPT.v[5])).normalize(), bb = to.clone().sub(FPT.v[5]).normalize();
+  q0.setFromUnitVectors(a, bb); bone.getWorldQuaternion(q1); q0.multiply(q1); bone.parent.getWorldQuaternion(q1).invert(); bone.quaternion.copy(q1.multiply(q0)); bone.updateMatrixWorld(true); }
+// put one hand's wrist at T with its knuckles along f and the back of the hand toward b (all world space); the elbow bends toward pole
+function armIK(D, sd, T, f, b, pole) {
+  const bo = D.rig.bones, up = bo['upperarm_' + sd], lo = bo['lowerarm_' + sd], ha = bo['hand_' + sd];
+  const S = up.getWorldPosition(new THREE.Vector3()), E = lo.getWorldPosition(new THREE.Vector3()), W = ha.getWorldPosition(new THREE.Vector3());
+  const a = S.distanceTo(E), c = E.distanceTo(W), dv = T.clone().sub(S), d = Math.min(a + c - 1e-3, Math.max(.02, dv.length())); dv.normalize();
+  const perp = pole.clone().addScaledVector(dv, -pole.dot(dv)).normalize();
+  const ca = (a * a + d * d - c * c) / (2 * a * d), E2 = S.clone().addScaledVector(dv, a * ca).addScaledVector(perp, a * Math.sqrt(Math.max(0, 1 - ca * ca)));
+  aimBone(up, E, E2); aimBone(lo, ha.getWorldPosition(new THREE.Vector3()), T);
+  const fn = f.clone().normalize(), bn = b.clone().addScaledVector(fn, -b.dot(fn)).normalize(), sv = sd === 'r' ? new THREE.Vector3().crossVectors(fn, bn) : new THREE.Vector3().crossVectors(bn, fn);
+  const R = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(sv, fn, bn).multiply(D.handMi[sd]));
+  ha.parent.getWorldQuaternion(FPT.q[0]).invert(); ha.quaternion.copy(FPT.q[0].multiply(R)); ha.updateMatrixWorld(true);
+}
+const camDir = (x, y, z) => new THREE.Vector3(x, y, z).applyQuaternion(camera.getWorldQuaternion(FPT.q[2]));
+const camPt = (x, y, z) => camera.localToWorld(new THREE.Vector3(x, y, z));
+function fpTorchPose() {
+  const D = DETFP, H = ARM.userData.hand; if (!D || !FPT.on) return;
+  H.updateWorldMatrix(true, false);
+  const T = ARM.userData.wrist.clone().add(FPT.wOff).applyMatrix4(H.matrixWorld);
+  const f = new THREE.Vector3(0, 1, 0).transformDirection(H.matrixWorld), b = new THREE.Vector3(0, 0, 1).transformDirection(H.matrixWorld);
+  armIK(D, 'r', T, f, b, camDir(.9, -1, .35));
+}
+// fight poses, camera space: [wrist point, knuckle direction, back-of-hand direction] per hand; mirrored for the left
+function fightArm(sd, f, t) { const r = sd === 'r' ? 1 : -1, side = sd === 'r' ? 'R' : 'L';
+  let P = [.155 * r, -.2 + Math.sin(t * 6 + r) * .008, -.37], F = [0, .55, -1], Bk = [r, .25, 0];
+  if (f.block) { P = [.075 * r, -.03, -.27]; F = [0, 1, -.15]; Bk = [0, .1, -1]; }
+  else if (f.act && (f.act.side === side || f.act.side == null)) { const A2 = f.act, k = A2.t < A2.wind ? A2.t / A2.wind : Math.max(0, 1 - (A2.t - A2.wind) / A2.rec), e = Math.sin(Math.min(1, k) * Math.PI / 2);
+    if (A2.kind === 'hook') { const sw = Math.min(1, e * 1.3); P = [r * (.155 + .17 * Math.sin(sw * 2.4) - .2 * sw * sw), -.2 + .1 * e, -.37 - .25 * e]; F = [-r * (.2 + e), .3 - .2 * e, -1]; Bk = [0, 1, 0]; }
+    else { P = [r * (.155 - .12 * e), -.2 + .1 * e, -.37 - .42 * e]; F = [0, .55 - .45 * e, -1]; Bk = [r * (1 - e), .25 + .8 * e, 0]; } }
+  armIK(DETFP, sd, camPt(...P), camDir(...F), camDir(...Bk), camDir(r, -1.2, .3)); }
+FPT.wOff = new THREE.Vector3(0, -.012, .004);
 function fightKey(k, down) {
   const f = fight; if (!f) return;
   if (!down) { keys.delete(k); return; }
@@ -4954,8 +5001,7 @@ function updateFight(dt, t) {
   }
   // the detective's own arms: the same rigged, animated body as everyone else, seen from behind his eyes. His punches are
   // the animation library's hook; between punches he keeps his guard up, and both forearms come up to the chin to block
-  if (!DETFP) { DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true, noGloves: true }); DETFP.rig.bones.Head.scale.setScalar(.001); DETFP.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); scene.add(DETFP.g);
-    DETFP.g.updateMatrixWorld(true); DETFP.eye = DETFP.rig.bones.Head.getWorldPosition(new THREE.Vector3()).y - DETFP.g.position.y - .06; DETFP.rig.grip = [1, 1]; }
+  ensureDETFP(); FPT.on = false;
   { const D = DETFP; D.g.visible = true; fists.visible = false; const cp = camera.getWorldPosition(_v1), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     D.g.position.set(cp.x - fx * .1, cp.y - D.eye, cp.z - fz * .1); D.g.rotation.y = yaw + Math.PI;
     stopAct(D);
@@ -7092,6 +7138,18 @@ function frame() {
   if (flashLight) { flashT -= dt; if (flashT < 0) { flashT = 7 + Math.random() * 6; flashLight.intensity = 60; if (Math.hypot(player.x - 15, player.z - 8) < 30) sfx('camera', .5); } flashLight.intensity *= Math.pow(.0001, dt); }
   post.uniforms.time.value = t; post.uniforms.flick.value = 1 + (Math.random() - .5) * .035;
   updateRigs(t, camera);
+  // outside a fight, the rigged body's right hand holds the torch where the old hand did
+  { const D = !fight && hands.visible && handR.visible ? ensureDETFP() : null; FPT.on = !!D;
+    if (!FPT.fleshSet || FPT.fleshSet !== !!DETFP) { FPT.fleshSet = !!DETFP; ARM.traverse(o => { if (o.userData.flesh) o.visible = !DETFP; }); }
+    if (D) { const cp = camera.getWorldPosition(_v1), fx = -Math.sin(yaw), fz = -Math.cos(yaw); D.g.visible = true;
+      D.g.position.set(cp.x - fx * .1, cp.y - D.eye, cp.z - fz * .1); D.g.rotation.y = yaw + Math.PI; D.g.updateMatrixWorld(true); fpTorchPose(); }
+    else if (DETFP && !fight) DETFP.g.visible = false; }
+  if (fight && DETFP && DETFP.g.visible) { DETFP.g.updateMatrixWorld(true); fightArm('r', fight, t); fightArm('l', fight, t); }
+  // never let the camera end up inside the man you're fighting: if his head, neck or chest comes within reach of the lens (a lunge, a hook clip), slide him back out of it
+  if (fight && fight.h && fight.h.rig) { const bo = fight.h.rig.bones, cp = camera.getWorldPosition(_v1); let push = 0, px = 0, pz = 0;
+    for (const n of ['Head', 'neck_01', 'spine_03', 'clavicle_l', 'clavicle_r', 'hand_l', 'hand_r']) { const b = bo[n]; if (!b) continue; const w = b.getWorldPosition(_v2), dx = w.x - cp.x, dz = w.z - cp.z, dd = Math.hypot(dx, dz), lim = n.startsWith('hand') ? .32 : .62;
+      if (dd < lim && Math.abs(w.y - cp.y) < .7 && lim - dd > push) { push = lim - dd; const fx = fight.h.g.position.x - cp.x, fz = fight.h.g.position.z - cp.z, fl = Math.hypot(fx, fz) || 1; px = fx / fl; pz = fz / fl; } }
+    if (push > 0) { fight.h.g.position.x += px * push; fight.h.g.position.z += pz * push; fight.x += px * push; fight.z += pz * push; fight.h.g.updateMatrixWorld(true); } }
   PERF.js += performance.now() - tJ0; PERF.n++;
   shadowRota(); renderer.shadowMap.needsUpdate = true;
   const cS = renderer.info.render.calls; renderer.setRenderTarget(rtC); renderer.render(scene, camera); window.__calls = renderer.info.render.calls; const cC = renderer.info.render.calls;

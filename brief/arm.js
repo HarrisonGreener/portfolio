@@ -5,7 +5,7 @@ export function buildArm(THREE, toon, o = {}) {
   const SK = 0xd9ae8c, glove = toon(o.debug ? 0xcc3333 : SK), gF = toon(SK), gT = toon(o.debug ? 0x2244dd : SK);   // bare hands, skin not gloves
   const silver = toon(0x7d8086), chrome = toon(0xb8bbc1), dark = toon(0x1c1c1c), coat = toon(0x2a2a2a);
   const hand = new THREE.Group();
-  const add = (geo, m, p) => { const ob = new THREE.Mesh(geo, m); if (p) ob.position.copy(p); hand.add(ob); return ob; };
+  const add = (geo, m, p) => { const ob = new THREE.Mesh(geo, m); if (p) ob.position.copy(p); if (m === glove || m === gF || m === gT || m === coat) ob.userData.flesh = true; hand.add(ob); return ob; };
   const seg = (a, b, r, m) => { const d = b.clone().sub(a), L = d.length(); const ob = add(new THREE.CapsuleGeometry(r, L, 6, 14), m, a.clone().addScaledVector(d, .5)); ob.quaternion.setFromUnitVectors(UP, d.normalize()); return ob; };
   // rounded box (superellipsoid) for palm and back of hand
   const rbox = (sx, sy, sz, p = .45) => { const g = new THREE.SphereGeometry(1, 28, 20), a = g.attributes.position;
@@ -41,7 +41,7 @@ export function buildArm(THREE, toon, o = {}) {
   { const b0 = V(-.036, -.02, -.024), b1 = V(-.05, .012, -.056), b2 = V(-.04, .042, -.079), b3 = V(-.016, .057, -.083);
     seg(b0, b1, .019, gT); seg(b1, b2, .0175, gT); seg(b2, b3, .0165, gT);
     add(new THREE.SphereGeometry(.018, 12, 8), gT, b1); add(new THREE.SphereGeometry(.0172, 12, 8), gT, b2);
-    const d = b3.clone().sub(b2).normalize(), cr = add(new THREE.TorusGeometry(.0168, .0019, 6, 18, Math.PI), dark, b2.clone().addScaledVector(d, .004)); cr.quaternion.setFromUnitVectors(V(0, 0, 1), d); cr.rotateZ(Math.PI); }
+    const d = b3.clone().sub(b2).normalize(), cr = add(new THREE.TorusGeometry(.0168, .0019, 6, 18, Math.PI), dark, b2.clone().addScaledVector(d, .004)); cr.userData.flesh = true; cr.quaternion.setFromUnitVectors(V(0, 0, 1), d); cr.rotateZ(Math.PI); }
   // wrist, cuff and sleeve along the forearm (hand frame), with some ulnar deviation and extension
   const Eh = V(0, -1, 0).applyAxisAngle(V(0, 0, 1), (o.u ?? 25) * Math.PI / 180).applyAxisAngle(V(1, 0, 0), (o.f ?? 10) * Math.PI / 180);
   const w0 = V(.006, -.04, -.004), w1 = w0.clone().addScaledVector(Eh, .028), w2 = w0.clone().addScaledVector(Eh, .05), w3 = w0.clone().addScaledVector(Eh, .5);
@@ -55,6 +55,6 @@ export function buildArm(THREE, toon, o = {}) {
   hand.quaternion.setFromRotationMatrix(M); hand.position.copy(o.P ?? V(.2, -.2, -.5)); hand.scale.setScalar(o.s ?? 1);
   const g = new THREE.Group(); g.add(hand); hand.updateMatrix();
   g.userData.lamp = at(.16).applyMatrix4(hand.matrix); g.userData.dir = D; g.userData.lens = lens;
-  g.userData.fore = Eh.clone().transformDirection(hand.matrix);
+  g.userData.fore = Eh.clone().transformDirection(hand.matrix); g.userData.hand = hand; g.userData.wrist = w0.clone();
   return g;
 }
