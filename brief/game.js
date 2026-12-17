@@ -1419,13 +1419,15 @@ function updateLife(dt, t) {
       }
     }
     for (let rep = 0; rep < 4; rep++) if (walkers.length < QS.walkers && Math.random() < .85) {
-      const pool = Math.random() < .5 ? footWays : vehWays, c = nearWays(pool, 40); const w = c[Math.random() * c.length | 0];
+      const pool = Math.random() < .5 ? footWays : vehWays, c = nearWays(pool, 40); let w = c[Math.random() * c.length | 0];
+      // footpaths drawn down the middle of a street are no use to a pedestrian: they keep to the pavement
+      if (w && pool === footWays) { let on = 0, n = 0; for (let k = 0; k < w.P.length; k++) { n++; if (roadAt(w.P[k][0], w.P[k][1]) > .4) on++; } if (on > n * .34) w = null; }
       if (w) {
         const rev = Math.random() < .5, P = rev ? w.P.slice().reverse() : w.P;
         const p = WPOOL.length > 6 || (WPOOL.length && Math.random() < .7) ? WPOOL.splice(Math.random() * WPOOL.length | 0, 1)[0] : toonPerson(PED_KEYS[Math.random() * PED_KEYS.length | 0], { seed: Math.random() * 1000 }); p.g.rotation.set(0, 0, 0); scene.add(p.g);
         const off = w.w ? (w.w / 2 + 1.4) * (Math.random() < .5 ? 1 : -1) : (Math.random() - .5);
         let s0 = 0; for (let k = 0; k < 12; k++) { const tr = Math.random() * w.len * .8; const [px, pz] = along(P, tr, off); if (!inView(px, pz) || Math.hypot(px - player.x, pz - player.z) > 70) { s0 = tr; break; } }
-        walkers.push({ p, P, len: w.len, s: s0, v: 1.1 + Math.random() * .5, off, ph: Math.random() * 6 });
+        walkers.push({ p, P, len: w.len, s: s0, v: 1.1 + Math.random() * .5, off, ph: Math.random() * 6, veh: pool === vehWays, ex: 0 });
       }
     }
   }
@@ -1452,7 +1454,9 @@ function updateLife(dt, t) {
   }
   for (let i = walkers.length - 1; i >= 0; i--) {
     const w = walkers[i];
-    const [x, z, dx, dz] = along(w.P, w.s, w.off);
+    // keep to the pavement: where the kerb sits further out than the street's average width, step out to it; at a crossing there's no pavement, so just cross
+    if (w.veh) { const sg = Math.sign(w.off) || 1; let k = 0; while (k < 8) { const [qx, qz] = along(w.P, w.s, w.off + sg * k * .5); if (roadAt(qx, qz) < .35) break; k++; } const want = k < 8 ? k * .5 : 0; w.ex += (want - w.ex) * Math.min(1, dt * 3); }
+    const [x, z, dx, dz] = along(w.P, w.s, w.off + (Math.sign(w.off) || 1) * (w.ex || 0));
     const close = Math.hypot(player.x - x, player.z - z) < 1.6;
     if (!close) { w.s += w.v * dt; w.ph += w.v * dt * 4.2; }
     w.p.g.position.set(x, groundAt(x, z), z);
@@ -2074,6 +2078,19 @@ function npcShoe(col = INK) {
 }
 // every townsperson a bit different: coat, hat, build, colouring, and the odd moustache, beard or pair of spectacles
 const COATS = [0x9a9a9a, 0x5a4a3c, 0x2f3a4a, 0x3d4a3a, 0x7a6a55, 0x4a3a3a, 0x8a7f6e, 0x2b2b2b, 0x6b5a6e, 0x6e6e72, 0x47403a];
+// the designer: Harry himself. A plain charcoal overcoat, no hat, a curly dark-blonde mullet, blue eyes, and a slim green scarf
+function makeGreener() {
+  const g = toonPerson('trench', { seed: 1.7, noProp: true, noHat: true, coatCol: 0x3a3e44, hairCol: 0x8a7552, eyeCol: 0x4f86c6, hair: 'Hair_SimpleParted', clean: true });
+  const hairM = toon(0x8a7552, { detail: 'grain' }), hairD = toon(0x6e5c40), H = g.head;
+  const curl = (x, y, z, r, m = hairM) => { const c = new THREE.Mesh(new THREE.SphereGeometry(r, 9, 7), m); c.position.set(x, y, z); c.castShadow = true; H.add(c); return c; };
+  // the mullet: a mass of hair at the back falling over the collar, worked over with small curls; a few loose curls on top
+  { const back = new THREE.Mesh(new THREE.SphereGeometry(.085, 14, 10), hairM); back.scale.set(1.02, 1.25, .55); back.position.set(0, -.035, -.06); back.castShadow = true; H.add(back);
+    for (let i = 0; i < 26; i++) { const a = (i * 2.399) % (Math.PI * 2), r = Math.sqrt((i + .5) / 26); const x = Math.cos(a) * r * .08, y = -.035 + Math.sin(a) * r * .1; curl(x, y, -.06 - .047 * Math.sqrt(Math.max(0, 1 - r * r)) - .006, .017 + (i % 3) * .003, i % 2 ? hairD : hairM); } }
+  for (let i = 0; i < 14; i++) { const a = i * 2.399, r = Math.sqrt((i + .5) / 14) * .065; curl(Math.cos(a) * r, .128 + (1 - r / .065) * .02, .01 + Math.sin(a) * r, .018 + (i % 2) * .004, i % 3 ? hairM : hairD); }
+  // the scarf: one slim knitted loop close round the collar, the ends tucked into the coat front
+  const sc = toon(0x2f6a46, { detail: 'grain' }); const loop = new THREE.Mesh(new THREE.TorusGeometry(.082, .022, 6, 20), sc); loop.rotation.x = Math.PI / 2; loop.scale.set(1, 1.15, .7); loop.position.set(0, -.2, .005); H.add(loop);
+  for (const [x, ln, tw] of [[.025, .2, .06], [-.02, .15, -.05]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(.055, ln, .016), sc); t.position.set(x, -.22 - ln / 2, .085); t.rotation.z = tw; H.add(t); }
+  return g; }
 function personVariant(key, seed) {
   const r = n => Math.abs(Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453) % 1, base = PEOPLE[key];
   const male = ['trench', 'gent', 'heavy'].includes(key), female = ['lady', 'scarfgirl'].includes(key);
@@ -2397,7 +2414,7 @@ let PAPER_TEX = null;
 const SHOE_PARTS = false;   // hand-built shoes are off: real modelled footwear goes in their place
 function toonPerson(key, o = {}) { DKOFF++; try { return toonPerson0(key, o); } finally { DKOFF--; } }
 function toonPerson0(key, o = {}) {
-  let P = o.seed != null ? personVariant(key, o.seed) : PEOPLE[key]; if (o.noProp) P = { ...P, prop: null }; if (o.noHat) P = { ...P, hat: null }; if (o.coatCol != null) P = { ...P, coatCol: o.coatCol };
+  let P = o.seed != null ? personVariant(key, o.seed) : PEOPLE[key]; if (o.noProp) P = { ...P, prop: null }; if (o.noHat) P = { ...P, hat: null }; if (o.coatCol != null) P = { ...P, coatCol: o.coatCol }; if (o.hairCol != null) P = { ...P, hairCol: o.hairCol }; if (o.clean) P = { ...P, beard: false, glasses: false, face: { ...P.face, moustache: false } };
   const fem = FEM.has(key) || key === 'vera', B = fem ? HUMAN.female : HUMAN.male;
   const hk = [...key].reduce((a, c) => a + c.charCodeAt(0), 0), SK = P.skin || SKINS[hk % SKINS.length], HR = P.hairCol || HAIRS[(hk * 7) % HAIRS.length];
   const rnd = n => Math.abs(Math.sin((o.seed ?? hk) * 12.9898 + n * 78.233) * 43758.5453) % 1;
@@ -2416,9 +2433,13 @@ function toonPerson0(key, o = {}) {
   const DV = dressedBody(B, dress); body.geometry = DV.geo;
   if (DV.skirt) { const sk = new THREE.SkinnedMesh(DV.skirt, skirtMat()); sk.position.copy(body.position); sk.quaternion.copy(body.quaternion); sk.scale.copy(body.scale); body.parent.add(sk); sk.bind(body.skeleton, body.bindMatrix); sk.castShadow = true; sk.userData.keep = true; } body.material = skinMat(false); body.castShadow = true; body.receiveShadow = true;
   if (!B.eyeMat) B.eyeMat = toon(0xffffff, { map: B.eyes.material.map }); eyes.material = B.eyeMat; eyes.castShadow = false;
+  if (o.eyeCol != null) { const img = B.eyes.material.map && B.eyes.material.map.image; if (img && img.width) { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+      const id = cx.getImageData(0, 0, cv.width, cv.height), d = id.data, tc = new THREE.Color(o.eyeCol); for (let k = 0; k < d.length; k += 4) { const r = d[k], g2 = d[k + 1], b = d[k + 2], mx = Math.max(r, g2, b), mn = Math.min(r, g2, b), L = (r + g2 + b) / 3;
+        if (L > 25 && L < 215 && mx - mn > 18) { const f = L / 128; d[k] = Math.min(255, tc.r * 255 * f); d[k + 1] = Math.min(255, tc.g * 255 * f); d[k + 2] = Math.min(255, tc.b * 255 * f); } }
+      cx.putImageData(id, 0, 0); const tx = new THREE.CanvasTexture(cv); tx.colorSpace = B.eyes.material.map.colorSpace; tx.flipY = B.eyes.material.map.flipY; eyes.material = toon(0xffffff, { map: tx }); } }
   brows.material = toon(new THREE.Color(HR).getHex());
   for (const m of [body, eyes, brows]) m.userData.keep = true;
-  const hairName = fem ? (key === 'scarfgirl' ? 'Hair_Long' : 'Hair_Buns') : (['heavy', 'bobby', 'newsboy'].includes(key) || rnd(30) < .3) ? 'Hair_Buzzed' : 'Hair_SimpleParted';
+  const hairName = o.hair ? o.hair : fem ? (key === 'scarfgirl' ? 'Hair_Long' : 'Hair_Buns') : (['heavy', 'bobby', 'newsboy'].includes(key) || rnd(30) < .3) ? 'Hair_Buzzed' : 'Hair_SimpleParted';
   const hairM = toon(new THREE.Color(HR).getHex());
   { const h = new THREE.Mesh(HUMAN.hair[hairName], hairM); h.userData.keep = true; h.castShadow = true; bones.Head.add(h); }
   // shoes, in polished leather: black or brown for the men, a coloured court shoe for some of the women, boots for the police
@@ -4847,7 +4868,8 @@ function startFight(cfg) {
   cfg = cfg || {};
   const tg = cfg.at || PUB.manPos || [lanesTarget.x, lanesTarget.z], dx = tg[0] - player.x, dz = tg[1] - player.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(2.8, Math.max(2.1, d - .1));
   const hx = player.x + dx / d * rr, hz = player.z + dz / d * rr; if (!cfg.at && PUB.man) PUB.man.g.visible = false; if (cfg.hide) cfg.hide.visible = false;
-  const h = toonPerson(cfg.key || 'heavy', { seed: cfg.seed ?? 3.3, noProp: true });   // same build, face and clothes as the man at the bar h.g.position.set(hx, 0, hz); scene.add(h.g);
+  const h = toonPerson(cfg.key || 'heavy', { seed: cfg.seed ?? 3.3, noProp: true });   // same build, face and clothes as the man at the bar
+  h.g.position.set(hx, 0, hz); scene.add(h.g);
   const props = (cfg.props || pubProps)(hx, hz);
   fight = { cfg, h, hp: Math.round((cfg.hp || 14) * .75), maxHp: Math.round((cfg.hp || 14) * .75), you: 8, maxYou: 8, sta: 100, staT: 0, state: 'intro', t: 0, x: hx, z: hz, face: Math.atan2(player.x - hx, player.z - hz),
     act: null, block: false, blockT: -9, iframe: 0, dash: null, combo: [], comboT: 0, recent: [], read: 0, circle: Math.random() < .5 ? 1 : -1, circleT: 2, stun: 0, kb: null, props, plank: 0, slow: 0, flinch: 0, punch: null, ko: 0 };
@@ -5050,6 +5072,10 @@ function updateFight(dt, t) {
   if (BEACON) BEACON.visible = false;
   const f = fight, h = f.h; let sdt = dt; if (f.slow > 0) { f.slow -= dt; sdt = dt * .25; }
   const now = performance.now() / 1000, live = f.state !== 'intro' && f.state !== 'down' && f.state !== 'out';
+  // a soft lock-on: the view drifts round to keep him in front of you, so he can never be fighting you from off-screen
+  if (f.state !== 'out') { const want = Math.atan2(-(f.x - player.x), -(f.z - player.z)); let dy = want - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * (Math.abs(dy) > .6 ? 6 : 3)); pitch += (-.08 - pitch) * Math.min(1, dt * 2); }
+  // and he never stands closer than arm's length
+  { const dx = f.x - player.x, dz = f.z - player.z, d = Math.hypot(dx, dz); if (d < .95 && d > 1e-3) { const k = (.95 - d) / d; f.x += dx * k; f.z += dz * k; } }
   // ---- you
   const blk = live && (GUARD.rmb || keys.has('q') || keys.has('shift')) && !f.act && !f.dash; if (blk && !f.block) f.blockT = now; f.block = blk;
   f.staT -= dt; if (f.staT <= 0) f.sta = Math.min(100, f.sta + (f.block ? 14 : 32) * dt); f.iframe = Math.max(0, f.iframe - dt);
@@ -6553,9 +6579,7 @@ function siteFinale() {
   if (!meet || !tower) return;
   const [mx, mzz] = meet; CH3.site = { meet, tower, gate: [X1 + 4, mz] };
   // the three of them: Grimsby with his contract and carnation, Grime cracking his knuckles, the designer backed against the girders
-  const g = toonPerson('trench', { seed: 1.7, noProp: true }); g.g.position.set(mx - 1.6, 0, mzz + 1.2); scene.add(g.g); CH3.gp = g;
-  const green = toon(0x2f7a46); for (const [yy, rr] of [[-.19, .17], [-.25, .19]]) { const sc = new THREE.Mesh(new THREE.TorusGeometry(rr, .065, 8, 18), green); sc.rotation.x = Math.PI / 2; sc.position.set(0, yy, 0); g.head.add(sc); }
-  for (const [xx, zz, ln] of [[.09, .17, .7], [-.05, .18, .55]]) { const tl = new THREE.Mesh(new THREE.BoxGeometry(.13, ln, .05), green); tl.position.set(xx, -.25 - ln / 2, zz); g.head.add(tl); }
+  const g = makeGreener(); g.g.position.set(mx - 1.6, 0, mzz + 1.2); scene.add(g.g); CH3.gp = g;
   const bk = new THREE.Mesh(new THREE.BoxGeometry(.3, .22, .03), toon(0x2a2624)); bk.position.set(.05, -.3, .3); g.arms[0].sh.add(bk);
   const gr = toonPerson('gent', { seed: 6.6, noProp: true }); gr.g.position.set(mx + .6, 0, mzz + 1.8); scene.add(gr.g); CH3.grimsby = gr;
   const ct = new THREE.Mesh(new THREE.PlaneGeometry(.22, .3), toon(0xf2efe6, { side: THREE.DoubleSide })); ct.position.set(0, -.55, .25); gr.arms[1].sh.add(ct);
@@ -6605,7 +6629,7 @@ function siteFinale() {
   for (let k = 0; k < NS; k++) { const s = k * SIDE;
     if (k % 2 === 0) ramp(s + .8, s + SIDE - .8);
     else { const gaps = k === 1 ? [.5] : k === 3 ? [.33, .67] : [.25, .5, .75], gw = k === 1 ? 1.0 : k === 3 ? 1.3 : 1.5; let a = s + .8;   // gaps get wider the higher you go
-      for (const g2 of gaps) { const c = s + SIDE * g2; beam(a, c - gw / 2); a = c + gw / 2; } beam(a, s + SIDE - .8); }
+      for (const g2 of gaps) { const c = s + SIDE * g2; beam(a, c - gw / 2); (CHASE.gaps = CHASE.gaps || []).push([c - gw / 2, c + gw / 2]); a = c + gw / 2; } beam(a, s + SIDE - .8); }
     landing(s + SIDE, k === NS - 1); }
   // the roof deck: boards over the last bay, a lamp and a flag, so the top reads from the street
   { const P = routeAt(sTop); for (let q = -3; q <= 3; q++) box(.5, .06, 4.4, board, tx + q * .55, topY - .02, tz + (P[2] > tz ? HS - 2.2 : -HS + 2.2));
@@ -6639,11 +6663,26 @@ function chaseStep(dt, fwd, str, running) {
 function chaseJump() { if (CHASE.ground) { CHASE.vy = 5.8; CHASE.ground = false; } }
 // the designer, a few beams ahead, all the way up
 function designerChase(dt) {
-  const g = CH3.gp; if (!g || !CHASE.route) return;
-  let ps = 0, bd = 1e9; for (let s = 0; s <= CHASE.sTop; s += .5) { const P = CHASE.route(s); const d = Math.hypot(P[0] - player.x, P[2] - player.z) + Math.abs(P[1] - CHASE.y) * 2; if (d < bd) { bd = d; ps = s; } }
-  const want = Math.min(CHASE.sTop, Math.max(ps + 7, g.s || 0)); g.s = Math.min(want, (g.s || 0) + dt * 4.2);
-  const P = CHASE.route(g.s), N = CHASE.route(Math.min(CHASE.sTop, g.s + .5)); g.g.position.set(P[0], P[1], P[2]); g.g.rotation.y = Math.atan2(N[0] - P[0], N[2] - P[2]);
-  const run = g.s < CHASE.sTop - .05; g.legs.forEach((l, k) => l.h.rotation.x = run ? Math.sin(performance.now() / 90 + k * Math.PI) * .7 : 0); g.arms.forEach((a, k) => a.sh.rotation.x = run ? Math.sin(performance.now() / 90 + k * Math.PI + Math.PI) * .6 : -.2);
+  const g = CH3.gp, C = CHASE; if (!g || !C.route) return; g.g.visible = true;
+  const tnow = performance.now() / 1000; let run = false, air = 0;
+  // first he legs it across the yard to the foot of the frame
+  if (!g.phase) g.phase = 'yard';
+  if (g.phase === 'yard') { const dx = C.start[0] - g.g.position.x, dz = C.start[1] - g.g.position.z, d = Math.hypot(dx, dz);
+    if (d < .35) { g.phase = 'climb'; g.s = 0; } else { const v = Math.min(d, dt * 5.4); g.g.position.x += dx / d * v; g.g.position.z += dz / d * v; g.g.position.y = 0; g.g.rotation.y = Math.atan2(dx, dz); run = true; } }
+  if (g.phase === 'climb') {
+    // then up the ramps and along the girders, jumping the gaps himself, keeping a few beams ahead; if you fall behind he waits and looks back
+    let ps = 0; if (C.active) { let bd = 1e9; for (let s = 0; s <= C.sTop; s += .5) { const P = C.route(s); const d = Math.hypot(P[0] - player.x, P[2] - player.z) + Math.abs(P[1] - C.y) * 2; if (d < bd) { bd = d; ps = s; } } }
+    const cap = Math.min(C.sTop, C.active ? ps + 9 : 7), ns = Math.min(cap, (g.s || 0) + dt * 4.6); run = ns > (g.s || 0) + 1e-4; g.s = Math.max(g.s || 0, ns);
+    const P = C.route(g.s), N = C.route(Math.min(C.sTop, g.s + .5));
+    for (const [a0, b0] of C.gaps || []) { const a = a0 - .5, b = b0 + .5; if (g.s > a && g.s < b) air = Math.sin((g.s - a) / (b - a) * Math.PI) * .8; }
+    g.g.position.set(P[0], P[1] + air, P[2]);
+    if (run) g.g.rotation.y = Math.atan2(N[0] - P[0], N[2] - P[2]); else { const want = Math.atan2(player.x - P[0], player.z - P[2]); let d = want - g.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.g.rotation.y += d * Math.min(1, dt * 4); } }
+  // the body: tucked in the air, pumping arms when he runs, catching his breath and glancing back when he waits
+  const ph = tnow * 11;
+  g.legs.forEach((l, k) => { if (air > .05) { l.h.rotation.x = k ? -.9 : -.3; if (l.k) l.k.rotation.x = k ? 1.3 : .6; } else if (run) { l.h.rotation.x = Math.sin(ph + k * Math.PI) * .8; if (l.k) l.k.rotation.x = Math.max(0, Math.sin(ph + k * Math.PI + 1.2)) * 1.1; } else { l.h.rotation.x = 0; if (l.k) l.k.rotation.x = 0; } });
+  g.arms.forEach((a, k) => { a.sh.rotation.x = air > .05 ? -1.4 : run ? Math.sin(ph + k * Math.PI + Math.PI) * .7 : -.15 + Math.sin(tnow * 3 + k) * .05; if (a.e) a.e.rotation.x = run || air > .05 ? -1.1 : -.3; });
+  if (g.torso) g.torso.rotation.x = run ? .22 : air > .05 ? .35 : Math.sin(tnow * 3) * .03;
+  if (!run && air < .05) g.head.rotation.y = Math.sin(tnow * 1.3) * .25; else g.head.rotation.y *= .8;
 }
 function overhear() {
   if (!S.regent || S.overheard || !CH3.site || PUB.inside) return; const [mx, mz] = CH3.site.meet; if (Math.hypot(player.x - mx, player.z - mz) > 22) return;
@@ -6670,7 +6709,7 @@ function siteProps(hx, hz) {
 function updateChase(dt) {
   const C = CHASE; if (!C.armed || S.top) return;
   if (!C.active && Math.hypot(player.x - C.start[0], player.z - C.start[1]) < 1.6) { C.active = true; C.y = 0; C.vy = 0; C.maxY = 0; C.ckpt = C.plats[0]; GOAL = new THREE.Vector3(C.topAt[0], 0, C.topAt[2]); objectives(); }
-  if (C.active) designerChase(dt);
+  designerChase(dt);
   if (C.active && C.y > C.topAt[1] - .3 && Math.hypot(player.x - C.topAt[0], player.z - C.topAt[2]) < 1.9 && !C.ending) { C.ending = true; S.top = true; topOfTheWorld(); }
 }
 function topOfTheWorld() {
