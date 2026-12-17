@@ -636,6 +636,17 @@ function buildCity(data) {
     let prev = -1;
     // round corners and bows are drawn as runs of short edges: treat each run as one curved wall, one style and tint,
     // the facade texture wrapping on round it without restarting, the light shading smoothly across it
+    // a round corner comes in from the map as a handful of flat facets: round it off properly (two passes of corner-cutting along each
+    // run of short, gently turning edges) so the wall, its texture and its outline all follow a true curve
+    { const n0 = P.length, L0 = P.map((a, k) => { const c = P[(k + 1) % n0]; return Math.hypot(c[0] - a[0], c[1] - a[1]); });
+      const ang = k => { const a = P[(k + n0 - 1) % n0], b = P[k], c = P[(k + 1) % n0]; const u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], lu = Math.hypot(...u) || 1, lv = Math.hypot(...v) || 1; return Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / (lu * lv)))); };
+      const soft = P.map((_, k) => L0[k] < 3.5 && L0[(k + n0 - 1) % n0] < 3.5 && ang(k) > .03 && ang(k) < .75);   // a vertex in the middle of a curve
+      if (n0 > 4 && n0 < 400 && soft.some(Boolean) && !soft.every(Boolean)) { let Q = P.map(p => [p[0], p[1], 0]); soft.forEach((sf, k) => { Q[k][2] = sf ? 1 : 0; });
+        for (let it = 0; it < 2; it++) { const R = []; for (let k = 0; k < Q.length; k++) { const a = Q[k], b = Q[(k + 1) % Q.length];
+            if (a[2]) { const pa = Q[(k + Q.length - 1) % Q.length]; R.push([a[0] * .5 + pa[0] * .25 + b[0] * .25, a[1] * .5 + pa[1] * .25 + b[1] * .25, 1]); } else R.push(a);
+            if (a[2] || b[2]) R.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2] && b[2] ? 1 : 0]); }
+          Q = R; }
+        if (Q.length < 900) P = Q.map(q => [q[0], q[1]]); } }
     const EN = P.map((a, k) => { const c = P[(k + 1) % P.length], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dz / l, -dx / l, l]; });
     const turn = (k1, k2) => Math.acos(Math.max(-1, Math.min(1, EN[k1][0] * EN[k2][0] + EN[k1][1] * EN[k2][1])));
     const curved = EN.map((e, k) => e[2] < 3.5 && (turn(k, (k + P.length - 1) % P.length) < .75 || turn(k, (k + 1) % P.length) < .75) && (EN[(k + P.length - 1) % P.length][2] < 3.5 || EN[(k + 1) % P.length][2] < 3.5));
@@ -3867,7 +3878,7 @@ function lanesDressing(data) {
   const iron = toon(0x1a1a1a), glow = new THREE.MeshBasicMaterial({ color: 0xffd98a }), LR = new THREE.Group(); scene.add(LR); let ns = 0, nl = 0, acc = 0;
   for (const [P, t, name] of data.r) { if (!LANES.has(name) || P.length < 2) continue;
     for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], L = Math.hypot(bx - ax, bz - az); if (L < .3) continue; const ux = (bx - ax) / L, uz = (bz - az) / L;
-      for (let d = 0; d < L; d += 1) { acc += 1; if (acc < 8) continue; const x = ax + ux * d, z = az + uz * d, side = (ns + nl) % 2 ? 1 : -1; const w = wallNear(x - uz * side * .5, z + ux * side * .5) || wallNear(x, z); if (!w) continue;
+      for (let d = 0; d < L; d += 1) { acc += 1; if (acc < (name === 'Meeting House Lane' ? 4 : 8)) continue; const x = ax + ux * d, z = az + uz * d, side = (ns + nl) % 2 ? 1 : -1; const w = wallNear(x - uz * side * .5, z + ux * side * .5) || wallNear(x, z); if (!w) continue;
         if (occupied.some(([ox, oz, r]) => Math.hypot(w.wx - ox, w.wz - oz) < r * .6)) continue; acc = 0;
         const G = new THREE.Group(); G.position.set(w.wx, 0, w.wz); G.rotation.y = Math.atan2(w.nx, w.nz); LR.add(G); (window.__lanesP = window.__lanesP || []).push([+(w.wx + w.nx * 3 + w.ux * 4).toFixed(1), +(w.wz + w.nz * 3 + w.uz * 4).toFixed(1), name]);
         if ((ns + nl) % 3 !== 2) { const [txt, bg, fg] = SIGNS[ns % SIGNS.length]; ns++;
@@ -3877,6 +3888,18 @@ function lanesDressing(data) {
           const ph = ns * 1.7; FX.push(tt => { bd.rotation.x = Math.sin(tt * 1.3 + ph) * .05; }); }
         else { nl++; const br = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, .45), iron); br.position.set(0, 3.0, .22); G.add(br);
           const lan = new THREE.Mesh(new THREE.CylinderGeometry(.13, .09, .32, 6), glow); lan.position.set(0, 2.82, .45); G.add(lan); const cap = new THREE.Mesh(new THREE.ConeGeometry(.17, .16, 6), iron); cap.position.set(0, 3.06, .45); G.add(cap); } } } }
+  // the way in to Meeting House Lane is marked: a wrought-iron arch over the mouth of the twitten with the name in gilt and a lantern each side
+  { let na = 0; const archT = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#16120e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a24a'; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#e8c977'; c.font = 'bold 44px Georgia, serif'; c.textAlign = 'center'; c.fillText('MEETING HOUSE LANE', w / 2, 64); });
+    const archM = new THREE.MeshBasicMaterial({ map: archT, side: THREE.DoubleSide });
+    for (const [P, t, name] of data.r) { if (name !== 'Meeting House Lane' || P.length < 2 || na >= 4) continue;
+      for (const [e, f] of [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]]) { if (na >= 4) break; let ux = f[0] - e[0], uz = f[1] - e[1]; const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l; const x = e[0] + ux * 2.5, z = e[1] + uz * 2.5, px = -uz, pz = ux;
+        let wl = 0, wr = 0; for (let r = .4; r < 4.5; r += .2) { if (!wl && blockedPt(x + px * r, z + pz * r)) wl = r; if (!wr && blockedPt(x - px * r, z - pz * r)) wr = r; } if (!wl || !wr || wl + wr > 7) continue;
+        const cx = x + px * (wl - wr) / 2, cz = z + pz * (wl - wr) / 2, half = (wl + wr) / 2 - .15; na++;
+        const G = new THREE.Group(); G.position.set(cx, 0, cz); G.rotation.y = Math.atan2(px, pz) + Math.PI / 2; LR.add(G);
+        for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, 3.6, 8), iron); p.position.set(sx * half, 1.8, 0); G.add(p); const lan = new THREE.Mesh(new THREE.CylinderGeometry(.13, .09, .32, 6), glow); lan.position.set(sx * (half - .25), 3.2, 0); G.add(lan); }
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(half, .05, 6, 24, Math.PI), iron); arc.position.y = 3.6; G.add(arc);
+        for (let k = 1; k < 8; k++) { const a2 = Math.PI * k / 8, sc = new THREE.Mesh(new THREE.TorusGeometry(.12, .02, 5, 10), iron); sc.position.set(Math.cos(a2) * half * .8, 3.6 + Math.sin(a2) * half * .55, 0); G.add(sc); }
+        const sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.6, half * 1.6), .45), archM); sg.position.y = 3.95 + half * .15; G.add(sg); } } }
   bakeStatic(LR); window.__lanes = { signs: ns, lamps: nl };
 }
 
@@ -3926,12 +3949,12 @@ function lanesLife(data) {
               if (wash) { if ((k + nBunt) % 3 === 2) continue; const kind = (k * 7 + nBunt) % 4, c = [[.86, .85, .8], [.7, .72, .74], [.62, .68, .78], [.55, .5, .46]][(k + nBunt) % 4], dh = kind === 1 ? .75 : kind === 2 ? .3 : .5, q0 = pt(k / n), q1 = pt((k + (kind === 1 ? .45 : .85)) / n);
                 const a0 = q0, b0 = q1, a1 = [q0[0], q0[1] - dh, q0[2]], b1 = [q1[0], q1[1] - dh * (kind === 3 ? .8 : 1), q1[2]]; bverts.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1); for (let v = 0; v < 6; v++) bcols.push(...c); continue; }
               const c = PAL[(k + nBunt) % PAL.length]; bverts.push(...p0, ...p1, pm[0], pm[1] - .32, pm[2]); bcols.push(...c, ...c, ...c); } } }
-        if (acc < 5) continue;
+        const mhl = name === 'Meeting House Lane'; if (acc < (mhl ? 3 : 5)) continue;
         // ---- a shopfront on one side or the other, wherever there is a clear wall
         side = -side; const wd = cast(x, z, px * side, pz * side, 4.2); if (!wd) continue;
         const wx = x + px * side * wd, wz = z + pz * side * wd, nx = -px * side, nz = -pz * side;
-        if (occupied.some(([ox, oz, rr]) => Math.hypot(wx - ox, wz - oz) < rr + 1.2)) continue;
-        if (!blockedPt(wx + ux * 1.3 - nx * .25, wz + uz * 1.3 - nz * .25) || !blockedPt(wx - ux * 1.3 - nx * .25, wz - uz * 1.3 - nz * .25)) continue;   // the wall runs on both sides
+        if (occupied.some(([ox, oz, rr]) => Math.hypot(wx - ox, wz - oz) < rr + (mhl ? .4 : 1.2))) continue;
+        { const reach = mhl ? .9 : 1.3; if (!blockedPt(wx + ux * reach - nx * .25, wz + uz * reach - nz * .25) || !blockedPt(wx - ux * reach - nx * .25, wz - uz * reach - nz * .25)) continue; }   // the wall runs on both sides
         acc = 0; const k = nShops % SHOPS.length, kind = SHOPS[k][1]; nShops++; occupied.push([wx, wz, 2]);
         const G = new THREE.Group(); G.position.set(wx + nx * .02, 0, wz + nz * .02); G.rotation.y = Math.atan2(nx, nz); LR.add(G);
         const A = (geo, m, X, Y, Z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(X, Y, Z); o.rotation.y = ry; G.add(o); return o; };
