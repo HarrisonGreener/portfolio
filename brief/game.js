@@ -4761,7 +4761,7 @@ function startFight(cfg) {
   cfg = cfg || {};
   const tg = cfg.at || PUB.manPos || [lanesTarget.x, lanesTarget.z], dx = tg[0] - player.x, dz = tg[1] - player.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(2.8, Math.max(2.1, d - .1));
   const hx = player.x + dx / d * rr, hz = player.z + dz / d * rr; if (!cfg.at && PUB.man) PUB.man.g.visible = false; if (cfg.hide) cfg.hide.visible = false;
-  const h = toonPerson(cfg.key || 'heavy', { seed: cfg.seed || 0, noProp: true }); h.g.position.set(hx, 0, hz); scene.add(h.g);
+  const h = toonPerson(cfg.key || 'heavy', { seed: cfg.seed ?? 3.3, noProp: true });   // same build, face and clothes as the man at the bar h.g.position.set(hx, 0, hz); scene.add(h.g);
   const props = (cfg.props || pubProps)(hx, hz);
   fight = { cfg, h, hp: Math.round((cfg.hp || 14) * .75), maxHp: Math.round((cfg.hp || 14) * .75), you: 8, maxYou: 8, sta: 100, staT: 0, state: 'intro', t: 0, x: hx, z: hz, face: Math.atan2(player.x - hx, player.z - hz),
     act: null, block: false, blockT: -9, iframe: 0, dash: null, combo: [], comboT: 0, recent: [], read: 0, circle: Math.random() < .5 ? 1 : -1, circleT: 2, stun: 0, kb: null, props, plank: 0, slow: 0, flinch: 0, punch: null, ko: 0 };
@@ -4888,7 +4888,7 @@ function endFight(won) {
 let fightDone = false, DETFP = null; const OUTL = { t: 0 };
 // the detective's own rigged body, seen from behind his eyes: it fights, and between fights its right hand holds the torch
 function ensureDETFP() { if (DETFP) return DETFP; if (!HUMAN.male) return null;
-  DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true, noGloves: true }); const bo = DETFP.rig.bones;
+  DETFP = toonPerson('trench', { seed: 4.2, noProp: true, noHat: true, noGloves: true, coatCol: 0x2a2a2a });   // the same charcoal coat as the torch arm const bo = DETFP.rig.bones;
   bo.Head.scale.setScalar(.001); for (const n of ['thigh_l', 'thigh_r']) if (bo[n]) bo[n].scale.setScalar(.001);   // no head in the way, no legs left standing still while he walks
   DETFP.g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); scene.add(DETFP.g);
   DETFP.g.updateMatrixWorld(true); DETFP.eye = bo.Head.getWorldPosition(new THREE.Vector3()).y - DETFP.g.position.y - .06; DETFP.rig.grip = [1, 1];
@@ -6079,7 +6079,7 @@ function zaraArch() {
   { const pin = A(new THREE.PlaneGeometry(.9, .68), new THREE.MeshBasicMaterial({ map: regentSketchTex() }), -(OW / 2 + .75), 1.6, .03); pin.rotation.z = .05; }
   for (let i = circles.length - 1; i >= 0; i--) { const c2 = circles[i]; if (c2[3] === 'lo' && Math.hypot(c2[0] - (x + sx * 1.8), c2[1] - (z + sz * 1.8)) < 1.6) circles.splice(i, 1); }
   const cR = Math.cos(G.rotation.y), sR = Math.sin(G.rotation.y);
-  CH3.zara = { fx: x + sx * 1.8, fz: z + sz * 1.8, sx: x + cR * -(OW / 2 + .75) + sx * 1.4, sz: z - sR * -(OW / 2 + .75) + sz * 1.4 };
+  CH3.zara = { ax: x, az: z, fx: x + sx * 1.8, fz: z + sz * 1.8, sx: x + cR * -(OW / 2 + .75) + sx * 1.4, sz: z - sR * -(OW / 2 + .75) + sz * 1.4 };
 }
 
 /* street stalls from the concept: a newspaper stand by the Clock Tower under a striped awning, and a whelk stall down on the lower prom */
@@ -6793,22 +6793,26 @@ function pubInterior() {
     for (let k = 0; k < 3; k++) { c.beginPath(); const cx = w / 2, cy = h / 2; for (let a = 0; a < 6.3; a += .05) { const r = 16 + k * 12 + Math.sin(a * 4) * 6; c.lineTo(cx + Math.cos(a) * r * 2.2, cy + Math.sin(a) * r * .8); } c.stroke(); }
     c.strokeRect(6, 6, w - 12, h - 12); for (const x of [30, w - 30]) { c.beginPath(); c.arc(x, h / 2, 14, 0, 6.3); c.stroke(); } });
   const glassM = new THREE.MeshBasicMaterial({ map: etched, transparent: true, depthWrite: false, side: THREE.DoubleSide }), leather = toon(0x7a1a16, { detail: 'grain' });
-  const booth = (x, z) => { add(new THREE.BoxGeometry(1.2, .05, .7), M.top, x, .74, z); add(new THREE.BoxGeometry(.1, .72, .1), M.mahog, x, .37, z); solid(x, z, .62, .38);
-    for (const s2 of [-1, 1]) { const bz = z + s2 * .78; add(new THREE.BoxGeometry(1.5, .12, .5), leather, x, .45, bz); add(new THREE.BoxGeometry(1.5, .45, .45), M.mahog, x, .2, bz);
-      add(new THREE.BoxGeometry(1.5, .75, .12), leather, x, .85, bz + s2 * .22); add(new THREE.BoxGeometry(1.56, .12, .16), M.mahog, x, 1.27, bz + s2 * .24);
-      add(new THREE.PlaneGeometry(1.5, .55), glassM, x, 1.6, bz + s2 * .24); add(new THREE.BoxGeometry(1.56, .05, .06), M.mahog, x, 1.9, bz + s2 * .24); solid(x, bz, .76, .28); }
-    pint(x + .25, .77, z - .1); pint(x - .3, .77, z + .12); };
-  booth(-4.4, 1.9); table(-2, 3); booth(-4.4, -3.0); table(-1.2, .6);
+  const booth = (x, z, rot = false) => { const P = new THREE.Group(); P.position.set(x, 0, z); if (rot) P.rotation.y = Math.PI / 2; G.add(P); const bx0 = x, bz0 = z; { const x = 0, z = 0;
+    add(new THREE.BoxGeometry(1.2, .05, .7), M.top, x, .74, z, P); add(new THREE.BoxGeometry(.1, .72, .1), M.mahog, x, .37, z, P); }
+    for (const s2 of [-1, 1]) { const bz = s2 * .78; add(new THREE.BoxGeometry(1.5, .12, .5), leather, 0, .45, bz, P); add(new THREE.BoxGeometry(1.5, .45, .45), M.mahog, 0, .2, bz, P);
+      add(new THREE.BoxGeometry(1.5, .75, .12), leather, 0, .85, bz + s2 * .22, P); add(new THREE.BoxGeometry(1.56, .12, .16), M.mahog, 0, 1.27, bz + s2 * .24, P);
+      add(new THREE.PlaneGeometry(1.5, .55), glassM, 0, 1.6, bz + s2 * .24, P); add(new THREE.BoxGeometry(1.56, .05, .06), M.mahog, 0, 1.9, bz + s2 * .24, P); }
+    // collision, in room space
+    const hx = rot ? 1.1 : .78, hz = rot ? .78 : 1.1; solid(bx0, bz0, hx, hz);
+    const wp = (a, b) => rot ? [bx0 + b, bz0 - a] : [bx0 + a, bz0 + b]; pint(...[wp(.25, -.1)].map(([px, pz]) => [px, .77, pz])[0]); pint(...[wp(-.3, .12)].map(([px, pz]) => [px, .77, pz])[0]); };
+  // tucked against the walls: one end-on to the left wall between the fire and the piano, one end-on to the back wall in the corner
+  booth(-W / 2 + .8, 1.9); table(-2, 3); booth(-4.4, -D / 2 + .8, true); table(-1.2, .6); table(-4.2, -1.0);
   // the corner by the far window: a high settle and a standing table. That's where he drinks.
   { add(new THREE.BoxGeometry(.4, 1.6, 2.6), M.mahog, W / 2 - .3, .8, 2.9); add(new THREE.BoxGeometry(.5, .45, 2.6), toon(0x8a2a1c), W / 2 - .65, .45, 2.9);
     add(new THREE.CylinderGeometry(.35, .35, .05, 14), M.top, W / 2 - 1.9, 1.05, 2.7); add(new THREE.CylinderGeometry(.05, .05, 1.03, 8), M.mahog, W / 2 - 1.9, .52, 2.7); pint(W / 2 - 1.8, 1.08, 2.6); pint(W / 2 - 2, 1.08, 2.8);
     solid(W / 2 - .45, 2.9, .5, 1.3); circ(W / 2 - 1.9, 2.7, .5);
-    const man = toonPerson('heavy'); man.g.position.set(X + W / 2 - 1.25, 0, Z + 2.0); man.g.rotation.y = -2.2; scene.add(man.g); PUB.man = man; PUB.manPos = [X + W / 2 - 1.25, Z + 2.0]; circ(W / 2 - 1.25, 2.0, .55); }
+    const man = toonPerson('heavy', { seed: 3.3 }); man.g.position.set(X + W / 2 - 1.25, 0, Z + 2.0); man.g.rotation.y = -2.2; scene.add(man.g); PUB.man = man; PUB.manPos = [X + W / 2 - 1.25, Z + 2.0]; circ(W / 2 - 1.25, 2.0, .55); }
   // the chalkboard, mirrors lettered for the brewery, red-topped bar stools, gas lamps on the walls, and pipe smoke under the ceiling
   { const cb = canvasTex(256, 320, (c, w, h) => { c.fillStyle = '#4a2a14'; c.fillRect(0, 0, w, h); c.fillStyle = '#1c201e'; c.fillRect(12, 12, w - 24, h - 24); c.fillStyle = '#ece6d4'; c.textAlign = 'center';
       c.font = 'bold 40px Georgia'; c.fillText('PIE &', w / 2, 70); c.fillText('MASH', w / 2, 112); c.font = '26px Georgia'; c.fillText('· Bitter 4d ·', w / 2, 170); c.fillText('· Stout 5d ·', w / 2, 210); c.fillText('· Whelks ·', w / 2, 250); });
-    add(new THREE.PlaneGeometry(.75, .95), toon(0xffffff, { map: cb }), -W / 2 + .03, 1.9, 2.9).rotation.y = Math.PI / 2;
-    for (const [lab, x] of [['BRIGHTON\nALES', -2.55], ['BRIGHTON\nSTOUT', 6.75]]) { const mt = canvasTex(192, 192, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#5a5048'); g.addColorStop(.5, '#8a8076'); g.addColorStop(1, '#4a4038'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    add(new THREE.PlaneGeometry(.75, .95), toon(0xffffff, { map: cb }), W / 2 - .03, 1.9, -1.0).rotation.y = -Math.PI / 2;
+    for (const [lab, x] of [['BRIGHTON\nSTOUT', 6.75]]) { const mt = canvasTex(192, 192, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#5a5048'); g.addColorStop(.5, '#8a8076'); g.addColorStop(1, '#4a4038'); c.fillStyle = g; c.fillRect(0, 0, w, h);
         c.strokeStyle = '#d9b45a'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#e8c870'; c.font = 'bold 30px Georgia'; c.textAlign = 'center'; lab.split('\n').forEach((l, k) => c.fillText(l, w / 2, 86 + k * 40)); });
       add(new THREE.PlaneGeometry(.9, .9), toon(0xffffff, { map: mt, emissive: 0x1a1006 }), x, 2.0, -D / 2 + .05); }
     for (const x of [-.6, .5, 1.6, 3.4, 4.5]) { add(new THREE.CylinderGeometry(.19, .19, .08, 14), toon(0x8a1c18), x, .78, -1.3); add(new THREE.CylinderGeometry(.03, .04, .74, 8), M.brass, x, .37, -1.3); add(new THREE.TorusGeometry(.14, .012, 6, 16), M.brass, x, .3, -1.3).rotation.x = Math.PI / 2; }
@@ -6854,14 +6858,16 @@ function enterPub() {
   if (PUB.inside || !QUIET) return;
   iris(true).then(() => {
     PUB.inside = true; LEVEL = 'in'; outsideAtmos = { fog: scene.fog, bg: scene.background, hs: HEMI.color.getHex(), hg: HEMI.groundColor.getHex(), hi: HEMI.intensity, ml: moonLight.intensity };
-    scene.fog = PUB_ATMOS.fog; scene.background = PUB_ATMOS.bg; HEMI.color.setHex(0xe0b888); HEMI.groundColor.setHex(0x24120a); HEMI.intensity = .26; moonLight.intensity = 0;
-    PUB.lights.forEach(l => { l.visible = true; l.intensity = l.userData.gas ? 2 : (l.intensity || 3.2); }); setMusicMode('pub');
+    scene.fog = PUB_ATMOS.fog; scene.background = PUB_ATMOS.bg; HEMI.color.setHex(0xd8b080); HEMI.groundColor.setHex(0x1a0c06); HEMI.intensity = .14; moonLight.intensity = 0;
+    PUB.lights.forEach(l => { l.visible = true; l.intensity = l.userData.gas ? 2.2 : (l.intensity || 3.6); }); setMusicMode('pub');
     player.set(PUB_IN.x, 0, PUB_IN.z + PUB_IN.D / 2 - 1.2); yaw = 0; pitch = -.05; gy = 0; jumpY = 0; vy = 0; lastStreet = 'The Quiet Man'; $('street').textContent = 'The Quiet Man';
     iris(false); if (!PUB.seen) { PUB.seen = true; toast('The Quiet Man. Warm, loud, and nobody looks up.'); } });
 }
 function pubReset() {
   if (!PUB.inside) return; PUB.inside = false; LEVEL = 'hi'; const o = outsideAtmos; scene.fog = o.fog; scene.background = o.bg; HEMI.color.setHex(o.hs); HEMI.groundColor.setHex(o.hg); HEMI.intensity = o.hi; moonLight.intensity = o.ml;
   PUB.lights.forEach(l => { l.visible = false; }); setMusicMode("street");
+  if (LOBBY.inside || BALL.inside) { lightsOn(LOBBY.lights, false); lightsOn(BALL.lights, false); LOBBY.inside = BALL.inside = false; if (musicBus && AC) musicBus.gain.setTargetAtTime(.3, AC.currentTime, .4); }
+  if (TUN.inside) { TUN.inside = false; TUN.lights && TUN.lights.forEach(l => l.intensity = 0); }
 }
 function leavePub() {
   if (!PUB.inside) return;
@@ -7067,12 +7073,19 @@ function buildTravel() {
     at('Pier end, looking back to town', A.sEnd - 3, Math.min(34, A.HW * 2 - 16) / 2 + 3.5, false, true);
     { const sv = A.sC + 30, [x, z] = A.P(sv, 2); add('Pier', 'Under the pier', x, z, yawS, true); } }
   { const P = namedPoly.get('Brighton Aquarium'); if (P) { const c = P.reduce((a, [x, z]) => [a[0] + x / P.length, a[1] + z / P.length], [0, 0]); add('Seafront', 'Aquarium, Madeira Drive', c[0] - 40, c[1] + 40, face(c[0] - 40, c[1] + 40, c[0] - 40, c[1]), true); } }
+  // the places built for the later chapters, so they can be looked at without playing up to them
+  if (CH3.zara) { const { ax, az, fx, fz } = CH3.zara, dx = fx - ax, dz = fz - az, l = Math.hypot(dx, dz) || 1; L.push({ group: 'Review', name: "Madame Zara's arch", x: ax + dx / l * 6, z: az + dz / l * 6, yaw: Math.atan2(dx, dz), low: true }); }
+  if (REGENT) { L.push({ group: 'Review', name: 'The Regent foyer', x: 0, z: 0, yaw: 0, go: () => enterLobby() }); L.push({ group: 'Review', name: 'The Regent ballroom', x: 0, z: 0, yaw: 0, go: () => { enterLobby(); setTimeout(() => liftRide(true), 900); } }); }
+  if (QUIET) L.push({ group: 'Review', name: 'Inside the Quiet Man (pub)', pub: true, x: 0, z: 0, yaw: 0 });
+  if (TUN.enter) L.push({ group: 'Review', name: 'The Pavilion tunnel', x: 0, z: 0, yaw: 0, go: () => enterTunnel() });
+  if (CH3.site) L.push({ group: 'Review', name: 'Churchill Square building site', x: CH3.site.gate[0], z: CH3.site.gate[1], yaw: 0 });
   TRAVEL = L;
 }
 function travelTo(t) { lastStreet = '';
   if (riding) dismount();
   if (t.pub) { if (!PUB.inside) enterPub(); return; }
   pubReset();
+  if (t.go) { t.go(); return; }
   LEVEL = t.low ? 'lo' : 'hi';
   let x = t.x, z = t.z; if (blocked(x, z)) { outer: for (let r = 1; r < 14; r += 1) for (let a = 0; a < 6.28; a += .4) { const nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r; if (!blocked(nx, nz)) { x = nx; z = nz; break outer; } } }
   player.set(x, 0, z); yaw = t.yaw; pitch = -.05; gy = t.low ? SF.LOW : groundAt(x, z, true); jumpY = 0; vy = 0;
