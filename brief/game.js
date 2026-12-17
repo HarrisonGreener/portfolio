@@ -5292,6 +5292,11 @@ function updateFight(dt, t) {
   if (f.state !== 'out') { const want = Math.atan2(-(f.x - player.x), -(f.z - player.z)); let dy = want - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * (Math.abs(dy) > .6 ? 6 : 3)); pitch += (-.08 - pitch) * Math.min(1, dt * 2); }
   // and he never stands closer than arm's length
   { const dx = f.x - player.x, dz = f.z - player.z, d = Math.hypot(dx, dz); if (d < .95 && d > 1e-3) { const k = (.95 - d) / d; f.x += dx * k; f.z += dz * k; } }
+  // the landlord isn't having it: a shout from behind the bar every so often, and straight away when somebody goes down hard
+  if (PUB.inside && !f.cfg.at && live) { const bm = PUB.barman; if (bm) bm.g.rotation.y = Math.atan2(f.x - bm.g.position.x, f.z - bm.g.position.z);
+    if ((f.state === 'stun' || f.state === 'stagger') && f.lastSt !== f.state) f.landT = Math.min(f.landT ?? 4, .6); f.lastSt = f.state;
+    f.landT = (f.landT ?? 4) - dt;
+    if (f.landT < 0 && sub.innerHTML === '') { const L5 = ['l_1', 'l_2', 'l_3', 'l_4', 'l_5'].filter(k => k !== f.landLast); const k = L5[Math.random() * L5.length | 0]; f.landLast = k; narrate([k]); f.landT = 15 + Math.random() * 10; } }
   // and neither of you ends up inside the furniture, however you got shoved there
   if (blocked(f.x, f.z)) [f.x, f.z] = freeNear(f.x, f.z);
   if (blocked(player.x, player.z)) { const [px, pz] = freeNear(player.x, player.z); player.x = px; player.z = pz; }
@@ -5504,7 +5509,7 @@ function startAudio() {
   const conv = AC.createConvolver(); conv.buffer = (() => { const b = AC.createBuffer(2, AC.sampleRate * 2.2, AC.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); } return b; })();
   const wet = AC.createGain(); wet.gain.value = .35; musicBus.connect(master); musicBus.connect(conv).connect(wet).connect(master);
   const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; lp.connect(musicBus);
-  fetch('music/playlist.json').then(r => r.ok ? r.json() : Promise.reject()).then(list => {
+  fetch('music/playlist.json?v=f2').then(r => r.ok ? r.json() : Promise.reject()).then(list => {
     // a list of files, or {street: [...], pub: [...]}: brooding noir outside, a band playing in the Quiet Man
     const lists = Array.isArray(list) ? { street: list, pub: list } : list, idx = { street: 0, pub: 0 };
     const el = new Audio(); el.crossOrigin = 'anonymous'; const src = AC.createMediaElementSource(el); const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180; const fade = AC.createGain(); src.connect(hp).connect(fade).connect(lp);
@@ -5556,7 +5561,7 @@ let LINES = {}, curSrc = null, veraTalking = 0;
 // voice lines load only when they're about to be spoken, so the game starts without downloading every line
 const VOICE_LOAD = {};
 function loadVoice(id) { if (VOICE[id]) return Promise.resolve(VOICE[id]); if (!AC) return Promise.resolve(null);
-  return VOICE_LOAD[id] || (VOICE_LOAD[id] = fetch('voice/' + id + '.mp3' + (/^g_[0-9e]/.test(id) ? '?v=liam' : '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(buf => (VOICE[id] = buf)).catch(() => null)); }
+  return VOICE_LOAD[id] || (VOICE_LOAD[id] = fetch('voice/' + id + '.mp3' + (/^g_[0-9e]/.test(id) ? '?v=liam' : /^bl_/.test(id) ? '?v=loud' : '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(buf => (VOICE[id] = buf)).catch(() => null)); }
 // a voice comes from where its speaker stands: walk away and it fades, turn and it moves between your ears.
 // TALK is set by whatever started the talking (pressing E on someone, a passer-by, a drunk).
 let TALK = null, CURV = null;
@@ -5578,7 +5583,7 @@ async function playLine(id, placed) {
     const s = AC.createBufferSource(); s.buffer = buf;
     if (placed) { const g = AC.createGain(), p = AC.createStereoPanner ? AC.createStereoPanner() : null; s.connect(g); if (p) g.connect(p).connect(voiceBus); else g.connect(voiceBus); CURV = { g, p }; updateVoice(); } else { s.connect(voiceBus); CURV = null; }
     s.onended = () => { if (curSrc === s) CURV = null; res(true); }; s.start(); curSrc = s;
-    if (musicBus) { musicBus.gain.setTargetAtTime(.12, AC.currentTime, .2); setTimeout(() => musicOn && musicBus.gain.setTargetAtTime(.3, AC.currentTime, .6), buf.duration * 1000); }
+    if (musicBus) { musicBus.gain.setTargetAtTime(.12, AC.currentTime, .2); setTimeout(() => musicOn && musicBus.gain.setTargetAtTime(BALL.inside ? .55 : .3, AC.currentTime, .6), buf.duration * 1000); }
   });
 }
 const sub = $('sub'); let narrToken = 0;
@@ -7769,7 +7774,7 @@ function G_IMG(px, col = 'green') { return `<img src="brand/greener-g-${col}.svg
 /* ---------- boot ---------- */
 (async () => {
   try {
-    LINES = await fetch('lines.json').then(r => r.json()).catch(() => ({}));
+    LINES = await fetch('lines.json?v=l5').then(r => r.json()).catch(() => ({}));
     await Promise.all(['green', 'black'].map(k => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = `brand/greener-g-${k}.svg`; LOGO[k] = im; })));
     const r = await fetch('map.json');
     const total = +r.headers.get('content-length') || 0;
