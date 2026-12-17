@@ -5786,7 +5786,7 @@ function objectives() {
   if (S.overheard) o.push(['Stop Grimsby & Grime', !!S.grimeDone]);
   if (S.grimeDone) o.push(['Chase him up the steel frame', !!S.top]);
   if (S.top) o.push(['Talk to him at the top', !!S.caseClosed]);
-  $('obj').innerHTML = "<b>Someone's Killed the Brief</b><ul>" + o.map(([t, d]) => `<li class="${d ? 'done' : ''}">${t}</li>`).join('') + '</ul>';
+  $('obj').innerHTML = "<b>Someone's Killed the Brief</b><ul>" + o.map(([t, d]) => `<li class="${d ? 'done' : ''}">${t}</li>`).join('') + `</ul><div class="cluecount">Clues <span>${Object.keys(S.clues).length} / 3</span></div>`;
   $('clues').textContent = Object.keys(S.clues).length + ' / 3';
 }
 function addClue(k) { S.clues[k] = true; bookFlash = 3.5; objectives(); markers.forEach(m => { if (m.n === { brief: 1, receipt: 2, note: 3 }[k]) m.ring.visible = false; }); }
