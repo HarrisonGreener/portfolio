@@ -4246,7 +4246,7 @@ function seafront(data) {
       if (!lit) { c.fillStyle = '#4a423b'; c.fillRect(x0 + 8, 168, 84, h - 178); } } });
   { const pos = [], uv = [], nrm = []; let u = 0;
     for (let i = 0; i < rows.length - 1; i++) { const r = rows[i], q = rows[i + 1], L = Math.hypot(q.wx - r.wx, q.wz - r.wz); if (L > 9) { u = 0; continue; }
-      const A = [r.wx, LOW, r.wz], B = [q.wx, LOW, q.wz], Cc = [q.wx, 0, q.wz], Dd = [r.wx, 0, r.wz], u2 = u + L / 14;
+      const A = [r.wx, LOW, r.wz], B = [q.wx, LOW, q.wz], Cc = [q.wx, 0, q.wz], Dd = [r.wx, 0, r.wz], u2 = u + L / 14; { const zs = zaraSite(); if (zs && Math.hypot((r.wx + q.wx) / 2 - zs[0], (r.wz + q.wz) / 2 - zs[1]) < 2.9) { u = u2; continue; } }
       for (const [P, U, V] of [[A, u, 0], [B, u2, 0], [Cc, u2, 1], [A, u, 0], [Cc, u2, 1], [Dd, u, 1]]) { pos.push(...P); uv.push(U, V); } u = u2; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, toon(0xffffff, { map: archT, side: THREE.DoubleSide })); m.receiveShadow = true; SFG.add(m); }
@@ -5991,73 +5991,80 @@ function leaveTunnel() {
     if (S.irisFree && CH3.zara) GOAL = new THREE.Vector3(CH3.zara.fx, 0, CH3.zara.fz); iris(false); });
 }
 /* Madame Zara's arch on the lower promenade: a bead curtain, a crystal ball, a sign in gold on purple */
+function zaraSite() { if (SF.zsite !== undefined) return SF.zsite; const W = SF.wall; let best = null;
+  for (const e of W || []) { if (e[0] < 120 || e[0] > 360 || e[2] < 14) continue; if (SF.stairs.some(s => Math.hypot(s.x - e[0], s.z - e[1]) < 14)) continue; const sc = -Math.abs(e[0] - 260); if (!best || sc > best.sc) best = { sc, e }; }
+  return SF.zsite = best ? best.e : null; }
+// Madame Zara's parlour is one of the King's Road arches itself: the sea wall is left open there and the vault runs back under the road
 function zaraArch() {
-  const W = SF.wall; if (!W.length) return; let best = null;
-  for (const e of W) { if (e[0] < 120 || e[0] > 360 || e[2] < 14) continue; if (SF.stairs.some(s => Math.hypot(s.x - e[0], s.z - e[1]) < 14)) continue; const sc = -Math.abs(e[0] - 260); if (!best || sc > best.sc) best = { sc, e }; }
-  if (!best) return; const e = best.e, sx = -e[5], sz = -e[6], x = e[0] + sx * .05, z = e[1] + sz * .05, LOW = SF.LOW;
+  const e = zaraSite(); if (!e) return; const sx = -e[5], sz = -e[6], x = e[0] + sx * .05, z = e[1] + sz * .05, LOW = SF.LOW;
   const G = new THREE.Group(); G.position.set(x, LOW, z); G.rotation.y = Math.atan2(sx, sz); scene.add(G); G.userData.noDrop = true;
   const A = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = true; G.add(o); return o; };
-  // Madame Zara's booth, from the concept: a carved wooden front set into a brick arch, gold-lettered sign, red velvet and tassels, a beaded curtain,
-  // a lamplit parlour inside with a fringed red table, the crystal ball, cards, a brass oil lamp, a carved palm, shelves of bottles and herbs, a palmistry chart
-  const brick = toon(0x8a5a44, { detail: 'stone' }), wood = toon(0x3a2416, { detail: 'wood' }), woodD = toon(0x24160e, { detail: 'wood' }), gold = toon(0xc9a04a, { emissive: 0x3a2808, emissiveIntensity: .5 });
-  const velvet = toon(0x7a1420), redCloth = toon(0x8a1a24), warmGlow = new THREE.MeshBasicMaterial({ color: 0xffc070 });
-  for (const s2 of [-1, 1]) A(new THREE.BoxGeometry(.6, 4.2, 2.8), brick, s2 * 2.1, 2.1, 1.4);
-  A(new THREE.BoxGeometry(4.8, .8, 2.8), brick, 0, 4.6, 1.4); A(new THREE.TorusGeometry(1.8, .18, 6, 20, Math.PI), brick, 0, 3.2, 2.75);
-  // the parlour: panelled walls, a rug, shelves with bottles and dried herbs, a palmistry chart and a zodiac wheel
-  A(new THREE.BoxGeometry(3.6, 4, .1), wood, 0, 2, .1); A(new THREE.BoxGeometry(3.6, .05, 2.6), toon(0x2e1a10, { detail: 'wood' }), 0, .03, 1.4);
+  const H = -LOW, cream = toon(0xd9d3c4, { detail: 'plaster' }), mould = toon(0x9a9284, { detail: 'stone' }), brick = toon(0x8a5a44, { detail: 'stone' }), wood = toon(0x3a2416, { detail: 'wood' }), woodD = toon(0x24160e, { detail: 'wood' });
+  const gold = toon(0xc9a04a, { emissive: 0x3a2808, emissiveIntensity: .5 }), velvet = toon(0x7a1420), redCloth = toon(0x8a1a24), warmGlow = new THREE.MeshBasicMaterial({ color: 0xffc070 });
+  // the sea wall across the gap, with the arch opening cut through it, and a stone moulding round the arch like its neighbours
+  const OW = 3.0, SP = 2.5, GW = 8.6;
+  { const sh = new THREE.Shape([[-GW / 2, 0], [GW / 2, 0], [GW / 2, H], [-GW / 2, H]].map(([a, b]) => new THREE.Vector2(a, b))), hole = new THREE.Path(); hole.moveTo(-OW / 2, 0); hole.lineTo(-OW / 2, SP); hole.absarc(0, SP, OW / 2, Math.PI, 0, true); hole.lineTo(OW / 2, 0); hole.lineTo(-OW / 2, 0); sh.holes.push(hole);
+    const m = A(new THREE.ShapeGeometry(sh, 16), cream, 0, 0, 0); m.material = toon(0xd9d3c4, { side: THREE.DoubleSide, detail: 'plaster' });
+    A(new THREE.TorusGeometry(OW / 2 + .12, .12, 6, 20, Math.PI), mould, 0, SP, .05); for (const s2 of [-1, 1]) A(new THREE.BoxGeometry(.24, SP, .12), mould, s2 * (OW / 2 + .12), SP / 2, .05);
+    A(new THREE.BoxGeometry(GW, .3, .3), mould, 0, H - .15, .1); }
+  // the vault behind it, running back under the road: brick sides, a barrel ceiling, boards on the floor, panelling at the back
+  const DV = 4.6;
+  for (const s2 of [-1, 1]) A(new THREE.BoxGeometry(.2, SP, DV), brick, s2 * (OW / 2 + .1), SP / 2, -DV / 2);
+  { const v = A(new THREE.CylinderGeometry(OW / 2 + .2, OW / 2 + .2, DV, 18, 1, true, -Math.PI / 2, Math.PI), brick, 0, SP, -DV / 2); v.rotation.x = Math.PI / 2; v.material = toon(0x7a4c38, { side: THREE.BackSide, detail: 'stone' }); }
+  A(new THREE.BoxGeometry(OW + .4, .05, DV), toon(0x2e1a10, { detail: 'wood' }), 0, .03, -DV / 2); A(new THREE.BoxGeometry(OW + .4, SP + OW / 2 + .2, .12), wood, 0, (SP + OW / 2 + .2) / 2, -DV);
   { const rug = canvasTex(128, 96, (c, w, h) => { c.fillStyle = '#6a1a1c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a04a'; c.lineWidth = 4; c.strokeRect(8, 8, w - 16, h - 16); c.strokeStyle = '#2a3a5a'; c.lineWidth = 3; c.strokeRect(20, 20, w - 40, h - 40); c.fillStyle = '#c9a04a'; c.beginPath(); c.ellipse(w / 2, h / 2, 20, 12, 0, 0, 7); c.fill(); });
-    A(new THREE.PlaneGeometry(2.4, 1.7), toon(0xffffff, { map: rug }), 0, .06, 1.4).rotation.x = -Math.PI / 2; }
-  for (const y of [2.2, 2.75]) { A(new THREE.BoxGeometry(1.3, .04, .26), woodD, 1.05, y, .3); for (let k = 0; k < 6; k++) A(new THREE.CylinderGeometry(.035 + (k % 3) * .01, .04, .16 + (k % 2) * .08, 8), new THREE.MeshBasicMaterial({ color: [0x6a2a5a, 0x2a5a4a, 0x8a5a1a, 0x3a3a6a][k % 4], transparent: true, opacity: .85 }), .55 + k * .2, y + .1 + (k % 2) * .04, .3); }
-  for (let k = 0; k < 4; k++) A(new THREE.ConeGeometry(.05, .22, 6), toon(0x5a6a3a), .5 + k * .3, 3.15, .28).rotation.x = Math.PI;
+    A(new THREE.PlaneGeometry(2.4, 2.2), toon(0xffffff, { map: rug }), 0, .06, -2.1).rotation.x = -Math.PI / 2; }
+  // shelves of bottles and dried herbs, a palmistry chart and a zodiac wheel on the back wall
+  for (const y of [1.7, 2.25]) { A(new THREE.BoxGeometry(1.1, .04, .26), woodD, .8, y, -DV + .2); for (let q = 0; q < 5; q++) A(new THREE.CylinderGeometry(.035 + (q % 3) * .01, .04, .16 + (q % 2) * .08, 8), new THREE.MeshBasicMaterial({ color: [0x6a2a5a, 0x2a5a4a, 0x8a5a1a, 0x3a3a6a][q % 4], transparent: true, opacity: .85 }), .4 + q * .2, y + .1 + (q % 2) * .04, -DV + .2); }
+  for (let q = 0; q < 4; q++) A(new THREE.ConeGeometry(.05, .22, 6), toon(0x5a6a3a), .4 + q * .25, 2.75, -DV + .2).rotation.x = Math.PI;
   { const chart = canvasTex(160, 220, (c, w, h) => { c.fillStyle = '#e6d6b0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#4a3420'; c.lineWidth = 3; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#4a3420'; c.font = 'bold 18px Georgia'; c.textAlign = 'center'; c.fillText('PALMISTRY', w / 2, 30);
       c.lineWidth = 2.5; c.beginPath(); c.moveTo(50, 200); c.lineTo(46, 110); c.lineTo(58, 60); c.moveTo(64, 108); c.lineTo(70, 50); c.moveTo(84, 108); c.lineTo(86, 44); c.moveTo(102, 110); c.lineTo(104, 54); c.moveTo(118, 118); c.lineTo(124, 76); c.moveTo(110, 200); c.lineTo(132, 140); c.stroke();
       c.strokeStyle = '#8a2a2a'; c.beginPath(); c.arc(70, 160, 30, 3.6, 5.5); c.stroke(); c.beginPath(); c.moveTo(52, 130); c.quadraticCurveTo(90, 120, 118, 132); c.stroke(); });
-    A(new THREE.PlaneGeometry(.62, .86), toon(0xffffff, { map: chart }), -.9, 2.5, .17);
-    const zod = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#e6d6b0'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.strokeStyle = '#4a3420'; c.lineWidth = 2; for (const r of [60, 44, 20]) { c.beginPath(); c.arc(64, 64, r, 0, 7); c.stroke(); } for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; c.beginPath(); c.moveTo(64 + Math.cos(a) * 20, 64 + Math.sin(a) * 20); c.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); c.stroke(); } });
-    A(new THREE.CircleGeometry(.3, 24), toon(0xffffff, { map: zod }), -.1, 3.1, .17); }
-  // the table: a red cloth with a gold fringe, the crystal ball glowing, cards laid out, a brass oil lamp, a carved wooden palm
-  A(new THREE.CylinderGeometry(.62, .62, .05, 20), redCloth, 0, .78, 1.3); A(new THREE.CylinderGeometry(.63, .66, .3, 20, 1, true), redCloth, 0, .62, 1.3); A(new THREE.TorusGeometry(.66, .02, 4, 28), gold, 0, .47, 1.3).rotation.x = Math.PI / 2;
-  A(new THREE.CylinderGeometry(.06, .06, .5, 8), woodD, 0, .25, 1.3);
-  A(new THREE.CylinderGeometry(.09, .11, .06, 12), gold, 0, .83, 1.42); const ball = A(new THREE.SphereGeometry(.15, 18, 14), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: .8 }), 0, .99, 1.42);
+    A(new THREE.PlaneGeometry(.62, .86), toon(0xffffff, { map: chart }), -.75, 1.9, -DV + .08);
+    const zod = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#e6d6b0'; c.beginPath(); c.arc(64, 64, 62, 0, 7); c.fill(); c.strokeStyle = '#4a3420'; c.lineWidth = 2; for (const r of [60, 44, 20]) { c.beginPath(); c.arc(64, 64, r, 0, 7); c.stroke(); } for (let q = 0; q < 12; q++) { const a = q / 12 * 6.283; c.beginPath(); c.moveTo(64 + Math.cos(a) * 20, 64 + Math.sin(a) * 20); c.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); c.stroke(); } });
+    A(new THREE.CircleGeometry(.3, 24), toon(0xffffff, { map: zod }), 0, 3.15, -DV + .08); }
+  // the table just inside the arch: a red cloth with a gold fringe, the crystal ball, cards, a brass oil lamp, a carved wooden palm
+  const TZ = -1.5;
+  A(new THREE.CylinderGeometry(.6, .6, .05, 20), redCloth, 0, .78, TZ); A(new THREE.CylinderGeometry(.61, .64, .3, 20, 1, true), redCloth, 0, .62, TZ); A(new THREE.TorusGeometry(.64, .02, 4, 28), gold, 0, .47, TZ).rotation.x = Math.PI / 2;
+  A(new THREE.CylinderGeometry(.06, .06, .5, 8), woodD, 0, .25, TZ);
+  A(new THREE.CylinderGeometry(.09, .11, .06, 12), gold, 0, .83, TZ - .1); const ball = A(new THREE.SphereGeometry(.15, 18, 14), new THREE.MeshBasicMaterial({ color: 0xcfeaff, transparent: true, opacity: .8 }), 0, .99, TZ - .1);
   const cardT = canvasTex(32, 48, (c, w, h) => { c.fillStyle = '#efe6d0'; c.fillRect(0, 0, w, h); c.strokeStyle = '#8a1a24'; c.lineWidth = 2; c.strokeRect(3, 3, w - 6, h - 6); c.fillStyle = '#c9a04a'; c.beginPath(); c.arc(16, 22, 7, 0, 7); c.fill(); });
-  for (let k = 0; k < 5; k++) { const cd = A(new THREE.PlaneGeometry(.07, .11), toon(0xffffff, { map: cardT }), -.32 + k * .1, .81, 1.68 - Math.abs(k - 2) * .02); cd.rotation.set(-Math.PI / 2, 0, (k - 2) * .12); }
-  A(new THREE.CylinderGeometry(.05, .07, .1, 10), gold, .38, .86, 1.12); A(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: .55 }), .38, .97, 1.12);
-  const flame = A(new THREE.ConeGeometry(.018, .06, 6), warmGlow, .38, .97, 1.12);
-  { const palm = new THREE.Group(); palm.position.set(-.36, .81, 1.15); G.add(palm); const pm = toon(0xc49a60, { detail: 'wood' });
-    const pa = new THREE.Mesh(new THREE.BoxGeometry(.08, .1, .025), pm); pa.position.y = .07; palm.add(pa); for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.009, .05, 3, 6), pm); f.position.set(-.03 + k * .02, .15, 0); palm.add(f); }
-    const th = new THREE.Mesh(new THREE.CapsuleGeometry(.01, .04, 3, 6), pm); th.position.set(-.055, .09, 0); th.rotation.z = .7; palm.add(th); const base = new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, .03, 10), woodD); palm.add(base); }
-  // the carved wooden front: posts with gold capitals, a cornice, the sign, red velvet with tassels, the beaded curtain between
-  for (const s2 of [-1, 1]) { A(new THREE.BoxGeometry(.22, 3.3, .22), wood, s2 * 1.55, 1.65, 2.72); A(new THREE.BoxGeometry(.3, .16, .3), gold, s2 * 1.55, 3.32, 2.72); A(new THREE.BoxGeometry(.3, .12, .3), gold, s2 * 1.55, .06, 2.72);
-    const cur = A(new THREE.CylinderGeometry(.18, .32, 2.9, 10, 1, true), velvet, s2 * 1.25, 1.75, 2.62); cur.scale.z = .45;
-    A(new THREE.SphereGeometry(.06, 8, 6), gold, s2 * 1.18, 1.5, 2.78); A(new THREE.ConeGeometry(.05, .2, 8), gold, s2 * 1.18, 1.34, 2.78); }
-  A(new THREE.BoxGeometry(3.4, .14, .3), gold, 0, 3.42, 2.72); A(new THREE.BoxGeometry(3.6, .5, .26), wood, 0, 3.72, 2.74);
-  { const val = A(new THREE.BoxGeometry(2.9, .32, .1), velvet, 0, 3.22, 2.66); for (let k = 0; k < 13; k++) A(new THREE.ConeGeometry(.03, .1, 6), gold, -1.38 + k * .23, 3.0, 2.7).rotation.x = Math.PI; }
-  const beads = []; for (let k = 0; k < 12; k++) { const s3 = new THREE.Group(); s3.position.set(-1.0 + k * .18, 3.05, 2.6); G.add(s3); for (let j = 0; j < 12; j++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.03, 6, 4), new THREE.MeshBasicMaterial({ color: [0xc9a04a, 0x8a1a24, 0xe8dcc0][j % 3] })); b.position.y = -j * .2; s3.add(b); } if (k > 2 && k < 9) s3.visible = false; beads.push(s3); }
-  FX.push(t => { beads.forEach((b, k) => { b.rotation.z = Math.sin(t * 1.3 + k) * .04; }); flame.scale.y = 1 + Math.sin(t * 17) * .15; ball.material.opacity = .72 + Math.sin(t * 2) * .08; });
-  // Zara herself, sat behind the cards in a headscarf
-  const zara = toonPerson('lady', { seed: 77, noProp: true, coatCol: 0x3a1a3a }); zara.g.position.set(0, 0, .55); G.add(zara.g); zara.hip.position.y = .5; zara.baseHip = .5; zara.legs.forEach(l => { l.h.rotation.set(-1.5, 0, 0); l.k.rotation.x = 1.5; });
+  for (let q = 0; q < 5; q++) { const cd = A(new THREE.PlaneGeometry(.07, .11), toon(0xffffff, { map: cardT }), -.32 + q * .1, .81, TZ + .3 - Math.abs(q - 2) * .02); cd.rotation.set(-Math.PI / 2, 0, (q - 2) * .12); }
+  A(new THREE.CylinderGeometry(.05, .07, .1, 10), gold, .38, .86, TZ - .15); A(new THREE.SphereGeometry(.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: .55 }), .38, .97, TZ - .15);
+  const flame = A(new THREE.ConeGeometry(.018, .06, 6), warmGlow, .38, .97, TZ - .15);
+  { const palm = new THREE.Group(); palm.position.set(-.36, .81, TZ - .15); G.add(palm); const pm = toon(0xc49a60, { detail: 'wood' });
+    const pa = new THREE.Mesh(new THREE.BoxGeometry(.08, .1, .025), pm); pa.position.y = .07; palm.add(pa); for (let q = 0; q < 4; q++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.009, .05, 3, 6), pm); f.position.set(-.03 + q * .02, .15, 0); palm.add(f); }
+    const th = new THREE.Mesh(new THREE.CapsuleGeometry(.01, .04, 3, 6), pm); th.position.set(-.055, .09, 0); th.rotation.z = .7; palm.add(th); palm.add(new THREE.Mesh(new THREE.CylinderGeometry(.05, .06, .03, 10), woodD)); }
+  // the carved wooden shopfront set inside the arch mouth: posts with gold capitals, the gold-lettered fascia under the curve, velvet with tassels, a beaded curtain
+  const FZ = -.25;
+  for (const s2 of [-1, 1]) { A(new THREE.BoxGeometry(.18, SP, .2), wood, s2 * (OW / 2 - .12), SP / 2, FZ); A(new THREE.BoxGeometry(.26, .12, .26), gold, s2 * (OW / 2 - .12), SP, FZ); A(new THREE.BoxGeometry(.26, .1, .26), gold, s2 * (OW / 2 - .12), .05, FZ);
+    const cur = A(new THREE.CylinderGeometry(.14, .26, 2.2, 10, 1, true), velvet, s2 * (OW / 2 - .38), 1.2, FZ - .05); cur.scale.z = .45;
+    A(new THREE.SphereGeometry(.05, 8, 6), gold, s2 * (OW / 2 - .44), 1.0, FZ + .06); A(new THREE.ConeGeometry(.045, .18, 8), gold, s2 * (OW / 2 - .44), .86, FZ + .06); }
+  const sg = canvasTex(512, 200, (c, w, h) => { c.fillStyle = '#16120e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a04a'; c.lineWidth = 5; c.strokeRect(10, 10, w - 20, h - 20); c.lineWidth = 2; c.strokeRect(20, 20, w - 40, h - 40);
+    c.fillStyle = '#e8c56a'; c.textAlign = 'center'; c.font = 'bold 50px Georgia, serif'; c.fillText('MADAME ZARA', w / 2, 112); c.font = 'italic 19px Georgia, serif'; c.fillText('Fortune Teller · Palmistry · Clairvoyant', w / 2, 152); });
+  { const sh = new THREE.Shape(); sh.moveTo(-OW / 2 + .02, SP + .05); sh.lineTo(OW / 2 - .02, SP + .05); sh.absarc(0, SP + .05, OW / 2 - .02, 0, Math.PI, false); const g2 = new THREE.ShapeGeometry(sh, 16), uv = g2.attributes.uv, ps = g2.attributes.position;
+    for (let q = 0; q < uv.count; q++) uv.setXY(q, (ps.getX(q) + OW / 2) / OW, (ps.getY(q) - SP) / (OW / 2) * .9 + .05); A(g2, new THREE.MeshBasicMaterial({ map: sg }), 0, 0, FZ + .02); }
+  A(new THREE.BoxGeometry(OW - .1, .1, .24), gold, 0, SP + .02, FZ);
+  { A(new THREE.BoxGeometry(OW - .4, .26, .08), velvet, 0, SP - .16, FZ - .02); for (let q = 0; q < 11; q++) A(new THREE.ConeGeometry(.025, .09, 6), gold, -1.15 + q * .23, SP - .32, FZ + .02).rotation.x = Math.PI; }
+  const beads = []; for (let q = 0; q < 12; q++) { const s3 = new THREE.Group(); s3.position.set(-.95 + q * .17, SP - .3, FZ - .08); G.add(s3); for (let j2 = 0; j2 < 11; j2++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.026, 6, 4), new THREE.MeshBasicMaterial({ color: [0xc9a04a, 0x8a1a24, 0xe8dcc0][j2 % 3] })); b.position.y = -j2 * .2; s3.add(b); } if (q > 2 && q < 9) s3.visible = false; beads.push(s3); }
+  FX.push(t => { beads.forEach((b, q) => { b.rotation.z = Math.sin(t * 1.3 + q) * .04; }); flame.scale.y = 1 + Math.sin(t * 17) * .15; ball.material.opacity = .72 + Math.sin(t * 2) * .08; });
+  // Zara, sat behind the cards in a headscarf
+  const zara = toonPerson('lady', { seed: 77, noProp: true, coatCol: 0x3a1a3a }); zara.g.position.set(0, 0, TZ - .75); G.add(zara.g); zara.hip.position.y = .5; zara.baseHip = .5; zara.legs.forEach(l => { l.h.rotation.set(-1.5, 0, 0); l.k.rotation.x = 1.5; });
   const scarf = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x8a1a24)); scarf.position.y = 1.62; scarf.scale.set(1, .6, 1); zara.g.add(scarf);
-  FX.push(t => { zara.head.rotation.y = Math.sin(t * .6) * .3; zara.arms.forEach((a, k) => a.sh.rotation.set(-1.0 + Math.sin(t * 1.5 + k) * .1, 0, (k ? -1 : 1) * .2)); });
-  // warm lamplight inside, a hanging lantern in the vault, iron lanterns on the brick either side
-  const L = new THREE.PointLight(0xffb060, 6, 7, 1.6); L.position.set(x + sx * 1.4, LOW + 2.2, z + sz * 1.4); scene.add(L);
-  const LB = new THREE.PointLight(0xffc070, 2.5, 3, 1.6); LB.position.set(x + sx * 1.15, LOW + 1.05, z + sz * 1.15); scene.add(LB);
-  A(new THREE.CylinderGeometry(.006, .006, .6, 4), woodD, 0, 3.75, 1.4); A(new THREE.SphereGeometry(.12, 12, 8), warmGlow, 0, 3.35, 1.4); A(new THREE.CylinderGeometry(.05, .16, .14, 10, 1, true), gold, 0, 3.47, 1.4);
-  for (const s2 of [-1, 1]) { const lan = new THREE.Group(); lan.position.set(s2 * 2.55, 3.3, 2.9); G.add(lan); const iron = toon(0x1c1c1c);
+  FX.push(t => { zara.head.rotation.y = Math.sin(t * .6) * .3; zara.arms.forEach((a, q) => a.sh.rotation.set(-1.0 + Math.sin(t * 1.5 + q) * .1, 0, (q ? -1 : 1) * .2)); });
+  // warm lamplight in the vault, a lantern hanging from the crown, iron lanterns on the wall either side, the price board on the right
+  const L = new THREE.PointLight(0xffb060, 6, 7, 1.6); L.position.set(x - sx * 1.8, LOW + 2.2, z - sz * 1.8); scene.add(L);
+  const LB = new THREE.PointLight(0xffc070, 3, 4, 1.6); LB.position.set(x + sx * .6, LOW + 1.6, z + sz * .6); scene.add(LB);
+  A(new THREE.CylinderGeometry(.006, .006, .7, 4), woodD, 0, SP + 1.2, -2.2); A(new THREE.SphereGeometry(.12, 12, 8), warmGlow, 0, SP + .75, -2.2); A(new THREE.CylinderGeometry(.05, .16, .14, 10, 1, true), gold, 0, SP + .87, -2.2);
+  for (const s2 of [-1, 1]) { const lan = new THREE.Group(); lan.position.set(s2 * (OW / 2 + .75), SP + .6, 0); G.add(lan); const iron = toon(0x1c1c1c);
     for (const [geo, y] of [[new THREE.BoxGeometry(.04, .04, .35), 0], [new THREE.CylinderGeometry(.13, .1, .3, 6), -.25], [new THREE.ConeGeometry(.16, .14, 6), -.03]]) { const m = new THREE.Mesh(geo, iron); m.position.set(0, y, .3); lan.add(m); }
     const g2 = new THREE.Mesh(new THREE.CylinderGeometry(.1, .08, .24, 6), warmGlow); g2.position.set(0, -.25, .3); lan.add(g2); }
-  // the sign: gold letters on black, scrolled corners
-  const sg = canvasTex(512, 160, (c, w, h) => { c.fillStyle = '#16120e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a04a'; c.lineWidth = 5; c.strokeRect(10, 10, w - 20, h - 20); c.lineWidth = 2; c.strokeRect(20, 20, w - 40, h - 40);
-    for (const [cx, cy] of [[30, 30], [w - 30, 30], [30, h - 30], [w - 30, h - 30]]) { c.beginPath(); c.arc(cx, cy, 10, 0, 7); c.stroke(); }
-    c.fillStyle = '#e8c56a'; c.textAlign = 'center'; c.font = 'bold 62px Georgia, serif'; c.fillText('MADAME ZARA', w / 2, 88); c.font = 'italic 22px Georgia, serif'; c.fillText('Fortune Teller · Palmistry · Clairvoyant', w / 2, 128); });
-  A(new THREE.PlaneGeometry(3.4, 1.06), new THREE.MeshBasicMaterial({ map: sg }), 0, 4.55, 2.82);
   { const bd = canvasTex(128, 192, (c, w, h) => { c.fillStyle = '#16120e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a04a'; c.lineWidth = 3; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#e8c56a'; c.textAlign = 'center'; c.font = 'bold 20px Georgia'; c.fillText('PALMISTRY', w / 2, 46); c.fillText('&', w / 2, 74); c.fillText('TAROT', w / 2, 102); c.font = 'italic 16px Georgia'; c.fillText('readings', w / 2, 130); c.fillText('1 shilling', w / 2, 158); });
-    A(new THREE.PlaneGeometry(.55, .82), new THREE.MeshBasicMaterial({ map: bd }), 1.75, 1.6, 2.86); }
-  const pts = [[-2.4, 0], [2.4, 0], [2.4, 2.8], [-2.4, 2.8]].map(([a, b]) => [x + Math.cos(G.rotation.y) * a + sx * b, z - Math.sin(G.rotation.y) * a + sz * b]);
-  addSolid(area(pts) < 0 ? pts.reverse() : pts); solids[solids.length - 1].lvl = 'lo';
-  for (let i = circles.length - 1; i >= 0; i--) { const c2 = circles[i]; if (c2[3] === 'lo' && Math.hypot(c2[0] - (x + sx * 3.6), c2[1] - (z + sz * 3.6)) < 2.5) circles.splice(i, 1); }
-  { const pin = A(new THREE.PlaneGeometry(.9, .68), new THREE.MeshBasicMaterial({ map: regentSketchTex() }), -1.75, 2.2, 2.86); pin.rotation.z = .05; }
+    A(new THREE.PlaneGeometry(.55, .82), new THREE.MeshBasicMaterial({ map: bd }), OW / 2 + .75, 1.5, .03); }
+  { const pin = A(new THREE.PlaneGeometry(.9, .68), new THREE.MeshBasicMaterial({ map: regentSketchTex() }), -(OW / 2 + .75), 1.6, .03); pin.rotation.z = .05; }
+  for (let i = circles.length - 1; i >= 0; i--) { const c2 = circles[i]; if (c2[3] === 'lo' && Math.hypot(c2[0] - (x + sx * 1.8), c2[1] - (z + sz * 1.8)) < 1.6) circles.splice(i, 1); }
   const cR = Math.cos(G.rotation.y), sR = Math.sin(G.rotation.y);
-  CH3.zara = { fx: x + sx * 3.6, fz: z + sz * 3.6, sx: x + cR * -1.75 + sx * 4.2, sz: z - sR * -1.75 + sz * 4.2 };
+  CH3.zara = { fx: x + sx * 1.8, fz: z + sz * 1.8, sx: x + cR * -(OW / 2 + .75) + sx * 1.4, sz: z - sR * -(OW / 2 + .75) + sz * 1.4 };
 }
 /* the designer, at midnight on the Churchill Square site, sat on a stack of girders under a work lamp, drawing */
 
