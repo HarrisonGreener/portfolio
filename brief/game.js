@@ -5069,19 +5069,22 @@ function middlemanTalk() {
    him into the crates, pick up a plank. When he goes down: slow motion and a comic-strip panel.
    ====================================================================================================================== */
 const BRAWL_CFG = {};
+// the nearest spot a fighter can stand in: never inside a booth, a settle, a table or the bar
+function freeNear(x, z) { if (!blocked(x, z)) return [x, z]; for (let r = .2; r <= 4; r += .2) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r; if (!blocked(nx, nz)) return [nx, nz]; } return [x, z]; }
 function startFight(cfg) {
   cfg = cfg || {};
   const tg = cfg.at || PUB.manPos || [lanesTarget.x, lanesTarget.z], dx = tg[0] - player.x, dz = tg[1] - player.z, d = Math.hypot(dx, dz) || 1, rr = Math.min(2.8, Math.max(2.1, d - .1));
-  const hx = player.x + dx / d * rr, hz = player.z + dz / d * rr; if (!cfg.at && PUB.man) PUB.man.g.visible = false; if (cfg.hide) cfg.hide.visible = false;
+  let hx = player.x + dx / d * rr, hz = player.z + dz / d * rr; [hx, hz] = freeNear(hx, hz); if (!cfg.at && PUB.man) PUB.man.g.visible = false; if (cfg.hide) cfg.hide.visible = false;
   const h = toonPerson(cfg.key || 'heavy', { seed: cfg.seed ?? 3.3, noProp: true });   // same build, face and clothes as the man at the bar
   h.g.position.set(hx, 0, hz); scene.add(h.g);
   const props = (cfg.props || pubProps)(hx, hz);
   fight = { cfg, h, hp: Math.round((cfg.hp || 14) * .75), maxHp: Math.round((cfg.hp || 14) * .75), you: 8, maxYou: 8, sta: 100, staT: 0, state: 'intro', t: 0, x: hx, z: hz, face: Math.atan2(player.x - hx, player.z - hz),
     act: null, block: false, blockT: -9, iframe: 0, dash: null, combo: [], comboT: 0, recent: [], read: 0, circle: Math.random() < .5 ? 1 : -1, circleT: 2, stun: 0, kb: null, props, plank: 0, slow: 0, flinch: 0, punch: null, ko: 0 };
-  MUSIC.before = MUSIC.mode(); setMusicMode('fight');
-  S.mode = 'fight'; keys.clear(); prompt.classList.add('hide'); hands.visible = false; fists.visible = true; $('fighthud').classList.remove('hide'); $('obj').style.visibility = 'hidden'; $('foeName').textContent = cfg.name || 'The Middleman'; fightHud();
+  MUSIC.before = MUSIC.mode();   // the fight music comes in when the fists do
+  S.mode = 'fight'; keys.clear(); prompt.classList.add('hide'); fists.visible = false;   // fists stay down until the talking stops
+  $('fighthud').classList.remove('hide'); $('obj').style.visibility = 'hidden'; $('foeName').textContent = cfg.name || 'The Middleman'; fightHud();
   narrate(cfg.intro || ['f_h1', 'f_d1', 'f_h2', 'f_h3']);
-  setTimeout(() => { if (fight && fight.state === 'intro') { fight.state = 'idle'; fight.t = 1.2; toast('Left click punch · Right click (hold) guard · Space dodge'); } }, cfg.introMs || 9500);
+  setTimeout(() => { if (fight && fight.state === 'intro') { fight.state = 'idle'; fight.t = 1.2; setMusicMode('fight'); toast('Left click punch · Right click (hold) guard · Space dodge'); } }, cfg.introMs || 9500);
 }
 // a couple of things in the pub to fall into
 function pubProps(hx, hz) {
@@ -5289,6 +5292,9 @@ function updateFight(dt, t) {
   if (f.state !== 'out') { const want = Math.atan2(-(f.x - player.x), -(f.z - player.z)); let dy = want - yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); yaw += dy * Math.min(1, dt * (Math.abs(dy) > .6 ? 6 : 3)); pitch += (-.08 - pitch) * Math.min(1, dt * 2); }
   // and he never stands closer than arm's length
   { const dx = f.x - player.x, dz = f.z - player.z, d = Math.hypot(dx, dz); if (d < .95 && d > 1e-3) { const k = (.95 - d) / d; f.x += dx * k; f.z += dz * k; } }
+  // and neither of you ends up inside the furniture, however you got shoved there
+  if (blocked(f.x, f.z)) [f.x, f.z] = freeNear(f.x, f.z);
+  if (blocked(player.x, player.z)) { const [px, pz] = freeNear(player.x, player.z); player.x = px; player.z = pz; }
   // ---- you
   const blk = live && (GUARD.rmb || keys.has('q') || keys.has('shift')) && !f.act && !f.dash; if (blk && !f.block) f.blockT = now; f.block = blk;
   f.staT -= dt; if (f.staT <= 0) f.sta = Math.min(100, f.sta + (f.block ? 14 : 32) * dt); f.iframe = Math.max(0, f.iframe - dt);
@@ -5336,7 +5342,9 @@ function updateFight(dt, t) {
   h.hip.position.y = h.baseHip + Math.abs(bob2) * (f.state === 'down' ? 0 : 1);
   if (f.state === 'down') { const e = Math.min(1, f.ko * 1.8); h.legs.forEach((l, k) => l.h.rotation.set(-1.45 * e, 0, (k ? -1 : 1) * .18 * e)); }
   else h.legs.forEach((l, k) => l.h.rotation.x = walk * .45 * (k ? 1 : -1) + (f.state === 'charge' ? (k ? -.6 : .6) : 0));
+  if (h.rig) h.rig.grip = f.state === 'intro' ? [0, 0] : [1.35, 1.35];   // proper fists once it starts
   h.arms.forEach((a, k) => { const r = k ? 1 : -1; let sx = -1.3, ex = -1.25, sz = r * .35;
+    if (f.state === 'intro') { sx = .05; ex = -.18; sz = r * .12; }   // still talking: arms down
     if (f.state === 'windup' && f.atk) { if (f.atk.kind === 'hay' && k === 1) { sx = .5; ex = -1.7; } else if (f.atk.kind === 'charge') { sx = -.6; ex = -.6; sz = r * .9; } else if ((f.atk.n % 2) === k) { sx = -.9; ex = -1.6; } }
     if (f.state === 'strike' && f.atk && (f.atk.kind === 'hay' ? k === 1 : (f.atk.n % 2) === k)) { sx = -1.75; ex = -.15; }
     if (f.state === 'stagger' || f.state === 'stun') { sx = -.3 + Math.sin(t * 7 + k) * .3; ex = -.4; sz = r * .7; }
@@ -5358,7 +5366,8 @@ function updateFight(dt, t) {
   // the detective's own arms: the same rigged, animated body as everyone else, seen from behind his eyes. His punches are
   // the animation library's hook; between punches he keeps his guard up, and both forearms come up to the chin to block
   ensureDETFP(); FPT.on = false;
-  { const D = DETFP; D.g.visible = true; fists.visible = false; const cp = camera.getWorldPosition(_v1), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  if (f.state === 'intro') { DETFP.g.visible = false; fists.visible = false; hands.visible = true; }
+  else { hands.visible = false; const D = DETFP; D.g.visible = true; fists.visible = false; const cp = camera.getWorldPosition(_v1), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     D.g.position.set(cp.x - fx * .1, cp.y - D.eye, cp.z - fz * .1); D.g.rotation.y = yaw + Math.PI;
     stopAct(D);
     D.arms.forEach(a2 => { const r = a2.sh.position.x > 0 ? 1 : -1, side = r > 0 ? 'L' : 'R';
@@ -5503,7 +5512,7 @@ function startAudio() {
     const play = () => { const L = lists[mode] || lists.street; idx[mode] = idx[mode] || 0; el.src = 'music/' + L[idx[mode] % L.length].file; idx[mode]++; el.play().catch(() => { }); };
     el.onended = play; play();
     setMusicMode = m => { if (m === mode || !lists[m]) return; mode = m; const t = AC.currentTime; fade.gain.cancelScheduledValues(t); fade.gain.setValueAtTime(fade.gain.value, t); fade.gain.linearRampToValueAtTime(0, t + .5);
-      setTimeout(() => { play(); const t2 = AC.currentTime; fade.gain.setValueAtTime(0, t2); fade.gain.linearRampToValueAtTime(m === 'pub' ? 1.5 : m === 'ballroom' ? (BALL.inside ? 2.6 : 1.1) : m === 'fight' ? 1.4 : 1, t2 + 1.2); }, 520); };
+      setTimeout(() => { play(); const t2 = AC.currentTime; fade.gain.setValueAtTime(0, t2); fade.gain.linearRampToValueAtTime(m === 'pub' ? 1.5 : m === 'ballroom' ? (BALL.inside ? 2.6 : 1.1) : m === 'fight' ? .75 : 1, t2 + 1.2); }, 520); };
     MUSIC.mode = () => mode;
   }).catch(() => jazz(lp));
   sfxBus = AC.createGain(); sfxBus.gain.value = .9; sfxBus.connect(master);
