@@ -681,7 +681,7 @@ function buildCity(data) {
     const pg = new THREE.BoxGeometry(.42, 1, .3); pg.translate(0, .5, 0); const pm = new THREE.InstancedMesh(pg, toon(0xd9d6cf), PIL.length);
     PIL.forEach(([x, z, hh, r], k) => { Q.setFromAxisAngle(Yv, r); M.compose(new THREE.Vector3(x, 0, z), Q, new THREE.Vector3(1, hh, 1)); pm.setMatrixAt(k, M); }); pm.castShadow = pm.receiveShadow = true; scene.add(pm); PILASTERS.mesh = pm; PILASTERS.list = PIL;
     const dg = new THREE.CylinderGeometry(.06, .06, 1, 6); dg.translate(0, .5, 0); const dm = new THREE.InstancedMesh(dg, toon(0x2a2a2a), PIPE.length);
-    PIPE.forEach(([x, z, hh], k) => { M.compose(new THREE.Vector3(x, 0, z), Q.identity(), new THREE.Vector3(1, hh, 1)); dm.setMatrixAt(k, M); }); scene.add(dm); }
+    PIPE.forEach(([x, z, hh], k) => { M.compose(new THREE.Vector3(x, 0, z), Q.identity(), new THREE.Vector3(1, hh, 1)); dm.setMatrixAt(k, M); }); scene.add(dm); PILASTERS.pipes = dm; PILASTERS.pipeList = PIPE; }
   const rg = new THREE.BufferGeometry();
   rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
   const rn = new Float32Array(rp.length); for (let i = 1; i < rn.length; i += 3) rn[i] = 1;
@@ -2844,6 +2844,23 @@ function pierEntrance() {
 /* ---------- the Palace Pier: deck, railings, lamps and festoons, kiosks, the Palace of Fun, helter-skelter ---------- */
 // ---- the entrance, as in the concept: the pier starts straight off the pavement under a white cast-iron arch with the name in bulbs, a clock on top and a flag either side;
     //      an octagonal kiosk with a copper dome each side (rock and sweets, tickets), turquoise lamp standards at the corners, and empty turnstiles under the arch
+// a kentia palm in a brass pot: a rolled rim, dark soil, slim stems and long arching fronds of narrow leaflets that droop at the tips
+const PALM = {};
+function pottedPalm(seed = 1) {
+  if (!PALM.leaf) { const t = canvasTex(64, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#2f5a2a'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2, h); c.lineTo(w / 2, 0); c.stroke();
+      for (let y = 8; y < h - 6; y += 9) { const L = (w / 2 - 3) * Math.sin(Math.PI * (1 - y / h) * .9 + .15), sh = 34 + (y % 18) * .6; for (const sd of [-1, 1]) { c.fillStyle = `hsl(115, 38%, ${sh}%)`; c.beginPath(); c.moveTo(w / 2, y); c.quadraticCurveTo(w / 2 + sd * L * .6, y - 2, w / 2 + sd * L, y + 9); c.quadraticCurveTo(w / 2 + sd * L * .55, y + 3, w / 2, y + 3); c.fill(); } } });
+    PALM.leaf = toon(0xffffff, { map: t, alphaTest: .45, side: THREE.DoubleSide }); PALM.stem = toon(0x4d5f2c); PALM.brass = toon(0xc9a24a); PALM.soil = toon(0x2a1c12); }
+  const g = new THREE.Group(), r = n => Math.abs(Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453) % 1;
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  add(new THREE.CylinderGeometry(.3, .22, .5, 20), PALM.brass, 0, .25, 0); add(new THREE.TorusGeometry(.3, .03, 8, 24), PALM.brass, 0, .5, 0).rotation.x = Math.PI / 2; add(new THREE.CylinderGeometry(.24, .26, .06, 16), PALM.brass, 0, .03, 0);
+  add(new THREE.CylinderGeometry(.27, .27, .02, 16), PALM.soil, 0, .47, 0);
+  for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2 + r(k) * .5, lean = .25 + r(k + 20) * .35, len = .9 + r(k + 40) * .5, h0 = .5;
+    // the stem
+    const sl = .35 + r(k + 60) * .35, st = add(new THREE.CylinderGeometry(.012, .016, sl, 5), PALM.stem, Math.sin(a) * Math.sin(lean) * sl / 2, h0 + Math.cos(lean) * sl / 2, Math.cos(a) * Math.sin(lean) * sl / 2); st.rotation.set(Math.cos(a) * lean, 0, -Math.sin(a) * lean);
+    // the frond: a strip of leaflets that rises and then droops, bent along its length
+    const geo = new THREE.PlaneGeometry(.34, len, 1, 10), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getY(i) + len / 2) / len, out = u * len * .85, up = Math.sin(u * Math.PI * .75) * len * .45 - u * u * len * .35; p.setXYZ(i, p.getX(i) * (1 - u * .35), up, out); }
+    geo.computeVertexNormals(); const fr = new THREE.Mesh(geo, PALM.leaf); const bx = Math.sin(a) * Math.sin(lean) * sl, bz = Math.cos(a) * Math.sin(lean) * sl; fr.position.set(bx, h0 + Math.cos(lean) * sl, bz); fr.rotation.y = a; fr.rotation.z = (r(k + 80) - .5) * .5; g.add(fr); }
+  return g; }
 // a Regency seaside kiosk for the pier: cream panelling between white pilasters, a frieze with the trade painted on it, a moulded
 // cornice and a bowed verdigris roof with finials, a striped awning over a lit serving hatch. Panelled all round, so no side is a blank box
 const RSTALL = {};
@@ -3003,7 +3020,22 @@ function pierFull() {
   if (A) { const sv = (A.sWG0 + A.sWG1) / 2, ln = A.sWG1 - A.sWG0 - 6, wd = A.WGW * 2 - 14, hall = atS(sv);
     const win = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#e9e5db'; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { const x0 = 12 + k * 62; c.fillStyle = '#f6dc9c'; c.beginPath(); c.moveTo(x0, 110); c.lineTo(x0, 50); c.arc(x0 + 19, 50, 19, Math.PI, 0); c.lineTo(x0 + 38, 110); c.fill(); c.strokeStyle = '#1d1d1d'; c.lineWidth = 4; c.stroke(); } c.fillStyle = '#c9c4b8'; c.fillRect(0, 0, w, 14); });
     win.wrapS = THREE.RepeatWrapping; win.repeat.set(ln / 12, 1); const wm = toon(0xffffff, { map: win, emissive: 0xffe0a0, emissiveIntensity: .35 }), em = toon(0xffffff, { map: endFace(true), emissive: 0xffe0a0, emissiveIntensity: .3 });
-    add(new THREE.BoxGeometry(wd, 8, ln), [wm, wm, white, white, em, em], 0, 4, 0, hall);
+    const stucco = toon(0xe9e5db, { detail: 'plaster' }); add(new THREE.BoxGeometry(wd, 8, ln), [stucco, stucco, white, white, em, em], 0, 4, 0, hall);
+    // the long sides built, not painted: tall arched windows in moulded surrounds between pilasters, a cornice and a plinth
+    { const R = .85, SILL = 1.1, SPR = 3.7, n = Math.floor((ln - 6) / 3.2), step = (ln - 6) / n;
+      const ring = new THREE.Shape(); ring.moveTo(-R - .22, SILL - .12); ring.lineTo(R + .22, SILL - .12); ring.lineTo(R + .22, SPR); ring.absarc(0, SPR, R + .22, 0, Math.PI, false); ring.lineTo(-R - .22, SILL - .12);
+      const rh = new THREE.Path(); rh.moveTo(-R, SILL); rh.lineTo(-R, SPR); rh.absarc(0, SPR, R, Math.PI, 0, true); rh.lineTo(R, SILL); rh.lineTo(-R, SILL); ring.holes.push(rh);
+      const ringG = new THREE.ExtrudeGeometry(ring, { depth: .18, bevelEnabled: false, curveSegments: 12 });
+      const gl = new THREE.Shape(); gl.moveTo(-R, SILL); gl.lineTo(R, SILL); gl.lineTo(R, SPR); gl.absarc(0, SPR, R, 0, Math.PI, false); gl.lineTo(-R, SILL); const glG = new THREE.ShapeGeometry(gl, 12); glG.translate(0, 0, .02);
+      const glassM = new THREE.MeshBasicMaterial({ color: 0xf2d59a }), barM = toon(0x2a2a2a), surM = toon(0xf4f1ea, { detail: 'paint' });
+      for (const sd of [-1, 1]) { const face = new THREE.Group(); face.position.set(sd * wd / 2, 0, 0); face.rotation.y = sd * Math.PI / 2; hall.add(face);
+        for (let k = 0; k <= n; k++) { const zz = -ln / 2 + 3 + k * step, x = sd > 0 ? -zz : zz;
+          if (zz > ln / 2 - 4.6) continue;   // the corner turrets stand there
+          add(ringG, surM, x, 0, 0, face); add(glG, glassM, x, 0, 0, face);
+          add(new THREE.BoxGeometry(.07, SPR + R - SILL, .05), barM, x, (SILL + SPR + R) / 2, .06, face); for (const yy of [SILL + 1.0, SILL + 2.0, SPR]) add(new THREE.BoxGeometry(2 * R, .06, .05), barM, x, yy, .06, face);
+          add(new THREE.BoxGeometry(.38, .2, .35), surM, x, SPR + R + .2, .12, face);
+          if (k < n) add(new THREE.BoxGeometry(.5, 7.2, .3), surM, x + (sd > 0 ? -step / 2 : step / 2), 3.9, .15, face); }
+        add(new THREE.BoxGeometry(ln - .4, .35, .5), surM, 0, 7.75, .25, face); add(new THREE.BoxGeometry(ln - .4, .5, .25), toon(0xc9c4b8, { detail: 'stone' }), 0, .25, .12, face); } }
     const vg = new THREE.CylinderGeometry(wd / 2, wd / 2, ln, 24, 1, true, -Math.PI / 2, Math.PI); vg.rotateX(-Math.PI / 2); const vault = add(vg, roofM, 0, 8, 0, hall); vault.scale.y = .3; vault.material = toon(0xd8d3c8, { side: THREE.DoubleSide });
     for (const ez of [-1, 1]) { const gab = add(new THREE.CircleGeometry(wd / 2 - .1, 24, 0, Math.PI), toon(0xece8de, { side: THREE.DoubleSide }), 0, 8, ez * (ln / 2 + .05), hall); gab.scale.y = .3;
       const sign = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#151515'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe3a0'; c.font = 'bold 64px Georgia, serif'; c.textAlign = 'center'; c.fillText('PALACE OF FUN', w / 2, 70); });
@@ -3388,7 +3420,9 @@ function livedIn() {
   if (PILASTERS.mesh && HOARD.length) { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Yv = new THREE.Vector3(0, 1, 0);
     PILASTERS.list.forEach(([x, z, hh, r], k) => { for (const [hx, hz, ux, uz, W, top] of HOARD) { const dx = x - hx, dz = z - hz, along = dx * ux + dz * uz, out = Math.abs(-dx * uz + dz * ux);
       if (Math.abs(along) < W / 2 + .45 && out < 1.2 && hh > top) { Q.setFromAxisAngle(Yv, r); M.compose(new THREE.Vector3(x, top, z), Q, new THREE.Vector3(1, hh - top, 1)); PILASTERS.mesh.setMatrixAt(k, M); break; } } });
-    PILASTERS.mesh.instanceMatrix.needsUpdate = true; }
+    PILASTERS.mesh.instanceMatrix.needsUpdate = true;
+    // downpipes don't run down across a painted sign either: the pipe is taken off that stretch of wall
+    if (PILASTERS.pipes) { PILASTERS.pipeList.forEach(([x, z], k) => { for (const [hx, hz, ux, uz, W] of HOARD) { const dx = x - hx, dz = z - hz; if (Math.abs(dx * ux + dz * uz) < W / 2 + .5 && Math.abs(-dx * uz + dz * ux) < 1.2) { M.makeScale(0, 0, 0); PILASTERS.pipes.setMatrixAt(k, M); } } }); PILASTERS.pipes.instanceMatrix.needsUpdate = true; } }
   // litter bins: cast-iron baskets on a post, every so often along the pavements
   const binM = toon(0x2a3a30), rimM = toon(0x1a1a1a), binPts = [];
   for (const w of vehWays) { const P = w.P; let acc = 0;
@@ -4359,7 +4393,34 @@ function seafront(data) {
       const A = [r.wx, LOW, r.wz], B = [q.wx, LOW, q.wz], Cc = [q.wx, 0, q.wz], Dd = [r.wx, 0, r.wz], u2 = u + L / 14; { const zs = zaraSite(); if (zs && Math.hypot((r.wx + q.wx) / 2 - zs[0], (r.wz + q.wz) / 2 - zs[1]) < 2.9) { u = u2; continue; } }
       for (const [P, U, V] of [[A, u, 0], [B, u2, 0], [Cc, u2, 1], [A, u, 0], [Cc, u2, 1], [Dd, u, 1]]) { pos.push(...P); uv.push(U, V); } u = u2; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, toon(0xffffff, { map: archT, side: THREE.DoubleSide })); m.receiveShadow = true; SFG.add(m); }
+    const m = new THREE.Mesh(g, toon(0x8e877a, { detail: 'stone', side: THREE.DoubleSide })); m.receiveShadow = true; SFG.add(m); }
+  // ---- the arches themselves, built rather than painted: a stone arcade standing proud of the wall, a bay every 3.6 m,
+  //      piers and spandrels with a keystone, a cornice along the top and a plinth, and in each opening a shopfront, lit or shuttered
+  { const BW = 3.6, HW = -LOW, R = 1.25, SPR = 3.0, D = .5, bays = [];
+    const sh = new THREE.Shape(); sh.moveTo(-BW / 2, 0); sh.lineTo(BW / 2, 0); sh.lineTo(BW / 2, HW); sh.lineTo(-BW / 2, HW); sh.lineTo(-BW / 2, 0);
+    const hole = new THREE.Path(); hole.moveTo(-R, 0); hole.lineTo(-R, SPR); hole.absarc(0, SPR, R, Math.PI, 0, true); hole.lineTo(R, 0); hole.lineTo(-R, 0); sh.holes.push(hole);
+    const bayG = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 14 });
+    const op = new THREE.Shape(); op.moveTo(-R, 0); op.lineTo(R, 0); op.lineTo(R, SPR); op.absarc(0, SPR, R, 0, Math.PI, false); op.lineTo(-R, 0); const opG = new THREE.ShapeGeometry(op, 14); opG.translate(0, 0, .03);
+    const corG = new THREE.BoxGeometry(BW + .02, .28, D + .3); corG.translate(0, HW - .14, (D + .3) / 2); const plG = new THREE.BoxGeometry(BW + .02, .35, D + .12); plG.translate(0, .175, (D + .12) / 2);
+    const keyG = new THREE.BoxGeometry(.38, .55, D + .08); keyG.translate(0, SPR + R + .05, (D + .08) / 2);
+    const mulG = new THREE.BoxGeometry(.1, SPR + R - .1, .08); mulG.translate(0, (SPR + R - .1) / 2, .12); const trG = new THREE.BoxGeometry(2 * R, .1, .08); trG.translate(0, 2.2, .12);
+    const doorG = new THREE.BoxGeometry(1.0, 2.1, .06); doorG.translate(-.55, 1.05, .1);
+    let acc = 0;
+    for (let i = 0; i < rows.length - 1; i++) { const r = rows[i], q = rows[i + 1], L = Math.hypot(q.wx - r.wx, q.wz - r.wz); if (L > 9) { acc = 0; continue; }
+      const ux = (q.wx - r.wx) / L, uz = (q.wz - r.wz) / L;
+      for (let t = (BW - acc % BW) % BW; t < L; t += BW) { const x = r.wx + ux * t + ux * BW / 2, z = r.wz + uz * t + uz * BW / 2, sx = -r.nx, sz = -r.nz;
+        const zs = zaraSite(); if (zs && Math.hypot(x - zs[0], z - zs[1]) < 4.5) continue;
+        if (SF.pier && pip(x + sx * 1.5, z + sz * 1.5, SF.pier)) continue;
+        if (nearStair(x + sx * 1.2, z + sz * 1.2, 2.2)) continue;
+        bays.push([x, z, Math.atan2(sx, sz), (Math.round(x * 3 + z * 7) & 3) === 0]); }
+      acc += L; }
+    const stoneF = toon(0xd2c9b4, { detail: 'stone' }), stoneD = toon(0xb9b09c, { detail: 'stone' }), litM = new THREE.MeshBasicMaterial({ color: 0xd9b46e }), darkM = toon(0x2e2a26), frameM = toon(0x2a2a2a), doorM = toon(0x4a3426, { detail: 'wood' });
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Yv = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
+    const inst = (geo, mat, list, shadow = true) => { const im = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length)); list.forEach(([x, z, ry], k) => { Q.setFromAxisAngle(Yv, ry); M.compose(new THREE.Vector3(x, LOW, z), Q, one); im.setMatrixAt(k, M); }); im.count = list.length; im.castShadow = shadow; im.receiveShadow = true; im.userData.noDrop = true; SFG.add(im); return im; };
+    inst(bayG, stoneF, bays); inst(corG, stoneD, bays); inst(plG, stoneD, bays); inst(keyG, stoneD, bays);
+    const lit = bays.filter(b => b[3]), dark = bays.filter(b => !b[3]); inst(opG, litM, lit, false); inst(opG, darkM, dark, false);
+    inst(mulG, frameM, lit); inst(trG, frameM, lit); inst(doorG, doorM, dark);
+    SF.bays = bays; }
   // ---- railings along the top, gaps at the head of each stair; lamps on the upper prom and down below
   const railM = toon(0x81c0bb, { detail: 'paint' }), iron = toon(0x1d1d1d), stone = toon(0xcfc9bc);
   const stairTop = (x, z) => SF.stairs.some(s => { const dx = x - s.x, dz = z - s.z, a = dx * s.ux + dz * s.uz, b = dx * s.nx + dz * s.nz; return a > -3 && a < 3 && b > -3 && b < s.W + 3; });
@@ -4873,6 +4934,7 @@ function startFight(cfg) {
   const props = (cfg.props || pubProps)(hx, hz);
   fight = { cfg, h, hp: Math.round((cfg.hp || 14) * .75), maxHp: Math.round((cfg.hp || 14) * .75), you: 8, maxYou: 8, sta: 100, staT: 0, state: 'intro', t: 0, x: hx, z: hz, face: Math.atan2(player.x - hx, player.z - hz),
     act: null, block: false, blockT: -9, iframe: 0, dash: null, combo: [], comboT: 0, recent: [], read: 0, circle: Math.random() < .5 ? 1 : -1, circleT: 2, stun: 0, kb: null, props, plank: 0, slow: 0, flinch: 0, punch: null, ko: 0 };
+  MUSIC.before = MUSIC.mode(); setMusicMode('fight');
   S.mode = 'fight'; keys.clear(); prompt.classList.add('hide'); hands.visible = false; fists.visible = true; $('fighthud').classList.remove('hide'); $('obj').style.visibility = 'hidden'; $('foeName').textContent = cfg.name || 'The Middleman'; fightHud();
   narrate(cfg.intro || ['f_h1', 'f_d1', 'f_h2', 'f_h3']);
   setTimeout(() => { if (fight && fight.state === 'intro') { fight.state = 'idle'; fight.t = 1.2; toast('Left click punch · Right click (hold) guard · Space dodge'); } }, cfg.introMs || 9500);
@@ -4987,6 +5049,7 @@ function sitDazed(m) { if (m.dazed) return; m.dazed = true; m.hurt && m.hurt();
   m.arms.forEach((a, k) => { a.sh.rotation.set(-.35, 0, (k ? -1 : 1) * .45); if (a.e) a.e.rotation.set(-.6, 0, 0); });
   FX.push(t => { if (!PUB.inside) return; m.head.rotation.x = .38 + Math.sin(t * .9) * .06; m.head.rotation.z = .22 + Math.sin(t * .5) * .08; m.torso.scale.y = 1 + Math.sin(t * 1.4) * .015; }); }
 function endFight(won) {
+  setMusicMode(PUB.inside ? 'pub' : BALL.inside || LOBBY.inside ? 'ballroom' : (MUSIC.before && MUSIC.before !== 'fight' ? MUSIC.before : 'street'));
   const f = fight; fists.visible = false; hands.visible = true; if (DETFP) { DETFP.g.visible = false; stopAct(DETFP); } $('fighthud').classList.add('hide'); $('obj').style.visibility = '';
   if (f) { f.props.forEach(p => { if (!p.keep) scene.remove(p.g); }); }
   if (f && f.cfg.onEnd) { scene.remove(f.h.g); fight = null; S.mode = 'play'; f.cfg.onEnd(won, f); return; }
@@ -5012,6 +5075,12 @@ function handBasis(P) { if (P.handMi) return P; const bo = P.rig.bones; P.g.upda
     P.handMi[sd] = new THREE.Matrix4().makeBasis(sx, f, b).invert(); } return P; }
 // the band's hands go where the instruments are: after the animation pass, each player's hands are placed on keys, valves, slide, neck and sticks
 function bandHands(t) { if (!BALL.inside || !BALL.play) return; const up = new THREE.Vector3(0, 1, 0);
+  // the waiters carry their trays properly: up on a flat right hand at shoulder height, out to the side, elbow bent under it
+  for (const e of BALL.waiters || []) { const p = e.w; if (!p.rig || !p.g.visible) continue; handBasis(p); p.g.updateMatrixWorld(true); const bo = p.rig.bones;
+    const sh = bo.upperarm_r.getWorldPosition(new THREE.Vector3()), sp = bo.spine_03.getWorldPosition(new THREE.Vector3()), out = sh.clone().sub(sp).setY(0).normalize(), fw = new THREE.Vector3(Math.sin(p.g.rotation.y), 0, Math.cos(p.g.rotation.y));
+    const T = sh.clone().addScaledVector(out, .3).addScaledVector(fw, .3).add(new THREE.Vector3(0, -.02, 0));
+    armIK(p, 'r', T, fw, new THREE.Vector3(0, -1, 0), out.clone().multiplyScalar(.6).add(new THREE.Vector3(0, -1, 0)));
+    const tw = T.clone().add(new THREE.Vector3(0, .05, 0)); e.tray.position.copy(p.g.worldToLocal(tw)); }
   for (const e of BALL.play) { const p = e.p; if (!p.rig || !p.g.visible) continue; handBasis(p); p.rig.grip = [1, 1]; p.g.updateMatrixWorld(true); const bo = p.rig.bones; let R = null, L = null;
     const o = e.obj, at = (x, y, z) => o.localToWorld(new THREE.Vector3(x, y, z));
     if (e.fixed) { R = e.fixed[0]; L = e.fixed[1]; }
@@ -5237,7 +5306,7 @@ function surfaceAt(x, z) {
 }
 function footstep(vol, rate = 1) { const kind = surfaceAt(player.x, player.z); let k; do k = 1 + (Math.random() * 6 | 0); while (k === lastStepK); lastStepK = k;
   sfx(kind + k, vol * (kind === 'wood' ? 1.1 : kind === 'shingle' ? .9 : 1), rate * (.94 + Math.random() * .12)); }
-const SFX = {}, SFX_LIST = ['bell', 'engine', 'horn', 'carstart', 'door', 'camera', 'gull1', 'gull2', 'gull3', 'type1', 'type2', 'type3', 'type4', 'type5', 'type6', ...[1, 2, 3, 4, 5, 6].flatMap(k => ['stone' + k, 'wood' + k, 'shingle' + k]), 'bike',
+const SFX = {}, SFX_LIST = ['swell', 'bell', 'engine', 'horn', 'carstart', 'door', 'camera', 'gull1', 'gull2', 'gull3', 'type1', 'type2', 'type3', 'type4', 'type5', 'type6', ...[1, 2, 3, 4, 5, 6].flatMap(k => ['stone' + k, 'wood' + k, 'shingle' + k]), 'bike',
   'punch1', 'punch2', 'punch3', 'punch4', 'whoosh1', 'whoosh2', 'whoosh3', 'block1', 'block2', 'grunt1', 'grunt2', 'grunt3', 'oof1', 'oof2', 'crate', 'bodyfall', 'land', 'horse_snort', 'horse_whinny', 'wall_grind', 'noir_sting', 'lift'];
 // location beds: each loops quietly and is faded in or out by where the detective is standing
 const AMB_LIST = ['amb_surf', 'amb_waves', 'amb_street', 'amb_pier', 'amb_tunnel', 'amb_height', 'amb_ballroom'], AMB = {};
@@ -5290,13 +5359,14 @@ function startAudio() {
     const play = () => { const L = lists[mode] || lists.street; idx[mode] = idx[mode] || 0; el.src = 'music/' + L[idx[mode] % L.length].file; idx[mode]++; el.play().catch(() => { }); };
     el.onended = play; play();
     setMusicMode = m => { if (m === mode || !lists[m]) return; mode = m; const t = AC.currentTime; fade.gain.cancelScheduledValues(t); fade.gain.setValueAtTime(fade.gain.value, t); fade.gain.linearRampToValueAtTime(0, t + .5);
-      setTimeout(() => { play(); const t2 = AC.currentTime; fade.gain.setValueAtTime(0, t2); fade.gain.linearRampToValueAtTime(m === 'pub' ? 1.5 : m === 'ballroom' ? (BALL.inside ? 2.6 : 1.1) : 1, t2 + 1.2); }, 520); };
+      setTimeout(() => { play(); const t2 = AC.currentTime; fade.gain.setValueAtTime(0, t2); fade.gain.linearRampToValueAtTime(m === 'pub' ? 1.5 : m === 'ballroom' ? (BALL.inside ? 2.6 : 1.1) : m === 'fight' ? 1.4 : 1, t2 + 1.2); }, 520); };
+    MUSIC.mode = () => mode;
   }).catch(() => jazz(lp));
   sfxBus = AC.createGain(); sfxBus.gain.value = .9; sfxBus.connect(master);
   for (const n of [...SFX_LIST, ...AMB_LIST]) fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => SFX[n] = buf).catch(() => { });
   ['intro1', 'intro2', 'intro3', 'intro4'].forEach(loadVoice);   // the rest load as they're needed
 }
-let setMusicMode = () => { };
+let setMusicMode = () => { }; const MUSIC = { mode: () => 'street', stingT: 50 };
 function jazz(out) {
   const bpm = 74, beat = 60 / bpm;
   const prog = [[38, [50, 53, 57, 60]], [34, [46, 50, 53, 57]], [43, [55, 58, 62, 65]], [45, [49, 52, 55, 57]]];
@@ -6347,7 +6417,7 @@ function regentLobby() {
   A(new THREE.PlaneGeometry(1.4, .26), new THREE.MeshBasicMaterial({ map: lb }), LX, 3.62, LZ + .17);
   const att = toonPerson('newsboy', { seed: 44, noProp: true }); att.g.position.set(X + LX + 1.8, 0, Z + LZ + .9); att.g.rotation.y = -.5; scene.add(att.g); circles.push([X + LX + 1.8, Z + LZ + .9, .4, 'in']);
   // palms in brass pots, a settee, and a few people waiting for the lift
-  for (const [x, z] of [[-W / 2 + .9, -D / 2 + .9], [W / 2 - .9, -D / 2 + .9], [-W / 2 + .9, D / 2 - 1.2], [W / 2 - .9, D / 2 - 1.2]]) { A(new THREE.CylinderGeometry(.35, .28, .55, 12), gold, x, .28, z); for (let k = 0; k < 7; k++) { const lf = A(new THREE.ConeGeometry(.14, 1.3, 4), toon(0x2f5a30), x + Math.cos(k) * .35, 1.3, z + Math.sin(k) * .35); lf.rotation.set(Math.sin(k) * .6, 0, Math.cos(k) * .6); } sol(x - .4, z - .4, x + .4, z + .4); }
+  for (const [x, z] of [[-W / 2 + .9, -D / 2 + .9], [W / 2 - .9, -D / 2 + .9], [-W / 2 + .9, D / 2 - 1.2], [W / 2 - .9, D / 2 - 1.2]]) { const pp = pottedPalm(x * 7.1 + z); pp.position.set(x, 0, z); G.add(pp); sol(x - .4, z - .4, x + .4, z + .4); }
   A(new THREE.BoxGeometry(2.4, .45, .8), toon(0x6a1e22), 5.2, .35, 3); A(new THREE.BoxGeometry(2.4, .7, .2), toon(0x6a1e22), 5.2, .7, 3.35); sol(4, 2.5, 6.4, 3.5);
   const wait = [['gent', 2.4, -3.8, 2.6], ['lady', 1.9, -3.3, 2.9], ['gent', 5.6, 2.5, Math.PI]].map(([k, x, z, r], i) => { const p = toonPerson(k, { seed: 60 + i, noProp: true, noHat: k === 'gent' }); p.g.position.set(X + x, 0, Z + z); p.g.rotation.y = r; scene.add(p.g); circles.push([X + x, Z + z, .4, 'in']); return p; });
   { const p = wait[2]; p.hip.position.y = .5; p.baseHip = .5; p.legs.forEach(l => { l.h.rotation.set(-1.45, 0, 0); l.k.rotation.x = 1.45; }); p.arms.forEach(a => { a.sh.rotation.set(-.45, 0, Math.sign(a.sh.position.x) * .12); a.e.rotation.set(-.85, 0, 0); }); p.g.position.z = Z + 2.85; }
@@ -6477,7 +6547,7 @@ function buildBallroom() {
   // waiters doing the rounds with trays
   const WAIT = [0, 1].map(i => { const w = toonPerson('gent', { seed: 95 + i, noProp: true, noHat: true, coatCol: 0xe8e4da }); scene.add(w.g); const tray = new THREE.Group(); tray.add(new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .015, 16), brassM));
     for (let g2 = 0; g2 < 3; g2++) { const gl = new THREE.Mesh(new THREE.CylinderGeometry(.025, .02, .1, 8), drinkM[g2]); gl.position.set(Math.cos(g2 * 2.1) * .1, .055, Math.sin(g2 * 2.1) * .1); tray.add(gl); }
-    tray.position.set(0, 1.42, .25); w.g.add(tray); return { w, ph: i * Math.PI }; });
+    tray.position.set(0, 1.42, .25); w.g.add(tray); return { w, ph: i * Math.PI, tray }; }); BALL.waiters = WAIT;
   // louder in here: the band right in front of you, and the room talking over it
   BALL.loud = () => { if (typeof musicBus !== 'undefined' && musicBus && AC) musicBus.gain.setTargetAtTime(.55, AC.currentTime, .4); };
   FX.push((t, dt) => { if (!BALL.inside) return;
@@ -7455,6 +7525,8 @@ function frame() {
   // the opening rain: soft and steady until you walk out of the Quiet Man after the fight, then it eases off over half a minute
   { const want = (fightDone || S.pub) && !PUB.inside ? 0 : 1; RAIN.amt += Math.max(-dt / 30, Math.min(dt / 4, want - RAIN.amt)); const inside = PUB.inside || LEVEL === 'in' || (LEVEL === 'lo' && SF.pier && pip(player.x, player.z, SF.pier));
     post.uniforms.rainAmt.value = inside ? 0 : RAIN.amt; if (RAIN.g && AC) RAIN.g.gain.setTargetAtTime(RAIN.amt * (inside ? .012 : .05), AC.currentTime, .5); }
+  // now and then, out on the streets, a low swell of strings under the music to keep you on edge
+  if (S.mode === 'play' && !PUB.inside && LEVEL !== 'in' && SFX.swell) { MUSIC.stingT -= dt; if (MUSIC.stingT < 0) { MUSIC.stingT = 70 + Math.random() * 90; sfx('swell', .45); } }
   post.uniforms.time.value = t; post.uniforms.flick.value = 1 + (Math.random() - .5) * .035;
   updateRigs(t, camera);
   // outside a fight, the rigged body's right hand holds the torch where the old hand did
@@ -7524,7 +7596,7 @@ startBtn.onclick = () => {
   S.mode = 'play'; objectives(); startAudio(); lockPointer();
   setTimeout(() => narrate(['intro1', 'intro2', 'intro3', 'intro4']), 400);
 };
-window.__game = { roadAt, TRAMS, makeTram, RIGS, HUMAN, rubberWalk, updateRigs, QUIPS: () => QUIPS, SF, circles, solids, streetName, roadPt, probe: (x, z, lv) => { LEVEL = lv; const r = [groundAt(x, z, lv === "hi"), blocked(x, z)]; LEVEL = "hi"; return r; }, travel: () => { if (!TRAVEL) buildTravel(); return TRAVEL; }, travelTo: t => travelTo(t), handR, handL, THREE, camera, toonPerson, makeVehicle, scene, mountBike, summonTaxi, traffic, interact, S, player, setView(x, z, y, p) { player.set(x, 0, z); yaw = y; pitch = p; }, start: () => startBtn.onclick(), cityMap, ride, PLACES, startFight, playerPunch, lanesTarget, get fight() { return fight; } };
+window.__game = { roadAt, enterLobby: () => enterLobby(), TRAMS, makeTram, RIGS, HUMAN, rubberWalk, updateRigs, QUIPS: () => QUIPS, SF, circles, solids, streetName, roadPt, probe: (x, z, lv) => { LEVEL = lv; const r = [groundAt(x, z, lv === "hi"), blocked(x, z)]; LEVEL = "hi"; return r; }, travel: () => { if (!TRAVEL) buildTravel(); return TRAVEL; }, travelTo: t => travelTo(t), handR, handL, THREE, camera, toonPerson, makeVehicle, scene, mountBike, summonTaxi, traffic, interact, S, player, setView(x, z, y, p) { player.set(x, 0, z); yaw = y; pitch = p; }, start: () => startBtn.onclick(), cityMap, ride, PLACES, startFight, playerPunch, lanesTarget, get fight() { return fight; } };
 window.__rd = (x, z) => roadAt(x, z) > .5 ? "R" : blockedPt(x, z) ? "#" : ".";
 
 // ---------- scene select: jump to any point in the story by playing the real steps quickly behind a curtain ----------
@@ -7617,6 +7689,6 @@ const SKIP = { busy: false };
   if (pending) (async () => { await until(() => window.__ready, 180000, 'Brighton to load'); skipTo(pending); })();
   window.__skipTo = skipTo; window.__skipBusy = () => SKIP.busy;
 }
-window.__lm = () => LANDMARK; window.__chase = () => CHASE; window.__fight = { start: c => startFight(c), get: () => fight, win: () => winFight() }; window.__rt = () => ({ R: ROUTE && ROUTE.length, G: GOAL && [GOAL.x, GOAL.z], at: routeAt, t: routeT, mode: S.mode }); window.__ch3 = () => ({ CH3, TUN, S, interact, objectives, setPos: (x, z, y) => { player.set(x, 0, z); if (y != null) yaw = y; } }); window.__pathNear = pathNear; window.__setGoal = (x, z) => { GOAL = new THREE.Vector3(x, 0, z); }; window.__route = (a, b, c, d) => rgPath(a, b, c, d); window.__quip = () => { narrToken++; sub.innerHTML = ""; quipT = 0; }; window.__scene = scene; window.__trams = () => TRAMS.map(T => [+T.g.position.x.toFixed(1), +T.g.position.z.toFixed(1), +T.g.rotation.y.toFixed(2)]);
+window.__lm = () => LANDMARK; window.__ball = () => BALL; window.__chase = () => CHASE; window.__fight = { start: c => startFight(c), get: () => fight, win: () => winFight() }; window.__rt = () => ({ R: ROUTE && ROUTE.length, G: GOAL && [GOAL.x, GOAL.z], at: routeAt, t: routeT, mode: S.mode }); window.__ch3 = () => ({ CH3, TUN, S, interact, objectives, setPos: (x, z, y) => { player.set(x, 0, z); if (y != null) yaw = y; } }); window.__pathNear = pathNear; window.__setGoal = (x, z) => { GOAL = new THREE.Vector3(x, 0, z); }; window.__route = (a, b, c, d) => rgPath(a, b, c, d); window.__quip = () => { narrToken++; sub.innerHTML = ""; quipT = 0; }; window.__scene = scene; window.__trams = () => TRAMS.map(T => [+T.g.position.x.toFixed(1), +T.g.position.z.toFixed(1), +T.g.rotation.y.toFixed(2)]);
 window.__ch2 = () => ({ g: GDOOR && { x: GDOOR.x, z: GDOOR.z, nx: GDOOR.nx, nz: GDOOR.nz, tx: GDOOR.tx, tz: GDOOR.tz }, tea: TEA, pav: PAVCLUES.map(c => [c.k, +c.x.toFixed(1), +c.z.toFixed(1)]), S, man: PUB.manPos, sitDazed, enterPub, interact });
 }
