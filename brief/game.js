@@ -452,7 +452,8 @@ function pierStairs() {
 function isLower(x, z) { if (!SF.ok) return false; const i = Math.round((x - SF.x0) / SF.res), j = Math.round((z - SF.z0) / SF.res); if (i < 0 || j < 0 || i >= SF.w || j >= SF.h) return false; return SF.mask[(j * SF.w + i) * 4] > 127; }
 // flights down the sea wall start with a level landing at promenade height, then the steps
 const STAIR_LAND = 2.6;
-function stairY(s, a) { a = Math.max(0, Math.min(s.L, a)); if (!s.grp2) return SF.LOW * a / s.L; return a <= STAIR_LAND ? 0 : SF.LOW * (a - STAIR_LAND) / (s.L - STAIR_LAND); }
+function stairY(s, a) { a = Math.max(0, Math.min(s.L, a)); if (!s.grp2 && !s.pier) return SF.LOW * a / s.L; return a <= STAIR_LAND ? 0 : SF.LOW * (a - STAIR_LAND) / (s.L - STAIR_LAND); }
+function nearStair(x, z, m = 1.2) { return !!SF.stairs && SF.stairs.some(s => { const dx = x - s.x, dz = z - s.z, a = dx * s.ux + dz * s.uz, b = dx * s.nx + dz * s.nz; return a > -m && a < s.L + m && b > -m && b < s.W + m; }); }
 function stairAt(x, z) { for (const s of SF.stairs) { const dx = x - s.x, dz = z - s.z, a = dx * s.ux + dz * s.uz, b = dx * s.nx + dz * s.nz; if (a >= -.3 && a <= s.L && b >= -.35 && b <= s.W + .1) return stairY(s, a); } return null; }
 // ground height; 'high' prefers the pier deck when standing over it
 const inEntr = (x, z) => SF.entr && x > SF.entr[0] && x < SF.entr[1] && z < SF.entr[2] && z > SF.entr[2] - 60;
@@ -2901,7 +2902,7 @@ function pierFull() {
       const jg = new THREE.BoxGeometry(1, .22, .18), ji = new THREE.InstancedMesh(jg, jm, J.length), Mj = new THREE.Matrix4(), Qj = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), A2.ry), Sj = new THREE.Vector3(), Pj = new THREE.Vector3();
       J.forEach(([x, z, w], i) => { Pj.set(x, -.4, z); Sj.set(w * 2, 1, 1); ji.setMatrixAt(i, Mj.compose(Pj, Qj, Sj)); }); ji.userData.noDrop = true; scene.add(ji); } }
   // fascia round the edge, and railings with posts
-  const edges = [], keepE = P.map((a, k) => { const b = P[(k + 1) % P.length], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; return overBeach(mx, mz) && !stairGap(mx, mz) && !(SF.pa && ((mx - SF.pa.T[0]) * SF.pa.d[0] + (mz - SF.pa.T[1]) * SF.pa.d[1]) < SF.pa.sW + .8); });
+  const edges = [], keepE = P.map((a, k) => { const b = P[(k + 1) % P.length], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2; return overBeach(mx, mz) && !stairGap(mx, mz) && !(SF.pa && ((mx - SF.pa.T[0]) * SF.pa.d[0] + (mz - SF.pa.T[1]) * SF.pa.d[1]) < SF.pa.sEdge(Math.max(-SF.pa.R, Math.min(SF.pa.R, (mx - SF.pa.T[0]) * SF.pa.p[0] + (mz - SF.pa.T[1]) * SF.pa.p[1]))) + .8 && Math.abs((mx - SF.pa.T[0]) * SF.pa.p[0] + (mz - SF.pa.T[1]) * SF.pa.p[1]) < SF.pa.R - .3); });
   P.forEach((a, k) => { if (keepE[k]) edges.push([a, P[(k + 1) % P.length]]); });
   // where a run of railing stops at the land, carry it on to meet the promenade railing on the sea wall
   for (let k = 0; k < P.length; k++) { const nk = (k + 1) % P.length; if (keepE[k] === keepE[nk]) continue; const v = P[nk];
@@ -4332,8 +4333,8 @@ function seafront(data) {
         if (open((ax + bx) / 2, (az + bz) / 2)) continue; rail.push([ax, az, bx, bz]); circles.push([(ax + bx) / 2, (az + bz) / 2, .4]); }
       return; }
     rail.push([r.wx, r.wz, q.wx, q.wz]); posts.push([r.wx, r.wz]); { const L = Math.hypot(q.wx - r.wx, q.wz - r.wz), n = Math.ceil(L / .5); for (let k = 0; k <= n; k++) circles.push([r.wx + (q.wx - r.wx) * k / n, r.wz + (q.wz - r.wz) * k / n, .4]); }
-    if (i % 6 === 0) lampsU.push([r.wx + r.nx * .4, r.wz + r.nz * .4]);
-    if (i % 7 === 3 && r.d > 12) lampsL.push(at(r, r.d - 1.2)); });
+    if (i % 6 === 0 && !nearStair(r.wx + r.nx * .4, r.wz + r.nz * .4, 1.6)) lampsU.push([r.wx + r.nx * .4, r.wz + r.nz * .4]);
+    if (i % 7 === 3 && r.d > 12) { const L = at(r, r.d - 1.2); if (!nearStair(L[0], L[2])) lampsL.push(L); } });
   // the edges of the raised pier approach get a balustrade too
   if (SF.entr) { const ps = SF.stairs.filter(st => st.pier), z0 = (SF.entrZ0 ?? SF.entr[2] - 25) - .3;
     for (const x of [SF.entr[0], SF.entr[1]]) for (let z = z0; z < SF.entr[2] - .2; z += 1.2) { const z2 = Math.min(z + 1.2, SF.entr[2] - .2); if (ps.some(st => z2 > st.z - .3 && z < st.z + st.W + .1)) continue; rail.push([x, z, x, z2]); for (let zz = z; zz <= z2 + .01; zz += .5) circles.push([x, zz, .4, 'hi']); }
@@ -4371,19 +4372,19 @@ function seafront(data) {
   lampAt(lampsU.map(([x, z]) => [x, 0, z]), 0); lampAt(lampsL, LOW);
   // ---- the staircases: stone flights down the face of the wall, with a balustrade on the open side
   const Y3 = new THREE.Vector3(0, 1, 0);
-  for (const s of SF.stairs) { const ang = Math.atan2(s.ux, s.uz), a0s = s.grp2 ? STAIR_LAND : 0, n = s.grp2 ? 18 : 22, Y = a => stairY(s, a);
+  for (const s of SF.stairs) { const ang = Math.atan2(s.ux, s.uz), a0s = (s.grp2 || s.pier) ? STAIR_LAND : 0, n = (s.grp2 || s.pier) ? 18 : 22, Y = a => stairY(s, a);
     const P3 = (a, off, y) => [s.x + s.ux * a + s.nx * off, y, s.z + s.uz * a + s.nz * off];
-    if (s.grp2) { const hgt = -LOW + .05; const ld = new THREE.Mesh(new THREE.BoxGeometry(s.W, hgt, a0s + .02), stone); ld.position.set(s.x + s.ux * a0s / 2 + s.nx * s.W / 2, LOW + hgt / 2, s.z + s.uz * a0s / 2 + s.nz * s.W / 2); ld.rotation.y = ang; ld.castShadow = ld.receiveShadow = true; SFG.add(ld); }
+    if ((s.grp2 || s.pier)) { const hgt = -LOW + .05; const ld = new THREE.Mesh(new THREE.BoxGeometry(s.W, hgt, a0s + .02), stone); ld.position.set(s.x + s.ux * a0s / 2 + s.nx * s.W / 2, LOW + hgt / 2, s.z + s.uz * a0s / 2 + s.nz * s.W / 2); ld.rotation.y = ang; ld.castShadow = ld.receiveShadow = true; SFG.add(ld); }
     for (let k = 0; k < n; k++) { const a = a0s + (k + .5) / n * (s.L - a0s), y = LOW * (k + 1) / n, hgt = y - LOW + .05;
       const st = new THREE.Mesh(new THREE.BoxGeometry(s.W, hgt, (s.L - a0s) / n + .02), stone); st.position.set(s.x + s.ux * a + s.nx * (s.W / 2), LOW + hgt / 2, s.z + s.uz * a + s.nz * (s.W / 2)); st.rotation.y = ang; st.castShadow = st.receiveShadow = true; SFG.add(st); }
     const post = (x, y, z) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1, 6), railM); p.position.set(x, y + .5, z); SFG.add(p); circles.push([x, z, .3]); };
     const bar = (A, B) => { for (const hy of [1, .55]) { const hr = new THREE.Mesh(new THREE.CylinderGeometry(hy === 1 ? .04 : .025, hy === 1 ? .04 : .025, 1, 6), railM), d = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]); hr.scale.y = d.length(); hr.position.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + hy, (A[2] + B[2]) / 2); hr.quaternion.setFromUnitVectors(Y3, d.normalize()); SFG.add(hr); } };
     for (const off of [.12, s.W - .12]) {      // a handrail on both sides of every flight
-      const r0 = s.grp2 && off < 1 ? a0s : 0;    // on the wall side the landing is the way in: that rail starts where the steps do
-      const segs = s.grp2 && r0 === 0 ? [[0, a0s], [a0s, s.L - 1]] : [[r0, s.L - 1]];
+      const r0 = (s.grp2 || s.pier) && off < 1 ? a0s : 0;    // on the wall side the landing is the way in: that rail starts where the steps do
+      const segs = (s.grp2 || s.pier) && r0 === 0 ? [[0, a0s], [a0s, s.L - 1]] : [[r0, s.L - 1]];
       for (const [p0, p1] of segs) { const m = Math.max(2, Math.round((p1 - p0) / 1)); for (let k = 0; k <= m; k++) { const a = p0 + k / m * (p1 - p0); const [x, y, z] = P3(a, off, Y(a)); post(x, y, z); } bar(P3(p0, off, Y(p0)), P3(p1, off, Y(p1))); } }
     // the landing's outer end is railed off too, so its railings run straight into the promenade rail
-    if (s.grp2) { const m = 3; for (let k = 0; k <= m; k++) { const off = .12 + k / m * (s.W - .24), [x, y, z] = P3(.06, off, 0); post(x, y, z); } bar(P3(.06, .12, 0), P3(.06, s.W - .12, 0)); }
+    if ((s.grp2 || s.pier)) { const m = 3; for (let k = 0; k <= m; k++) { const off = .12 + k / m * (s.W - .24), [x, y, z] = P3(.06, off, 0); post(x, y, z); } bar(P3(.06, .12, 0), P3(.06, s.W - .12, 0)); }
   }
   // everything on the lower level registers here, so nothing is placed through anything else
   const occ = [], wood = toon(0x4b433b, { detail: 'wood' });
@@ -4543,7 +4544,7 @@ function seafront(data) {
 /* lamp posts that ended up standing in a carriageway (wide junctions, dual carriageways) are taken away */
 function cullStreetLamps() {
   const Z = new THREE.Matrix4().makeScale(0, 0, 0); const keep = [];
-  STREETLAMP.good.forEach(([x, z], i) => { if (roadAt(x, z) > .25 || roadAt(x + .4, z) > .25 || roadAt(x - .4, z) > .25 || roadAt(x, z + .4) > .25 || roadAt(x, z - .4) > .25) { for (const im of STREETLAMP.ims) im.setMatrixAt(i, Z); } else keep.push(new THREE.Vector3(x, 4.5, z)); });
+  STREETLAMP.good.forEach(([x, z], i) => { if (nearStair(x, z) || roadAt(x, z) > .25 || roadAt(x + .4, z) > .25 || roadAt(x - .4, z) > .25 || roadAt(x, z + .4) > .25 || roadAt(x, z - .4) > .25) { for (const im of STREETLAMP.ims) im.setMatrixAt(i, Z); } else keep.push(new THREE.Vector3(x, 4.5, z)); });
   for (const im of STREETLAMP.ims) im.instanceMatrix.needsUpdate = true;
   lamps.length = 0; lamps.push(...keep);
 }
@@ -4554,14 +4555,16 @@ function dropLower() {
   const onPier = (x, z) => SF.pier && pip(x, z, SF.pier);
   const nearP = (x, z) => { if (!SF.pier) return false; if (onPier(x, z)) return true; const P = SF.pier; for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l2)); if (Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz) < .6) return true; } return false; };
   const low = (x, z) => isLower(x, z) && !nearP(x, z) && !inEntr(x, z);
+  // roads, kerbs and things on the lower level go down even where the pier passes over them: nothing of theirs is left hanging up at deck height
+  const lowV = (x, z) => isLower(x, z) && !inEntr(x, z);
   scene.updateMatrixWorld(true);
   for (const L of lamps) if (low(L.x, L.z)) L.y += D;
   for (const o of [...scene.children]) {
     if (o.userData.noDrop || o.isCamera || o.isLight && !o.isPointLight) continue;
-    if (o.isInstancedMesh) { let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(P, Q, S); v.copy(P).applyMatrix4(o.matrixWorld); if (low(v.x, v.z)) { P.y += D; M.compose(P, Q, S); o.setMatrixAt(i, M); ch = true; } } if (ch) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere?.(); } continue; }
+    if (o.isInstancedMesh) { let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M.decompose(P, Q, S); v.copy(P).applyMatrix4(o.matrixWorld); if (lowV(v.x, v.z)) { P.y += D; M.compose(P, Q, S); o.setMatrixAt(i, M); ch = true; } } if (ch) { o.instanceMatrix.needsUpdate = true; o.computeBoundingSphere?.(); } continue; }
     if (o.isMesh && o.geometry) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
       if (g.boundingSphere.radius > 14) { const pos = g.attributes.position; Mi.copy(o.matrixWorld).invert(); let ch = false;
-        for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); if (low(v.x, v.z)) { v.y += D; v.applyMatrix4(Mi); pos.setXYZ(i, v.x, v.y, v.z); ch = true; } }
+        for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld); if (lowV(v.x, v.z)) { v.y += D; v.applyMatrix4(Mi); pos.setXYZ(i, v.x, v.y, v.z); ch = true; } }
         if (ch) { pos.needsUpdate = true; g.computeBoundingSphere(); g.computeBoundingBox(); } continue; } }
     v.setFromMatrixPosition(o.matrixWorld); if (low(v.x, v.z)) o.position.y += D;
   }
