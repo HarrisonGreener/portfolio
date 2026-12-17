@@ -2870,7 +2870,14 @@ function pierMouth() { const PA = SF.pa; if (!PA) return; const archS = PA.sMax 
       // empty turnstiles under the arch, a gap left down the middle to walk through
       for (const tx of [-6.3, -3.3, 3.3, 6.3]) { A(new THREE.BoxGeometry(.5, 1.0, .5), toon(0x5a3a22, { detail: 'wood' }), tx, .5, 0); for (let k = 0; k < 3; k++) { const arm = A(new THREE.BoxGeometry(.7, .04, .04), white, tx + .1, .85, 0); arm.rotation.y = k * 2.09; }
         circles.push([...Wp(tx, 0), .45, 'hi']); }
-      const EL = new THREE.PointLight(0xffd59a, 10, 18, 1.5); const [lx, lz] = Wp(0, -1.5); EL.position.set(lx, 4.5, lz); scene.add(EL); bakeStatic(E); }
+      const EL = new THREE.PointLight(0xffd59a, 10, 18, 1.5); const [lx, lz] = Wp(0, -1.5); EL.position.set(lx, 4.5, lz); EL.userData.noDrop = true; scene.add(EL); bakeStatic(E);
+      // a raised paved apron along the land end of the pier, kerbed on the road side, so the road stops short and the pavement meets the planks
+      { const ap = [], H0 = PA.R + 3.5, Dp = 6.5; for (let h = -H0; h <= H0 + .01; h += 1) ap.push(PA.P(PA.sEdge(h) + .35, h)); for (let h = H0; h >= -H0 - .01; h -= 1) ap.push(PA.P(PA.sEdge(h) + .35 - Dp, h));
+        const pm = flatShape(ap, .12, SCAN.concrete_tiles ? new THREE.Color(1.35, 1.58, 1.9) : 0xffffff, scanMat('concrete_tiles', flagTexture, 1.5)); pm.userData.noDrop = true; pm.renderOrder = 1; scene.add(pm);
+        const kerbM = toon(0xbdb6a6, { detail: 'stone' }), KG = new THREE.Group(); KG.userData.noDrop = true; scene.add(KG);
+        const kerb = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .05) return; const k = new THREE.Mesh(new THREE.BoxGeometry(.25, .16, L + .02), kerbM); k.position.set((a[0] + b[0]) / 2, .06, (a[1] + b[1]) / 2); k.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); k.castShadow = k.receiveShadow = true; KG.add(k); };
+        const n = ap.length / 2; for (let k = n; k < ap.length - 1; k++) kerb(ap[k], ap[k + 1]); kerb(ap[n - 1], ap[n]); kerb(ap[ap.length - 1], ap[0]); }
+      }
 function pierFull() {
   const P = piers.find(p => p.length > 40) || piers[0]; if (!P) return;
   const G = new THREE.Group(); scene.add(G);
