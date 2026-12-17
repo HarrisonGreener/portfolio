@@ -7285,8 +7285,7 @@ function frame() {
   post.uniforms.time.value = t; post.uniforms.flick.value = 1 + (Math.random() - .5) * .035;
   updateRigs(t, camera);
   // outside a fight, the rigged body's right hand holds the torch where the old hand did
-  { const D = !fight && hands.visible && handR.visible ? ensureDETFP() : null; FPT.on = !!D;
-    if (!FPT.fleshSet || FPT.fleshSet !== !!DETFP) { FPT.fleshSet = !!DETFP; ARM.traverse(o => { if (o.userData.flesh) o.visible = !DETFP; }); }
+  { const D = null; FPT.on = false;   // outside fights the torch is held by the drawn hand (arm.js); the rigged body is only for fights
     if (D) { const cp = camera.getWorldPosition(_v1), fx = -Math.sin(yaw), fz = -Math.cos(yaw); D.g.visible = true;
       D.g.position.set(cp.x - fx * .1, cp.y - D.eye, cp.z - fz * .1); D.g.rotation.y = yaw + Math.PI; D.g.updateMatrixWorld(true); fpTorchPose(); }
     else if (DETFP && !fight) DETFP.g.visible = false; }

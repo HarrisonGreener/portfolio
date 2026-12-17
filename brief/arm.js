@@ -27,13 +27,13 @@ export function buildArm(THREE, toon, o = {}) {
   add(rbox(.034, .028, .027, .62), glove, V(.007, -.03, -.004));                                   // heel of the hand
   add(rbox(.024, .032, .022, .62), o.debug ? gT : glove, V(-.032, -.012, -.018)).rotation.z = -.4; // ball of the thumb
   // three fingers, each in three jointed segments wrapping round the barrel
-  [-.031, 0, .031].forEach((x, k) => {
-    const r = .0152 - k * .0006, c = at(x / A.x), R = TR + r + .001;
+  [-.036, -.012, .012, .035].forEach((x, k) => {   // four fingers: index to little finger, each a touch thinner
+    const r = .0142 - k * .0007, c = at(x / A.x), R = TR + r + .001;
     const kn = V(x, .05 - .12 * x, .012);                                      // knuckle on the top front of the hand
     add(new THREE.SphereGeometry(r * 1.18, 14, 10), gF, kn);
     const dy = kn.y - c.y, dz = kn.z - c.z, th0 = Math.atan2(dy, dz);
     const P = (th, rr = R) => V(x, c.y + Math.sin(th) * rr, c.z + Math.cos(th) * rr);
-    const j1 = P(th0 + 1.05, R + .002), j2 = P(th0 + 2.25), tip = P(th0 + 3.15 - k * .12);
+    const j1 = P(th0 + 1.05, R + .002), j2 = P(th0 + 2.25), tip = P(th0 + 3.15 - k * .1);
     seg(kn, j1, r, gF); seg(j1, j2, r * .97, gF); seg(j2, tip, r * .93, gF);
     add(new THREE.SphereGeometry(r * 1.02, 12, 8), gF, j1); add(new THREE.SphereGeometry(r, 12, 8), gF, j2);
   });
