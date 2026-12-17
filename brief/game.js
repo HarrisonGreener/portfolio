@@ -2844,6 +2844,23 @@ function pierEntrance() {
 /* ---------- the Palace Pier: deck, railings, lamps and festoons, kiosks, the Palace of Fun, helter-skelter ---------- */
 // ---- the entrance, as in the concept: the pier starts straight off the pavement under a white cast-iron arch with the name in bulbs, a clock on top and a flag either side;
     //      an octagonal kiosk with a copper dome each side (rock and sweets, tickets), turquoise lamp standards at the corners, and empty turnstiles under the arch
+// tall arched windows built onto both long sides of a hall: moulded surrounds, lit glass with glazing bars, a keystone,
+// pilasters between, a cornice at the top and a plinth. Skips the bays nearer the ends than endGap (towers stand there)
+function builtWindows(par, add, wd, ln, top, endGap, pitch) {
+  const R = .85, SILL = 1.1, SPR = Math.min(3.7, top - 2.6), n = Math.max(1, Math.floor((ln - 6) / pitch)), step = (ln - 6) / n;
+  const ring = new THREE.Shape(); ring.moveTo(-R - .22, SILL - .12); ring.lineTo(R + .22, SILL - .12); ring.lineTo(R + .22, SPR); ring.absarc(0, SPR, R + .22, 0, Math.PI, false); ring.lineTo(-R - .22, SILL - .12);
+  const rh = new THREE.Path(); rh.moveTo(-R, SILL); rh.lineTo(-R, SPR); rh.absarc(0, SPR, R, Math.PI, 0, true); rh.lineTo(R, SILL); rh.lineTo(-R, SILL); ring.holes.push(rh);
+  const ringG = new THREE.ExtrudeGeometry(ring, { depth: .18, bevelEnabled: false, curveSegments: 12 });
+  const gl = new THREE.Shape(); gl.moveTo(-R, SILL); gl.lineTo(R, SILL); gl.lineTo(R, SPR); gl.absarc(0, SPR, R, 0, Math.PI, false); gl.lineTo(-R, SILL); const glG = new THREE.ShapeGeometry(gl, 12); glG.translate(0, 0, .02);
+  const glassM = new THREE.MeshBasicMaterial({ color: 0xf2d59a }), barM = toon(0x2a2a2a), surM = toon(0xf4f1ea, { detail: 'paint' });
+  for (const sd of [-1, 1]) { const face = new THREE.Group(); face.position.set(sd * wd / 2, 0, 0); face.rotation.y = sd * Math.PI / 2; par.add(face);
+    for (let k = 0; k <= n; k++) { const zz = -ln / 2 + 3 + k * step, x = sd > 0 ? -zz : zz;
+      if (Math.abs(zz) > ln / 2 - endGap) continue;
+      add(ringG, surM, x, 0, 0, face); add(glG, glassM, x, 0, 0, face);
+      add(new THREE.BoxGeometry(.07, SPR + R - SILL, .05), barM, x, (SILL + SPR + R) / 2, .06, face); for (const yy of [SILL + 1.0, SILL + 2.0, SPR]) if (yy <= SPR) add(new THREE.BoxGeometry(2 * R, .06, .05), barM, x, yy, .06, face);
+      add(new THREE.BoxGeometry(.38, .2, .35), surM, x, SPR + R + .2, .12, face);
+      if (k < n && Math.abs(zz + step / 2) < ln / 2 - endGap + 1) add(new THREE.BoxGeometry(.5, top - .6, .3), surM, x + (sd > 0 ? -step / 2 : step / 2), (top - .6) / 2 + .3, .15, face); }
+    add(new THREE.BoxGeometry(ln - .4, .35, .5), surM, 0, top, .25, face); add(new THREE.BoxGeometry(ln - .4, .5, .25), toon(0xc9c4b8, { detail: 'stone' }), 0, .25, .12, face); } }
 // a kentia palm in a brass pot: a rolled rim, dark soil, slim stems and long arching fronds of narrow leaflets that droop at the tips
 const PALM = {};
 function pottedPalm(seed = 1) {
@@ -3021,21 +3038,8 @@ function pierFull() {
     const win = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#e9e5db'; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { const x0 = 12 + k * 62; c.fillStyle = '#f6dc9c'; c.beginPath(); c.moveTo(x0, 110); c.lineTo(x0, 50); c.arc(x0 + 19, 50, 19, Math.PI, 0); c.lineTo(x0 + 38, 110); c.fill(); c.strokeStyle = '#1d1d1d'; c.lineWidth = 4; c.stroke(); } c.fillStyle = '#c9c4b8'; c.fillRect(0, 0, w, 14); });
     win.wrapS = THREE.RepeatWrapping; win.repeat.set(ln / 12, 1); const wm = toon(0xffffff, { map: win, emissive: 0xffe0a0, emissiveIntensity: .35 }), em = toon(0xffffff, { map: endFace(true), emissive: 0xffe0a0, emissiveIntensity: .3 });
     const stucco = toon(0xe9e5db, { detail: 'plaster' }); add(new THREE.BoxGeometry(wd, 8, ln), [stucco, stucco, white, white, em, em], 0, 4, 0, hall);
-    // the long sides built, not painted: tall arched windows in moulded surrounds between pilasters, a cornice and a plinth
-    { const R = .85, SILL = 1.1, SPR = 3.7, n = Math.floor((ln - 6) / 3.2), step = (ln - 6) / n;
-      const ring = new THREE.Shape(); ring.moveTo(-R - .22, SILL - .12); ring.lineTo(R + .22, SILL - .12); ring.lineTo(R + .22, SPR); ring.absarc(0, SPR, R + .22, 0, Math.PI, false); ring.lineTo(-R - .22, SILL - .12);
-      const rh = new THREE.Path(); rh.moveTo(-R, SILL); rh.lineTo(-R, SPR); rh.absarc(0, SPR, R, Math.PI, 0, true); rh.lineTo(R, SILL); rh.lineTo(-R, SILL); ring.holes.push(rh);
-      const ringG = new THREE.ExtrudeGeometry(ring, { depth: .18, bevelEnabled: false, curveSegments: 12 });
-      const gl = new THREE.Shape(); gl.moveTo(-R, SILL); gl.lineTo(R, SILL); gl.lineTo(R, SPR); gl.absarc(0, SPR, R, 0, Math.PI, false); gl.lineTo(-R, SILL); const glG = new THREE.ShapeGeometry(gl, 12); glG.translate(0, 0, .02);
-      const glassM = new THREE.MeshBasicMaterial({ color: 0xf2d59a }), barM = toon(0x2a2a2a), surM = toon(0xf4f1ea, { detail: 'paint' });
-      for (const sd of [-1, 1]) { const face = new THREE.Group(); face.position.set(sd * wd / 2, 0, 0); face.rotation.y = sd * Math.PI / 2; hall.add(face);
-        for (let k = 0; k <= n; k++) { const zz = -ln / 2 + 3 + k * step, x = sd > 0 ? -zz : zz;
-          if (zz > ln / 2 - 4.6) continue;   // the corner turrets stand there
-          add(ringG, surM, x, 0, 0, face); add(glG, glassM, x, 0, 0, face);
-          add(new THREE.BoxGeometry(.07, SPR + R - SILL, .05), barM, x, (SILL + SPR + R) / 2, .06, face); for (const yy of [SILL + 1.0, SILL + 2.0, SPR]) add(new THREE.BoxGeometry(2 * R, .06, .05), barM, x, yy, .06, face);
-          add(new THREE.BoxGeometry(.38, .2, .35), surM, x, SPR + R + .2, .12, face);
-          if (k < n) add(new THREE.BoxGeometry(.5, 7.2, .3), surM, x + (sd > 0 ? -step / 2 : step / 2), 3.9, .15, face); }
-        add(new THREE.BoxGeometry(ln - .4, .35, .5), surM, 0, 7.75, .25, face); add(new THREE.BoxGeometry(ln - .4, .5, .25), toon(0xc9c4b8, { detail: 'stone' }), 0, .25, .12, face); } }
+
+    builtWindows(hall, add, wd, ln, 7.75, 4.6, 3);
     const vg = new THREE.CylinderGeometry(wd / 2, wd / 2, ln, 24, 1, true, -Math.PI / 2, Math.PI); vg.rotateX(-Math.PI / 2); const vault = add(vg, roofM, 0, 8, 0, hall); vault.scale.y = .3; vault.material = toon(0xd8d3c8, { side: THREE.DoubleSide });
     for (const ez of [-1, 1]) { const gab = add(new THREE.CircleGeometry(wd / 2 - .1, 24, 0, Math.PI), toon(0xece8de, { side: THREE.DoubleSide }), 0, 8, ez * (ln / 2 + .05), hall); gab.scale.y = .3;
       const sign = canvasTex(512, 96, (c, w, h) => { c.fillStyle = '#151515'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffe3a0'; c.font = 'bold 64px Georgia, serif'; c.textAlign = 'center'; c.fillText('PALACE OF FUN', w / 2, 70); });
@@ -3137,7 +3141,7 @@ function pierFull() {
     { 
       const tw = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#ece8de'; c.fillRect(0, 0, w, h); for (let k = 0; k < 3; k++) { const x0 = 22 + k * 80; c.fillStyle = '#f2d391'; c.beginPath(); c.moveTo(x0, 118); c.lineTo(x0, 52); c.arc(x0 + 20, 52, 20, Math.PI, 0); c.lineTo(x0 + 40, 118); c.fill(); c.strokeStyle = '#1d1d1d'; c.lineWidth = 3; c.stroke(); } });
       tw.wrapS = THREE.RepeatWrapping; tw.repeat.set(ln / 10, 1); const twm = toon(0xffffff, { map: tw, emissive: 0xffe0a0, emissiveIntensity: .3 });
-      const tem = toon(0xffffff, { map: endFace(true), emissive: 0xffe0a0, emissiveIntensity: .3 }); add(new THREE.BoxGeometry(wd, 9, ln), [twm, twm, white, white, tem, tem], 0, 4.5, 0, T); add(new THREE.BoxGeometry(wd + .8, .5, ln + .8), white, 0, 9.2, 0, T);
+      const tem = toon(0xffffff, { map: endFace(true), emissive: 0xffe0a0, emissiveIntensity: .3 }); { const stucco = toon(0xece8de, { detail: 'plaster' }); add(new THREE.BoxGeometry(wd, 9, ln), [stucco, stucco, white, white, tem, tem], 0, 4.5, 0, T); builtWindows(T, add, wd, ln, 8.7, 2.2, 3.3); } add(new THREE.BoxGeometry(wd + .8, .5, ln + .8), white, 0, 9.2, 0, T);
       // a low drum and a squat onion: the real one sits well down on the roof, not towering over it
       add(new THREE.CylinderGeometry(4.2, 4.2, 1.1, 20), white, 0, 9.95, 0, T);
       add(new THREE.LatheGeometry([[0, 0], [4.4, 0], [5.0, 1.6], [4.6, 3.4], [3.0, 5.2], [1.0, 6.6], [.2, 7.6], [0, 8.2]].map(([r, y]) => new THREE.Vector2(r, y)), 28), roofM, 0, 10.5, 0, T).scale.y = .48;
@@ -5403,7 +5407,7 @@ let LINES = {}, curSrc = null, veraTalking = 0;
 // voice lines load only when they're about to be spoken, so the game starts without downloading every line
 const VOICE_LOAD = {};
 function loadVoice(id) { if (VOICE[id]) return Promise.resolve(VOICE[id]); if (!AC) return Promise.resolve(null);
-  return VOICE_LOAD[id] || (VOICE_LOAD[id] = fetch('voice/' + id + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(buf => (VOICE[id] = buf)).catch(() => null)); }
+  return VOICE_LOAD[id] || (VOICE_LOAD[id] = fetch('voice/' + id + '.mp3' + (/^g_[0-9e]/.test(id) ? '?v=liam' : '')).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => AC.decodeAudioData(b)).then(buf => (VOICE[id] = buf)).catch(() => null)); }
 // a voice comes from where its speaker stands: walk away and it fades, turn and it moves between your ears.
 // TALK is set by whatever started the talking (pressing E on someone, a passer-by, a drunk).
 let TALK = null, CURV = null;
