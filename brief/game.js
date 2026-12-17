@@ -4894,11 +4894,26 @@ function ensureDETFP() { if (DETFP) return DETFP; if (!HUMAN.male) return null;
   DETFP.g.updateMatrixWorld(true); DETFP.eye = bo.Head.getWorldPosition(new THREE.Vector3()).y - DETFP.g.position.y - .06; DETFP.rig.grip = [1, 1];
   // the right hand's own axes, in hand-bone space: s from index to little finger, f from wrist to knuckles, b out of the back of the hand
   // (for the left hand the same three are mirrored, so b is f x s there)
-  DETFP.handMi = {}; for (const sd of ['r', 'l']) { const h = bo['hand_' + sd], L = n => h.worldToLocal(bo[n + '_' + sd].getWorldPosition(new THREE.Vector3()));
+  handBasis(DETFP);
+  return DETFP; }
+function handBasis(P) { if (P.handMi) return P; const bo = P.rig.bones; P.g.updateMatrixWorld(true); P.handMi = {};
+  for (const sd of ['r', 'l']) { const h = bo['hand_' + sd], L = n => h.worldToLocal(bo[n + '_' + sd].getWorldPosition(new THREE.Vector3()));
     const f = L('middle_01').normalize(), sx = L('pinky_01').sub(L('index_01')); sx.addScaledVector(f, -sx.dot(f)).normalize();
     const b = sd === 'r' ? new THREE.Vector3().crossVectors(sx, f) : new THREE.Vector3().crossVectors(f, sx);
-    DETFP.handMi[sd] = new THREE.Matrix4().makeBasis(sx, f, b).invert(); }
-  return DETFP; }
+    P.handMi[sd] = new THREE.Matrix4().makeBasis(sx, f, b).invert(); } return P; }
+// the band's hands go where the instruments are: after the animation pass, each player's hands are placed on keys, valves, slide, neck and sticks
+function bandHands(t) { if (!BALL.inside || !BALL.play) return; const up = new THREE.Vector3(0, 1, 0);
+  for (const e of BALL.play) { const p = e.p; if (!p.rig || !p.g.visible) continue; handBasis(p); p.rig.grip = [1, 1]; p.g.updateMatrixWorld(true); const bo = p.rig.bones; let R = null, L = null;
+    const o = e.obj, at = (x, y, z) => o.localToWorld(new THREE.Vector3(x, y, z));
+    if (e.fixed) { R = e.fixed[0]; L = e.fixed[1]; }
+    else if (e.instr === 'sax' && o) { R = at(0, .04, .07); L = at(0, -.2, .07); }
+    else if ((e.instr === 'trumpet' || e.instr === 'lenny') && o) { R = at(0, -.035, .17); L = at(-.02, -.05, .27); }
+    else if (e.instr === 'trombone' && o) { R = at(0, -.04, .14); L = at(0, -.06, .5 + Math.sin(t * 2.8 + e.ph) * .12); }
+    else if (e.instr === 'drums' && e.drums) { R = e.drums[0].clone().add(new THREE.Vector3(0, .08 + Math.max(0, Math.sin(t * 5.6)) * .18, 0)); L = e.drums[1].clone().add(new THREE.Vector3(0, .08 + Math.max(0, Math.sin(t * 5.6 + Math.PI)) * .18, 0)); }
+    if (!R || !L) continue;
+    const sp = bo.spine_03.getWorldPosition(new THREE.Vector3());
+    for (const [sd, T] of [['r', R], ['l', L]]) { const sh = bo['upperarm_' + sd].getWorldPosition(new THREE.Vector3()), f = T.clone().sub(sh).normalize(), out = sh.clone().sub(sp).setY(0).normalize();
+      armIK(p, sd, T, f, up, out.multiplyScalar(.7).add(new THREE.Vector3(0, -1, 0))); } } }
 // two-bone IK and a hand orientation, straight on the bones after the animation pass: wrist to W, hand frame to (s, f, b)
 const FPT = { on: false, v: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()), q: [0, 1, 2].map(() => new THREE.Quaternion()), m: new THREE.Matrix4() };
 function aimBone(bone, from, to) { const [q0, q1] = FPT.q, a = FPT.v[4].copy(from).sub(bone.getWorldPosition(FPT.v[5])).normalize(), bb = to.clone().sub(FPT.v[5]).normalize();
@@ -5957,7 +5972,7 @@ function buildTunnel() {
   // corridor 3.2 wide from z=+14 to z=-10, barrel vault; the room 8 x 7 beyond
   A(new THREE.PlaneGeometry(3.2, 24), floorM, 0, .01, 2).rotation.x = -Math.PI / 2;
   for (const s of [-1, 1]) A(new THREE.PlaneGeometry(24, 2.2), bm, s * 1.6, 1.1, 2).rotation.y = Math.PI / 2;
-  const vg = new THREE.CylinderGeometry(1.6, 1.6, 24, 16, 1, true, -Math.PI / 2, Math.PI); vg.rotateX(-Math.PI / 2); A(vg, bm, 0, 2.2, 2);
+  const vg = new THREE.CylinderGeometry(1.6, 1.6, 24, 16, 1, true, -Math.PI / 2, Math.PI); vg.rotateX(-Math.PI / 2); A(vg, bm.clone(), 0, 2.2, 2).material.side = THREE.DoubleSide;
   A(new THREE.PlaneGeometry(3.2, 4), bm, 0, 2, 14);   // the end you came in by, with the stair
   for (let k = 0; k < 6; k++) { const hgt = .22 * (6 - k); A(new THREE.BoxGeometry(2.8, hgt, .4), toon(0x6a6660), 0, hgt / 2, 13.6 - k * .4); }
   sol(-3, -10, -1.6, 14.5); sol(1.6, -10, 3, 14.5); sol(-3, 14, 3, 16);
@@ -5996,8 +6011,8 @@ function enterTunnel() {
   if (PUB.inside) return;
   iris(true).then(() => {
     PUB.inside = true; TUN.inside = true; LEVEL = 'in'; outsideAtmos = { fog: scene.fog, bg: scene.background, hs: HEMI.color.getHex(), hg: HEMI.groundColor.getHex(), hi: HEMI.intensity, ml: moonLight.intensity };
-    scene.fog = new THREE.Fog(0x120c08, 6, 26); scene.background = new THREE.Color(0x0a0705); HEMI.color.setHex(0x8a6a4a); HEMI.groundColor.setHex(0x20140c); HEMI.intensity = .55; moonLight.intensity = 0;
-    TUN.lights.forEach(l => l.intensity = 7); player.set(TUN.enter[0], 0, TUN.enter[1]); yaw = 0; pitch = -.05; gy = 0; jumpY = 0; vy = 0; lastStreet = 'The Prince’s tunnel'; $('street').textContent = lastStreet;
+    scene.fog = new THREE.Fog(0x050302, 3, 16); scene.background = new THREE.Color(0x0a0705); HEMI.color.setHex(0x8a6a4a); HEMI.groundColor.setHex(0x20140c); HEMI.intensity = .05; moonLight.intensity = 0;
+    TUN.lights.forEach((l, k) => l.intensity = k === TUN.lights.length - 1 ? 3.2 : 1.6); player.set(TUN.enter[0], 0, TUN.enter[1]); yaw = 0; pitch = -.05; gy = 0; jumpY = 0; vy = 0; lastStreet = 'The Prince’s tunnel'; $('street').textContent = lastStreet;
     GOAL = S.irisFree ? new THREE.Vector3(TUN.exit[0], 0, TUN.exit[1]) : new THREE.Vector3(TUN.iris[0], 0, TUN.iris[1]); iris(false); if (!S.tunnel) { S.tunnel = true; objectives(); say(['ch3_d3']); } });
 }
 function leaveTunnel() {
@@ -6025,7 +6040,7 @@ function zaraArch() {
   // the vault behind it, running back under the road: brick sides, a barrel ceiling, boards on the floor, panelling at the back
   const DV = 4.6;
   for (const s2 of [-1, 1]) A(new THREE.BoxGeometry(.2, SP, DV), brick, s2 * (OW / 2 + .1), SP / 2, -DV / 2);
-  { const v = A(new THREE.CylinderGeometry(OW / 2 + .2, OW / 2 + .2, DV, 18, 1, true, -Math.PI / 2, Math.PI), brick, 0, SP, -DV / 2); v.rotation.x = Math.PI / 2; v.material = toon(0x7a4c38, { side: THREE.BackSide, detail: 'stone' }); }
+  { const v = A(new THREE.CylinderGeometry(OW / 2 + .2, OW / 2 + .2, DV, 18, 1, true, -Math.PI / 2, Math.PI), brick, 0, SP, -DV / 2); v.rotation.x = -Math.PI / 2; v.material = toon(0x7a4c38, { side: THREE.BackSide, detail: 'stone' }); }
   A(new THREE.BoxGeometry(OW + .4, .05, DV), toon(0x2e1a10, { detail: 'wood' }), 0, .03, -DV / 2); A(new THREE.BoxGeometry(OW + .4, SP + OW / 2 + .2, .12), wood, 0, (SP + OW / 2 + .2) / 2, -DV);
   { const rug = canvasTex(128, 96, (c, w, h) => { c.fillStyle = '#6a1a1c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9a04a'; c.lineWidth = 4; c.strokeRect(8, 8, w - 16, h - 16); c.strokeStyle = '#2a3a5a'; c.lineWidth = 3; c.strokeRect(20, 20, w - 40, h - 40); c.fillStyle = '#c9a04a'; c.beginPath(); c.ellipse(w / 2, h / 2, 20, 12, 0, 0, 7); c.fill(); });
     A(new THREE.PlaneGeometry(2.4, 2.2), toon(0xffffff, { map: rug }), 0, .06, -2.1).rotation.x = -Math.PI / 2; }
@@ -6066,7 +6081,8 @@ function zaraArch() {
   // Zara, sat behind the cards in a headscarf
   const zara = toonPerson('lady', { seed: 77, noProp: true, coatCol: 0x3a1a3a }); zara.g.position.set(0, 0, TZ - .75); G.add(zara.g); zara.hip.position.y = .5; zara.baseHip = .5; zara.legs.forEach(l => { l.h.rotation.set(-1.5, 0, 0); l.k.rotation.x = 1.5; });
   const scarf = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x8a1a24)); scarf.position.y = 1.62; scarf.scale.set(1, .6, 1); zara.g.add(scarf);
-  FX.push(t => { zara.head.rotation.y = Math.sin(t * .6) * .3; zara.arms.forEach((a, q) => a.sh.rotation.set(-1.0 + Math.sin(t * 1.5 + q) * .1, 0, (q ? -1 : 1) * .2)); });
+  zara.torso.rotation.x = .18;   // leaning in over the ball, both hands cupped either side of it
+  FX.push(t => { zara.head.rotation.y = Math.sin(t * .5) * .15; zara.head.rotation.x = .2; zara.arms.forEach((a, q) => { const sd = a.sh.position.x > 0 ? 1 : -1; a.sh.rotation.set(-.95 + Math.sin(t * 1.2 + q) * .04, 0, sd * .12); a.e.rotation.set(-.75, 0, 0); }); });
   // warm lamplight in the vault, a lantern hanging from the crown, iron lanterns on the wall either side, the price board on the right
   const L = new THREE.PointLight(0xffb060, 6, 7, 1.6); L.position.set(x - sx * 1.8, LOW + 2.2, z - sz * 1.8); scene.add(L);
   const LB = new THREE.PointLight(0xffc070, 3, 4, 1.6); LB.position.set(x + sx * .6, LOW + 1.6, z + sz * .6); scene.add(LB);
@@ -6198,7 +6214,7 @@ function regentLobby() {
   A(new THREE.BoxGeometry(2.6, 1.1, 1.4), toon(0x4a2a1a), -5.2, .55, -1); A(new THREE.BoxGeometry(2.7, .08, 1.5), gold, -5.2, 1.14, -1);
   for (let k = 0; k < 7; k++) A(new THREE.BoxGeometry(.03, .9, .03), gold, -6.4 + k * .4, 1.6, -.32);
   A(new THREE.BoxGeometry(2.7, .1, 1.5), toon(0x4a2a1a), -5.2, 2.1, -1); sol(-6.6, -1.8, -3.8, -.2);
-  const cash = toonPerson('lady', { seed: 31, noProp: true, noHat: true }); cash.g.position.set(X - 5.2, 0, Z - 1.5); scene.add(cash.g); circles.push([X - 5.2, Z - 1.5, .4, 'in']);
+  const cash = toonPerson('lady', { seed: 31, noProp: true, noHat: true }); cash.g.position.set(X - 5.2, 0, Z - 2.15); scene.add(cash.g); circles.push([X - 5.2, Z - 2.15, .4, 'in']);
   const pb = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#1c1c20'; c.fillRect(0, 0, w, h); c.fillStyle = '#f6d690'; c.font = 'bold 30px Georgia, serif'; c.textAlign = 'center'; c.fillText('PAY HERE', w / 2, 44); });
   A(new THREE.PlaneGeometry(1.6, .4), new THREE.MeshBasicMaterial({ map: pb }), -5.2, 2.45, -.24);
   // posters on the walls: the films downstairs, the band upstairs
@@ -6220,8 +6236,8 @@ function regentLobby() {
   // palms in brass pots, a settee, and a few people waiting for the lift
   for (const [x, z] of [[-W / 2 + .9, -D / 2 + .9], [W / 2 - .9, -D / 2 + .9], [-W / 2 + .9, D / 2 - 1.2], [W / 2 - .9, D / 2 - 1.2]]) { A(new THREE.CylinderGeometry(.35, .28, .55, 12), gold, x, .28, z); for (let k = 0; k < 7; k++) { const lf = A(new THREE.ConeGeometry(.14, 1.3, 4), toon(0x2f5a30), x + Math.cos(k) * .35, 1.3, z + Math.sin(k) * .35); lf.rotation.set(Math.sin(k) * .6, 0, Math.cos(k) * .6); } sol(x - .4, z - .4, x + .4, z + .4); }
   A(new THREE.BoxGeometry(2.4, .45, .8), toon(0x6a1e22), 5.2, .35, 3); A(new THREE.BoxGeometry(2.4, .7, .2), toon(0x6a1e22), 5.2, .7, 3.35); sol(4, 2.5, 6.4, 3.5);
-  const wait = [['gent', 2.4, -3.8, 2.6], ['lady', 1.9, -3.3, 2.9], ['trench', 5.6, 2.5, Math.PI]].map(([k, x, z, r], i) => { const p = toonPerson(k, { seed: 60 + i, noProp: true, noHat: k === 'gent' }); p.g.position.set(X + x, 0, Z + z); p.g.rotation.y = r; scene.add(p.g); circles.push([X + x, Z + z, .4, 'in']); return p; });
-  { const p = wait[2]; p.hip.position.y = .42; p.baseHip = .42; p.legs.forEach(l => { l.h.rotation.set(-1.5, 0, 0); l.k.rotation.x = 1.5; }); p.g.position.z = Z + 2.7; }
+  const wait = [['gent', 2.4, -3.8, 2.6], ['lady', 1.9, -3.3, 2.9], ['gent', 5.6, 2.5, Math.PI]].map(([k, x, z, r], i) => { const p = toonPerson(k, { seed: 60 + i, noProp: true, noHat: k === 'gent' }); p.g.position.set(X + x, 0, Z + z); p.g.rotation.y = r; scene.add(p.g); circles.push([X + x, Z + z, .4, 'in']); return p; });
+  { const p = wait[2]; p.hip.position.y = .5; p.baseHip = .5; p.legs.forEach(l => { l.h.rotation.set(-1.45, 0, 0); l.k.rotation.x = 1.45; }); p.arms.forEach(a => { a.sh.rotation.set(-.45, 0, Math.sign(a.sh.position.x) * .12); a.e.rotation.set(-.85, 0, 0); }); p.g.position.z = Z + 2.85; }
   FX.push(t => { if (!LOBBY.inside) return; cash.head.rotation.y = Math.sin(t * .5) * .3; att.head.rotation.y = Math.sin(t * .3) * .4; wait[0].head.rotation.y = Math.sin(t * .7) * .3; wait[1].head.rotation.y = -.4 + Math.sin(t * .9) * .2;
     needle.rotation.z = Math.sin(t * .4) * .9; });
   // a chandelier and the lamps on the pay box
@@ -6249,7 +6265,14 @@ function buildBallroom() {
   for (const zs of [-1, 1]) for (let x = -11; x <= 11; x += 3.6) { const m = new THREE.Mesh(winG, winM); m.position.set(X + x, 1.3, Z + zs * (D / 2 - .22)); m.rotation.y = zs > 0 ? Math.PI : 0; scene.add(m); A(new THREE.BoxGeometry(.3, HW, .2), gold, x + 1.8, HW / 2, zs * (D / 2 - .25)); }
   A(new THREE.BoxGeometry(W, .35, .3), gold, 0, HW - .2, -D / 2 + .25); A(new THREE.BoxGeometry(W, .35, .3), gold, 0, HW - .2, D / 2 - .25);
   // the great arched glass roof: iron ribs over the dark, from wall to wall along the length of the hall
-  { const vault = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, W, 28, 1, true, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x0b0d14, side: THREE.BackSide })); vault.rotation.z = Math.PI / 2; vault.scale.set(.55, 1, 1); vault.position.set(X, HW, Z); scene.add(vault);
+  { const vault = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, W, 28, 1, true, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x0b0d14, side: THREE.BackSide })); vault.rotation.z = Math.PI / 2; vault.scale.set(.55, 1, 1); vault.position.set(X, HW, Z);
+    // close both ends of the glass roof with a fan light: dark glass in a half-round frame, iron bars radiating from a little half-circle at the foot
+    { const RZ = D / 2, RY = D / 2 * .55, iron2 = toon(0x2a2a2e), endGlass = new THREE.MeshBasicMaterial({ color: 0x0d1018, side: THREE.DoubleSide }), sh = new THREE.Shape(); sh.moveTo(RZ, 0); for (let k = 1; k <= 32; k++) { const a = k / 32 * Math.PI; sh.lineTo(Math.cos(a) * RZ, Math.sin(a) * RY); } sh.lineTo(RZ, 0);
+      for (const xs of [-1, 1]) { const E = new THREE.Group(); E.position.set(X + xs * (W / 2 - .05), HW, Z); E.rotation.y = Math.PI / 2; scene.add(E); E.add(new THREE.Mesh(new THREE.ShapeGeometry(sh), endGlass));
+        const bar = (x0, y0, x1, y1, w = .09) => { const L = Math.hypot(x1 - x0, y1 - y0), m = new THREE.Mesh(new THREE.BoxGeometry(L, w, .08), iron2); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, xs * .03); m.rotation.z = Math.atan2(y1 - y0, x1 - x0); E.add(m); };
+        const r0 = 1.8, ry0 = 1.8 * .8; for (let k = 0; k <= 6; k++) { const a = k / 6 * Math.PI; bar(Math.cos(a) * r0, Math.sin(a) * ry0, Math.cos(a) * RZ, Math.sin(a) * RY); }
+        for (let k = 0; k < 16; k++) { const a0 = k / 16 * Math.PI, a1 = (k + 1) / 16 * Math.PI; bar(Math.cos(a0) * r0, Math.sin(a0) * ry0, Math.cos(a1) * r0, Math.sin(a1) * ry0, .1); bar(Math.cos(a0) * RZ, Math.sin(a0) * RY, Math.cos(a1) * RZ, Math.sin(a1) * RY, .14); }
+        bar(-RZ, .05, RZ, .05, .16); } } scene.add(vault);
     const iron = toon(0x2a2a2e); for (let x = -W / 2 + 1.5; x <= W / 2 - 1.5; x += 2.5) { const r = new THREE.Mesh(new THREE.TorusGeometry(D / 2 - .1, .07, 4, 28, Math.PI), iron); r.rotation.y = Math.PI / 2; r.scale.set(1, .55, 1); r.position.set(X + x, HW, Z); scene.add(r); }
     for (let k = 1; k < 6; k++) { const a = k / 6 * Math.PI, y = HW + Math.sin(a) * (D / 2 - .1) * .55, z = Math.cos(a) * (D / 2 - .1); const p = new THREE.Mesh(new THREE.BoxGeometry(W - 3, .06, .06), iron); p.position.set(X, y, Z + z); scene.add(p); }
   }
@@ -6260,28 +6283,28 @@ function buildBallroom() {
   A(new THREE.BoxGeometry(7, .6, 13), toon(0x4a2a1a), SX, .3, 0); A(new THREE.BoxGeometry(.2, .62, 13.2), gold, SX + 3.5, .31, 0); sol(-W / 2, -6.6, SX + 3.5, 6.6);
   A(new THREE.BoxGeometry(2.4, .3, 9), toon(0x4a2a1a), SX - 1.8, .75, 0);
   for (let k = 0; k < 6; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.2 + k * .9, .12, 6, 28, Math.PI), k % 2 ? cream : gold); r.rotation.y = Math.PI / 2; r.position.set(SX - 3.3, .6, 0); G.add(r); }
-  const stand = canvasTex(128, 96, (c, w, h) => { c.fillStyle = '#1c1c20'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d9b45a'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#d9b45a'; c.font = 'bold 46px Georgia, serif'; c.textAlign = 'center'; c.fillText('LL', w / 2, 64); });
+  const stand = canvasTex(128, 96, (c, w, h) => { c.fillStyle = '#1c1c20'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d9b45a'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#d9b45a'; c.textAlign = 'center'; c.font = 'bold 20px Georgia, serif'; c.fillText('LENNY LANE', w / 2, 46); c.font = 'italic 13px Georgia, serif'; c.fillText('and his Band', w / 2, 68); });
   const standM = toon(0xffffff, { map: stand });
   for (const z of [-2.6, -.9, .9, 2.6]) { A(new THREE.BoxGeometry(.06, .7, .9), standM, SX + 1.4, .95, z); }
   // the band
-  const play = [];
+  const play = []; BALL.play = play;
   const sax = () => { const g = new THREE.Group(), m = toon(0xd9b44a); const b = new THREE.Mesh(new THREE.CylinderGeometry(.05, .03, .55, 10), m); b.position.y = -.1; g.add(b); const bell = new THREE.Mesh(new THREE.CylinderGeometry(.09, .05, .14, 12), m); bell.position.set(0, -.42, .06); bell.rotation.x = -.6; g.add(bell); return g; };
   const horn = (len = .5, bellR = .1) => { const g = new THREE.Group(), m = toon(0xd9b44a); const b = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, len, 8), m); b.rotation.x = Math.PI / 2; b.position.z = len / 2; g.add(b); const bl = new THREE.Mesh(new THREE.CylinderGeometry(bellR, .03, .16, 12, 1, true), toon(0xd9b44a, { side: THREE.DoubleSide })); bl.rotation.x = Math.PI / 2; bl.position.z = len + .06; g.add(bl); return g; };
   const musician = (key, seed, x, z, seated, instr) => { const p = toonPerson(key, { seed, noProp: true, noHat: true }), y0 = x < SX - .6 ? .9 : .6; p.g.position.set(X + x, y0, Z + z); p.g.rotation.y = Math.PI / 2; scene.add(p.g);
     if (seated) { p.hip.position.y = .45; p.baseHip = .45; p.legs.forEach(l => { l.h.rotation.set(-1.45, 0, 0); l.k.rotation.x = 1.45; }); const ch = new THREE.Mesh(new THREE.BoxGeometry(.45, .05, .45), toon(0x2a1a10)); ch.position.set(X + x - .05, y0 + .42, Z + z); scene.add(ch); }
-    if (instr === 'sax') { const s = sax(); s.position.set(0, .2, .2); p.torso.add(s); p.arms.forEach(a => { a.sh.rotation.set(-.55, 0, a.sh.position.x > 0 ? .25 : -.25); a.e.rotation.set(-1.2, 0, 0); }); }
+    if (instr === 'sax') { const s = sax(); s.position.set(0, .2, .2); p.torso.add(s); p.instObj = s; p.arms.forEach(a => { a.sh.rotation.set(-.55, 0, a.sh.position.x > 0 ? .25 : -.25); a.e.rotation.set(-1.2, 0, 0); }); }
     if (instr === 'trumpet' || instr === 'trombone') { const h = horn(instr === 'trombone' ? .9 : .45, instr === 'trombone' ? .13 : .09); h.position.set(0, .32, .08); h.rotation.x = -.15; p.head.parent.add(h); h.position.copy(p.head.position).add(new THREE.Vector3(0, -.06, .12)); p.arms.forEach(a => { a.sh.rotation.set(-1.25, 0, a.sh.position.x > 0 ? .35 : -.35); a.e.rotation.set(-.8, 0, 0); }); p.horn = h; }
-    circles.push([X + x, Z + z, .4, 'in']); play.push({ p, instr, ph: Math.random() * 6 }); return p; };
+    circles.push([X + x, Z + z, .4, 'in']); const ent = { p, instr, ph: Math.random() * 6, obj: p.instObj || p.horn }; play.push(ent); p.ent = ent; return p; };
   musician('trench', 11, SX + .5, -2.6, true, 'sax'); musician('gent', 12, SX + .5, -.9, true, 'sax'); musician('trench', 13, SX + .5, .9, true, 'sax'); musician('gent', 14, SX + .5, 2.6, true, 'sax');
   musician('gent', 15, SX - 1.8, -1.6, false, 'trumpet'); musician('trench', 16, SX - 1.8, .2, false, 'trumpet'); musician('gent', 17, SX - 1.8, 2.2, false, 'trombone');
   // drums, double bass, piano
   { const dk = toon(0xefe6d0), rim = toon(0xb3261e); A(new THREE.CylinderGeometry(.38, .38, .45, 16), dk, SX - 1.6, 1.3, -4.2).rotation.z = Math.PI / 2; A(new THREE.CylinderGeometry(.2, .2, .18, 14), rim, SX - 1.1, 1.5, -3.7); A(new THREE.CylinderGeometry(.3, .3, .02, 16), gold, SX - 1.2, 1.95, -4.8);
-    const dr = musician('heavy', 18, SX - 2.4, -4.2, true, 'drums'); }
-  { const bs = musician('trench', 19, SX - 2.2, 4.4, false, 'bass'); const body = new THREE.Mesh(new THREE.SphereGeometry(.35, 14, 10), toon(0x5a2e16)); body.scale.set(.55, 1.4, .3); body.position.set(X + SX - 1.8, 1.5, Z + 4.2); scene.add(body); const nk = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.1, .05), toon(0x1a1a1a)); nk.position.set(X + SX - 1.8, 2.5, Z + 4.2); scene.add(nk); }
+    const dr = musician('heavy', 18, SX - 2.4, -4.2, true, 'drums'); dr.ent.drums = [new THREE.Vector3(X + SX - 1.15, 1.6, Z - 3.75), new THREE.Vector3(X + SX - 1.3, 1.95, Z - 4.7)]; }
+  { const bs = musician('trench', 19, SX - 2.2, 4.4, false, 'bass'); const body = new THREE.Mesh(new THREE.SphereGeometry(.35, 14, 10), toon(0x5a2e16)); body.scale.set(.55, 1.4, .3); body.position.set(X + SX - 1.8, 1.5, Z + 4.2); scene.add(body); const nk = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.1, .05), toon(0x1a1a1a)); nk.position.set(X + SX - 1.8, 2.5, Z + 4.2); scene.add(nk); bs.ent.fixed = [new THREE.Vector3(X + SX - 1.7, 1.45, Z + 4.28), new THREE.Vector3(X + SX - 1.8, 2.3, Z + 4.15)]; }
   { A(new THREE.BoxGeometry(1.6, 1.0, .7), toon(0x0e0e0e), SX + 1.2, 1.1, -5.4); A(new THREE.BoxGeometry(1.6, .05, .9), toon(0x0e0e0e), SX + 1.2, 1.7, -5.5).rotation.x = -.6; const pn = musician('gent', 20, SX + 1.2, -4.6, true, 'piano'); pn.g.rotation.y = Math.PI; }
   // Lenny out front with his trumpet, leading
   const lenny = toonPerson('gent', { seed: 8.1, noProp: true, noHat: true }); lenny.g.position.set(X + SX + 3, .6, Z + 1.6); lenny.g.rotation.y = Math.PI / 2; scene.add(lenny.g); BALL.lenny = lenny;
-  { const h = horn(.45, .09); lenny.head.parent.add(h); h.position.copy(lenny.head.position).add(new THREE.Vector3(0, -.06, .12)); lenny.horn = h; }
+  { const h = horn(.45, .09); lenny.head.parent.add(h); h.position.copy(lenny.head.position).add(new THREE.Vector3(0, -.06, .12)); lenny.horn = h; play.push({ p: lenny, instr: 'lenny', ph: 0, obj: h }); }
   circles.push([X + SX + 3, Z + 1.6, .45, 'in']);
   // a mirror ball over the floor, and its light thrown round the room
   const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 2), new THREE.MeshToonMaterial({ color: 0xdfe3ea, gradientMap: grad, flatShading: true, emissive: 0x30343c })); ball.position.set(X + 2, 7.8, Z); scene.add(ball); BALL.ball = ball;
@@ -6352,7 +6375,7 @@ function buildBallroom() {
     // the head waiter keeps an eye on you
     sid.head.rotation.y = Math.max(-.7, Math.min(.7, Math.atan2(player.x - sid.g.position.x, player.z - sid.g.position.z) - sid.g.rotation.y)); sid.torso.rotation.z = Math.sin(t * 2.1) * .015;
     // waiters weave between the tables and the floor's edge
-    for (const { w, ph } of WAIT) { const a = t * .09 + ph, x = X + 1 + Math.cos(a) * 11.2, z = Z + Math.sin(a) * 8.4; w.g.position.set(x, 0, z); w.g.rotation.y = Math.atan2(-Math.sin(a) * 11.2, Math.cos(a) * 8.4) + Math.PI; rubberWalk(w, t * 6 + ph, true); w.arms[1].sh.rotation.set(-1.3, 0, .2); w.arms[1].e.rotation.set(-1.2, 0, 0); } });
+    for (const { w, ph } of WAIT) { const a = t * .09 + ph, x = X + 2.2 + Math.cos(a) * 8.4, z = Z + Math.sin(a) * 7.4; w.g.position.set(x, 0, z); w.g.rotation.y = Math.atan2(-Math.sin(a) * 8.4, Math.cos(a) * 7.4); rubberWalk(w, t * 6 + ph, true); w.arms[1].sh.rotation.set(-1.3, 0, .2); w.arms[1].e.rotation.set(-1.2, 0, 0); } });
 
   // ---- the room from the concept: red velvet curtains behind the band, a singer at the microphone, curved red booths, brass sconces
   { const velvet = canvasTex(512, 256, (c, w, h) => { for (let x = 0; x < w; x++) { const f = .55 + .45 * Math.pow(Math.abs(Math.sin(x / w * Math.PI * 18)), .7); c.fillStyle = `rgb(${(92 * f) | 0},${(14 * f) | 0},${(20 * f) | 0})`; c.fillRect(x, 0, 1, h); } });
@@ -7310,6 +7333,7 @@ function frame() {
       D.g.position.set(cp.x - fx * .1, cp.y - D.eye, cp.z - fz * .1); D.g.rotation.y = yaw + Math.PI; D.g.updateMatrixWorld(true); fpTorchPose(); }
     else if (DETFP && !fight) DETFP.g.visible = false; }
   if (DETFP) DETFP.rig.grip = fight ? [1.35, 1.35] : [1.05, 1.05];   // tight fists to fight, a wrap round the barrel to carry the torch
+  bandHands(t);
   if (fight && DETFP && DETFP.g.visible) { DETFP.g.updateMatrixWorld(true); fightArm('r', fight, t); fightArm('l', fight, t); }
   // never let the camera end up inside the man you're fighting: if his head, neck or chest comes within reach of the lens (a lunge, a hook clip), slide him back out of it
   if (fight && fight.h && fight.h.rig) { const bo = fight.h.rig.bones, cp = camera.getWorldPosition(_v1); let push = 0, px = 0, pz = 0;
