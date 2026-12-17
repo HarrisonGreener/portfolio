@@ -6632,13 +6632,13 @@ function pubInterior() {
   // warm materials: polished boards, mahogany, oxblood flock, a nicotine ceiling, brass
   const boards = canvasTex(256, 256, (c, w, h) => { for (let y = 0; y < h; y += 32) { c.fillStyle = ['#7a4524', '#6c3b1d', '#83502a', '#734221'][(y / 32) % 4]; c.fillRect(0, y, w, 30); c.fillStyle = '#3a1e0c'; c.fillRect(0, y + 30, w, 2); c.fillRect(((y * 37) % w), y, 2, 30); } });
   boards.wrapS = boards.wrapT = THREE.RepeatWrapping; boards.repeat.set(W / 3, D / 3);
-  const flock = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#7a2418'; c.fillRect(0, 0, w, h); c.fillStyle = '#9a3a22'; for (const [x, y] of [[32, 32], [96, 96], [96, 32], [32, 96]]) { c.beginPath(); c.ellipse(x, y, 12, 22, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y, 22, 8, 0, 0, 7); c.fill(); } c.fillStyle = '#c9963c'; for (const [x, y] of [[32, 32], [96, 96], [96, 32], [32, 96]]) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); } });
+  const flock = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#7e6238'; c.fillRect(0, 0, w, h); c.fillStyle = '#8a6c3e'; for (const [x, y] of [[32, 32], [96, 96], [96, 32], [32, 96]]) { c.beginPath(); c.ellipse(x, y, 12, 22, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x, y, 22, 8, 0, 0, 7); c.fill(); } c.fillStyle = '#c9963c'; for (const [x, y] of [[32, 32], [96, 96], [96, 32], [32, 96]]) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); } });
   flock.wrapS = flock.wrapT = THREE.RepeatWrapping; flock.repeat.set(W / 1.2, 2.2);
   const panel = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#4a2210'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a1206'; c.lineWidth = 6; for (let x = 8; x < w; x += 64) c.strokeRect(x, 16, 52, h - 32); c.strokeStyle = '#6a3518'; c.lineWidth = 2; for (let x = 8; x < w; x += 64) c.strokeRect(x + 6, 22, 40, h - 44); });
   panel.wrapS = THREE.RepeatWrapping; panel.repeat.set(W / 2.5, 1);
   const carpetT = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#6e1a14'; c.fillRect(0, 0, w, h); c.strokeStyle = '#c9963c'; c.lineWidth = 3; c.beginPath(); c.moveTo(64, 10); c.lineTo(118, 64); c.lineTo(64, 118); c.lineTo(10, 64); c.closePath(); c.stroke(); c.fillStyle = '#1f3a2c'; c.beginPath(); c.arc(64, 64, 14, 0, 7); c.fill(); });
   carpetT.wrapS = carpetT.wrapT = THREE.RepeatWrapping; carpetT.repeat.set(4, 3);
-  const M = { floor: toon(0xffffff, { map: boards }), flock: toon(0xffffff, { map: flock, side: THREE.DoubleSide }), panel: toon(0xffffff, { map: panel, side: THREE.DoubleSide }), ceil: toon(0xd9b070, { side: THREE.DoubleSide }), beam: toon(0x3c1d0c), mahog: toon(0x5a2a12), top: toon(0x2e1408), brass: toon(0xd4a640, { emissive: 0x5a3a08, emissiveIntensity: .5 }), carpet: toon(0xffffff, { map: carpetT }), glow: new THREE.MeshBasicMaterial({ color: 0xffcf86 }), beer: toon(0xc8782a, { emissive: 0x6a3008, emissiveIntensity: .5 }), foam: toon(0xf4ead4), cream: toon(0xeadcc0) };
+  const M = { floor: toon(0xffffff, { map: boards }), flock: toon(0xffffff, { map: flock, side: THREE.DoubleSide }), panel: toon(0xffffff, { map: panel, side: THREE.DoubleSide }), ceil: toon(0xb8935a, { side: THREE.DoubleSide, detail: 'plaster' }), beam: toon(0x3c1d0c), mahog: toon(0x5a2a12), top: toon(0x2e1408), brass: toon(0xd4a640, { emissive: 0x5a3a08, emissiveIntensity: .5 }), carpet: toon(0xffffff, { map: carpetT }), glow: new THREE.MeshBasicMaterial({ color: 0xffcf86 }), beer: toon(0xc8782a, { emissive: 0x6a3008, emissiveIntensity: .5 }), foam: toon(0xf4ead4), cream: toon(0xeadcc0) };
   const floor = add(new THREE.PlaneGeometry(W, D), M.floor, 0, .01, 0); floor.rotation.x = -Math.PI / 2;
   const cp = add(new THREE.PlaneGeometry(6.5, 4.6), M.carpet, -3.6, .02, 1.6); cp.rotation.x = -Math.PI / 2;
   const ceil = add(new THREE.PlaneGeometry(W, D), M.ceil, 0, H, 0); ceil.rotation.x = Math.PI / 2;
@@ -6685,18 +6685,44 @@ function pubInterior() {
     FX.push(t => { if (!PUB.inside) return; flames.forEach((f, k) => { f.scale.y = .8 + Math.sin(t * 11 + k * 2) * .2 + Math.sin(t * 23 + k) * .1; }); fl.intensity = 9 + Math.sin(t * 13) * 1.5 + Math.sin(t * 7.3) * 1.2; });
     solid(fire.x, fire.z, .4, 1.3); }
   // pendant lamps
-  for (const [x, z] of [[-4.5, 1.5], [-1, 2.5], [2.2, -1.5], [-4.5, -2.6], [5.2, 2.6]]) { add(new THREE.CylinderGeometry(.01, .01, .9, 4), toon(0x1d1d1d), x, H - .45, z); add(new THREE.SphereGeometry(.2, 14, 10), M.glow, x, H - 1, z); add(new THREE.CylinderGeometry(.08, .32, .2, 14, 1, true), toon(0x2a4a35, { side: THREE.DoubleSide }), x, H - .88, z);
+  for (const [x, z] of [[-4.5, 1.5], [-1, 2.5], [2.2, -1.5], [-4.5, -2.6], [5.2, 2.6]]) { add(new THREE.CylinderGeometry(.01, .01, .9, 4), toon(0x1d1d1d), x, H - .45, z); add(new THREE.SphereGeometry(.2, 14, 10), M.glow, x, H - 1, z); add(new THREE.CylinderGeometry(.07, .3, .24, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xf6e2b8, side: THREE.DoubleSide }), x, H - .86, z); add(new THREE.TorusGeometry(.3, .012, 6, 24), M.brass, x, H - .98, z).rotation.x = Math.PI / 2;
     const l = new THREE.PointLight(0xffb060, 0, 10, 1.3); l.position.set(x, H - 1.1, z); G.add(l); PUB.lights.push(l); }
   // tables with stools, pints on them
   const table = (x, z) => { add(new THREE.CylinderGeometry(.42, .42, .05, 16), M.top, x, .74, z); add(new THREE.CylinderGeometry(.05, .07, .72, 8), M.mahog, x, .36, z); add(new THREE.CylinderGeometry(.25, .3, .04, 12), toon(0x1d1d1d), x, .02, z);
     for (let k = 0; k < 3; k++) { const a = k * 2.09 + x; add(new THREE.CylinderGeometry(.19, .19, .07, 12), toon(0x8a2a1c), x + Math.cos(a) * .8, .47, z + Math.sin(a) * .8); for (const q of [0, 2.1, 4.2]) add(new THREE.CylinderGeometry(.02, .02, .45, 4), M.mahog, x + Math.cos(a) * .8 + Math.cos(q) * .12, .23, z + Math.sin(a) * .8 + Math.sin(q) * .12); }
     pint(x + .12, .77, z - .05); pint(x - .15, .77, z + .1); circ(x, z, .9); };
-  table(-4.6, 1.8); table(-2, 3); table(-4.5, -3.2); table(-1.2, .6);
+  // booths from the concept: red buttoned leather, high mahogany backs topped with etched glass
+  const etched = canvasTex(256, 96, (c, w, h) => { c.fillStyle = 'rgba(210,220,215,.28)'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2;
+    for (let k = 0; k < 3; k++) { c.beginPath(); const cx = w / 2, cy = h / 2; for (let a = 0; a < 6.3; a += .05) { const r = 16 + k * 12 + Math.sin(a * 4) * 6; c.lineTo(cx + Math.cos(a) * r * 2.2, cy + Math.sin(a) * r * .8); } c.stroke(); }
+    c.strokeRect(6, 6, w - 12, h - 12); for (const x of [30, w - 30]) { c.beginPath(); c.arc(x, h / 2, 14, 0, 6.3); c.stroke(); } });
+  const glassM = new THREE.MeshBasicMaterial({ map: etched, transparent: true, depthWrite: false, side: THREE.DoubleSide }), leather = toon(0x7a1a16, { detail: 'grain' });
+  const booth = (x, z) => { add(new THREE.BoxGeometry(1.2, .05, .7), M.top, x, .74, z); add(new THREE.BoxGeometry(.1, .72, .1), M.mahog, x, .37, z); solid(x, z, .62, .38);
+    for (const s2 of [-1, 1]) { const bz = z + s2 * .78; add(new THREE.BoxGeometry(1.5, .12, .5), leather, x, .45, bz); add(new THREE.BoxGeometry(1.5, .45, .45), M.mahog, x, .2, bz);
+      add(new THREE.BoxGeometry(1.5, .75, .12), leather, x, .85, bz + s2 * .22); add(new THREE.BoxGeometry(1.56, .12, .16), M.mahog, x, 1.27, bz + s2 * .24);
+      add(new THREE.PlaneGeometry(1.5, .55), glassM, x, 1.6, bz + s2 * .24); add(new THREE.BoxGeometry(1.56, .05, .06), M.mahog, x, 1.9, bz + s2 * .24); solid(x, bz, .76, .28); }
+    pint(x + .25, .77, z - .1); pint(x - .3, .77, z + .12); };
+  booth(-4.4, 1.9); table(-2, 3); booth(-4.4, -3.0); table(-1.2, .6);
   // the corner by the far window: a high settle and a standing table. That's where he drinks.
   { add(new THREE.BoxGeometry(.4, 1.6, 2.6), M.mahog, W / 2 - .3, .8, 2.9); add(new THREE.BoxGeometry(.5, .45, 2.6), toon(0x8a2a1c), W / 2 - .65, .45, 2.9);
     add(new THREE.CylinderGeometry(.35, .35, .05, 14), M.top, W / 2 - 1.9, 1.05, 2.7); add(new THREE.CylinderGeometry(.05, .05, 1.03, 8), M.mahog, W / 2 - 1.9, .52, 2.7); pint(W / 2 - 1.8, 1.08, 2.6); pint(W / 2 - 2, 1.08, 2.8);
     solid(W / 2 - .45, 2.9, .5, 1.3); circ(W / 2 - 1.9, 2.7, .5);
     const man = toonPerson('heavy'); man.g.position.set(X + W / 2 - 1.25, 0, Z + 2.0); man.g.rotation.y = -2.2; scene.add(man.g); PUB.man = man; PUB.manPos = [X + W / 2 - 1.25, Z + 2.0]; circ(W / 2 - 1.25, 2.0, .55); }
+  // the chalkboard, mirrors lettered for the brewery, red-topped bar stools, gas lamps on the walls, and pipe smoke under the ceiling
+  { const cb = canvasTex(256, 320, (c, w, h) => { c.fillStyle = '#4a2a14'; c.fillRect(0, 0, w, h); c.fillStyle = '#1c201e'; c.fillRect(12, 12, w - 24, h - 24); c.fillStyle = '#ece6d4'; c.textAlign = 'center';
+      c.font = 'bold 40px Georgia'; c.fillText('PIE &', w / 2, 70); c.fillText('MASH', w / 2, 112); c.font = '26px Georgia'; c.fillText('· Bitter 4d ·', w / 2, 170); c.fillText('· Stout 5d ·', w / 2, 210); c.fillText('· Whelks ·', w / 2, 250); });
+    add(new THREE.PlaneGeometry(.75, .95), toon(0xffffff, { map: cb }), -W / 2 + .03, 1.9, 2.9).rotation.y = Math.PI / 2;
+    for (const [lab, x] of [['BRIGHTON\nALES', -1.2], ['BRIGHTON\nSTOUT', 5.6]]) { const mt = canvasTex(192, 192, (c, w, h) => { const g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#5a5048'); g.addColorStop(.5, '#8a8076'); g.addColorStop(1, '#4a4038'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+        c.strokeStyle = '#d9b45a'; c.lineWidth = 6; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#e8c870'; c.font = 'bold 30px Georgia'; c.textAlign = 'center'; lab.split('\n').forEach((l, k) => c.fillText(l, w / 2, 86 + k * 40)); });
+      add(new THREE.PlaneGeometry(.9, .9), toon(0xffffff, { map: mt, emissive: 0x1a1006 }), x, 2.0, -D / 2 + .05); }
+    for (const x of [-.6, .5, 1.6, 3.4, 4.5]) { add(new THREE.CylinderGeometry(.19, .19, .08, 14), toon(0x8a1c18), x, .78, -1.3); add(new THREE.CylinderGeometry(.03, .04, .74, 8), M.brass, x, .37, -1.3); add(new THREE.TorusGeometry(.14, .012, 6, 16), M.brass, x, .3, -1.3).rotation.x = Math.PI / 2; }
+    const gasM = new THREE.MeshBasicMaterial({ color: 0xffd090 });
+    for (const [x, z, ry] of [[-W / 2 + .12, -.2, Math.PI / 2], [W / 2 - .12, -.8, -Math.PI / 2], [-2.6, D / 2 - .12, Math.PI], [2.6, D / 2 - .12, Math.PI]]) { const gl = new THREE.Group(); gl.position.set(x, 2.15, z); gl.rotation.y = ry; G.add(gl);
+      add(new THREE.BoxGeometry(.04, .04, .22), M.brass, 0, 0, .11, gl); add(new THREE.SphereGeometry(.09, 12, 8), gasM, 0, .1, .24, gl); add(new THREE.CylinderGeometry(.11, .06, .08, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xf6e2b8, side: THREE.DoubleSide }), 0, .18, .24, gl);
+      const l = new THREE.PointLight(0xffb870, 0, 5, 1.6); l.position.set(X + x + Math.sin(ry) * .3, 2.3, Z + z + Math.cos(ry) * .3); scene.add(l); l.userData.gas = 1; PUB.lights.push(l); }
+    const smoke = canvasTex(64, 64, (c, w, h) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+    const HZ = []; for (let i = 0; i < 16; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smoke, color: 0x8a7a66, transparent: true, opacity: .05 + (i % 4) * .012, depthWrite: false })); const x = -W / 2 + 1 + ((i * 5.3) % (W - 2)), z = -D / 2 + 1 + ((i * 3.7) % (D - 2));
+      sp.position.set(X + x, H - .7 - (i % 3) * .35, Z + z); sp.scale.setScalar(2.4 + (i % 3)); sp.userData = { x, z, ph: i }; scene.add(sp); HZ.push(sp); }
+    FX.push(t => { if (!PUB.inside) return; for (const sp of HZ) { const u = sp.userData; sp.position.x = X + u.x + Math.sin(t * .06 + u.ph) * .6; sp.position.z = Z + u.z + Math.cos(t * .05 + u.ph) * .6; } }); }
   // a dartboard and some old prints of the seafront
   { const db = canvasTex(128, 128, (c, w, h) => { const cols = ['#111', '#e8dcc0']; for (let r = 60; r > 4; r -= 9) { for (let k = 0; k < 20; k++) { c.fillStyle = (k + r) % 2 ? (r % 18 ? '#b3261e' : '#2c6448') : cols[k % 2]; c.beginPath(); c.moveTo(64, 64); c.arc(64, 64, r, k / 20 * 6.283, (k + 1) / 20 * 6.283); c.fill(); } } });
     add(new THREE.CircleGeometry(.24, 24), new THREE.MeshBasicMaterial({ map: db }), W / 2 - .02, 1.75, -2.6).rotation.y = -Math.PI / 2;
@@ -6725,14 +6751,14 @@ function pubInterior() {
   PUB.lights.forEach(l => { l.visible = false; });
 }
 // stepping in and out: warm light and a warm fog inside, the night outside put back when you leave
-const PUB_ATMOS = { fog: new THREE.Fog(0x2a160a, 9, 30), bg: new THREE.Color(0x1a0d05) };
+const PUB_ATMOS = { fog: new THREE.Fog(0x1e1008, 6, 24), bg: new THREE.Color(0x120904) };
 let outsideAtmos = null;
 function enterPub() {
   if (PUB.inside || !QUIET) return;
   iris(true).then(() => {
     PUB.inside = true; LEVEL = 'in'; outsideAtmos = { fog: scene.fog, bg: scene.background, hs: HEMI.color.getHex(), hg: HEMI.groundColor.getHex(), hi: HEMI.intensity, ml: moonLight.intensity };
-    scene.fog = PUB_ATMOS.fog; scene.background = PUB_ATMOS.bg; HEMI.color.setHex(0xffd2a0); HEMI.groundColor.setHex(0x5a2c12); HEMI.intensity = .9; moonLight.intensity = 0;
-    PUB.lights.forEach(l => { l.visible = true; l.intensity = l.intensity || 7; }); setMusicMode('pub');
+    scene.fog = PUB_ATMOS.fog; scene.background = PUB_ATMOS.bg; HEMI.color.setHex(0xffc890); HEMI.groundColor.setHex(0x3a1c0c); HEMI.intensity = .42; moonLight.intensity = 0;
+    PUB.lights.forEach(l => { l.visible = true; l.intensity = l.userData.gas ? 2.2 : (l.intensity || 4.5); }); setMusicMode('pub');
     player.set(PUB_IN.x, 0, PUB_IN.z + PUB_IN.D / 2 - 1.2); yaw = 0; pitch = -.05; gy = 0; jumpY = 0; vy = 0; lastStreet = 'The Quiet Man'; $('street').textContent = 'The Quiet Man';
     iris(false); if (!PUB.seen) { PUB.seen = true; toast('The Quiet Man. Warm, loud, and nobody looks up.'); } });
 }
