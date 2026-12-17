@@ -2861,6 +2861,22 @@ function builtWindows(par, add, wd, ln, top, endGap, pitch) {
       add(new THREE.BoxGeometry(.38, .2, .35), surM, x, SPR + R + .2, .12, face);
       if (k < n && Math.abs(zz + step / 2) < ln / 2 - endGap + 1) add(new THREE.BoxGeometry(.5, top - .6, .3), surM, x + (sd > 0 ? -step / 2 : step / 2), (top - .6) / 2 + .3, .15, face); }
     add(new THREE.BoxGeometry(ln - .4, .35, .5), surM, 0, top, .25, face); add(new THREE.BoxGeometry(ln - .4, .5, .25), toon(0xc9c4b8, { detail: 'stone' }), 0, .25, .12, face); } }
+// a built end wall in place of a painted one: a lit arched double doorway in a deep moulded reveal, steps, and arched windows either side
+function builtEnd(par, add, wd, zFace, dir, top) {
+  const surM = toon(0xf4f1ea, { detail: 'paint' }), barM = toon(0x2a2a2a), glassM = new THREE.MeshBasicMaterial({ color: 0xf2d59a }), woodM = toon(0x5a3a22, { detail: 'wood' }), stoneM = toon(0xd6d0c2, { detail: 'stone' });
+  const g = new THREE.Group(); g.position.set(0, 0, zFace); g.rotation.y = dir > 0 ? 0 : Math.PI; par.add(g);
+  const arch = (R, H, t, d) => { const sh = new THREE.Shape(); sh.moveTo(-R - t, 0); sh.lineTo(R + t, 0); sh.lineTo(R + t, H - R); sh.absarc(0, H - R, R + t, 0, Math.PI, false); sh.lineTo(-R - t, 0);
+    const h = new THREE.Path(); h.moveTo(-R, 0); h.lineTo(-R, H - R); h.absarc(0, H - R, R, Math.PI, 0, true); h.lineTo(R, 0); h.lineTo(-R, 0); sh.holes.push(h); return new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false, curveSegments: 12 }); };
+  const pane = (R, H) => { const sh = new THREE.Shape(); sh.moveTo(-R, 0); sh.lineTo(R, 0); sh.lineTo(R, H - R); sh.absarc(0, H - R, R, 0, Math.PI, false); sh.lineTo(-R, 0); return new THREE.ShapeGeometry(sh, 12); };
+  // the doorway
+  const R = 1.3, H = Math.min(4.4, top - 1.4); add(arch(R, H, .35, .5), surM, 0, .32, 0, g);
+  for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(R - .05, H - R - .1, .08), woodM, sx * R / 2, .32 + (H - R - .1) / 2, .05, g); add(new THREE.PlaneGeometry(R - .45, H - R - 1.1), glassM, sx * R / 2, .32 + (H - R) / 2 + .2, .1, g); }
+  add(new THREE.CircleGeometry(R - .05, 16, 0, Math.PI), glassM, 0, .32 + H - R, .04, g);
+  for (let st = 0; st < 2; st++) add(new THREE.BoxGeometry(2 * R + 1.6 - st * .5, .16, 1.0 - st * .4), stoneM, 0, .08 + st * .16, (1.0 - st * .4) / 2, g);
+  // windows either side of it
+  const wR = .75, wH = Math.min(4.2, top - 2.2); for (let x = R + 2.2; x < wd / 2 - 1.6; x += 2.6) for (const sx of [-1, 1]) { const X = sx * x; add(arch(wR, wH, .2, .18), surM, X, 1.1, 0, g); add(pane(wR, wH), glassM, X, 1.1, .02, g);
+    add(new THREE.BoxGeometry(.06, wH, .05), barM, X, 1.1 + wH / 2, .06, g); for (const yy of [1.1 + wH * .35, 1.1 + wH * .7]) add(new THREE.BoxGeometry(2 * wR, .06, .05), barM, X, yy, .06, g); }
+  add(new THREE.BoxGeometry(wd - .4, .35, .45), surM, 0, top, .22, g); add(new THREE.BoxGeometry(wd - .4, .45, .2), stoneM, 0, .22, .1, g); }
 // a kentia palm in a brass pot: a rolled rim, dark soil, slim stems and long arching fronds of narrow leaflets that droop at the tips
 const PALM = {};
 function pottedPalm(seed = 1) {
@@ -2905,11 +2921,14 @@ function regencyStall(name, stripe = '#b3261e') {
   const tx = canvasTex(320, 48, (c, w, h) => { c.fillStyle = '#16120e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d9b45a'; c.lineWidth = 3; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#ffd98a'; c.font = 'bold 28px Georgia, serif'; c.textAlign = 'center'; c.fillText(name, w / 2, 34); });
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(W - .2, .38), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(0, FY, D / 2 + .16); g.add(sg);
   // a bowed roof the long way, finials at the ends and the middle
-  const rf = A(new THREE.CylinderGeometry(1.25, 1.25, W + .5, 18, 1, false, -Math.PI / 2, Math.PI), M.roof, 0, FY + .37, 0); rf.rotation.z = Math.PI / 2; rf.scale.set(.42, 1, 1);
-  for (const x of [-(W / 2 + .2), 0, W / 2 + .2]) { A(new THREE.ConeGeometry(.08, .32, 8), M.white, x, FY + (x ? .55 : .95), 0); A(new THREE.SphereGeometry(.08, 8, 6), M.gold, x, FY + (x ? .74 : 1.14), 0); }
+  { const hd = (D + .6) / 2, pr = new THREE.Shape(); pr.moveTo(-hd, 0); pr.quadraticCurveTo(-hd * .35, .55, 0, .6); pr.quadraticCurveTo(hd * .35, .55, hd, 0); pr.lineTo(-hd, 0);
+    const rg = new THREE.ExtrudeGeometry(pr, { depth: W + .6, bevelEnabled: false, curveSegments: 10 }); rg.translate(0, 0, -(W + .6) / 2); const rf = A(rg, M.roof, 0, FY + .37, 0); rf.rotation.y = Math.PI / 2; }
+  for (const x of [-(W / 2 + .1), 0, W / 2 + .1]) { A(new THREE.ConeGeometry(.08, .32, 8), M.white, x, FY + (x ? .55 : 1.12), 0); A(new THREE.SphereGeometry(.08, 8, 6), M.gold, x, FY + (x ? .74 : 1.31), 0); }
   // striped awning over the hatch with a scalloped valance
   const awT = canvasTex(64, 40, (c, w, h) => { c.clearRect(0, 0, w, h); for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#efe9dc' : stripe; c.fillRect(k * 8, 0, 8, 30); c.beginPath(); c.arc(k * 8 + 4, 30, 4, 0, Math.PI); c.fill(); } });
-  const aw = new THREE.Mesh(new THREE.PlaneGeometry(W + .1, .9), toon(0xffffff, { map: awT, side: THREE.DoubleSide, alphaTest: .5 })); aw.position.set(0, 2.62, D / 2 + .38); aw.rotation.x = -Math.PI / 2 + .9; g.add(aw);
+  const awM = toon(0xffffff, { map: awT, side: THREE.DoubleSide, alphaTest: .5 }); const aw = new THREE.Mesh(new THREE.PlaneGeometry(W + .1, .9), awM); aw.position.set(0, 2.62, D / 2 + .38); aw.rotation.x = -Math.PI / 2 + .9; g.add(aw);
+  // the awning wraps round the front corners: a sloping cheek on each side, so it reads as one canopy from the side too
+  for (const sx of [-1, 1]) { const ch = new THREE.Shape(); ch.moveTo(0, 0); ch.lineTo(.73, -.56); ch.lineTo(.73, -.68); ch.lineTo(0, -.12); ch.lineTo(0, 0); const cg = new THREE.ShapeGeometry(ch); const c = new THREE.Mesh(cg, toon(0xefe9dc, { side: THREE.DoubleSide })); c.position.set(sx * (W / 2 + .05), 2.9, D / 2 + .02); c.rotation.y = -Math.PI / 2; g.add(c); }
   return g; }
 function pierMouth() { const PA = SF.pa; if (!PA) return; const archS = PA.sMax + 2.2, half = PA.R - 1.6, [ox, oz] = PA.P(archS, 0), E = new THREE.Group(); E.position.set(ox, 0, oz); E.rotation.y = PA.ry; E.userData.noDrop = true; scene.add(E); E.updateMatrixWorld(true);
       // the arch spans the whole width of the pier, carried on the two copper-domed kiosks at its ends
@@ -3034,10 +3053,10 @@ function pierFull() {
     if (doors) arch(w / 2 - 60, 120, 60, '#ffdf98'); for (const x0 of doors ? [40, 140, 312, 412] : [40, 150, 260, 370]) arch(x0, 60, 80, '#f4d48e');
     c.fillStyle = '#1d1d1d'; for (let x = 6; x < w; x += 24) c.fillRect(x, 30, 12, 6); });
   // the Palace of Fun (the old Winter Garden): a long arcaded hall on the wide middle section, domed turrets at the corners
-  if (A) { const sv = (A.sWG0 + A.sWG1) / 2, ln = A.sWG1 - A.sWG0 - 6, wd = A.WGW * 2 - 14, hall = atS(sv);
+  if (A) { const sv = (A.sWG0 + A.sWG1) / 2, ln = A.sWG1 - A.sWG0 - 6, wd = A.WGW * 2 - 14, hall = atS(sv); SF.arcadeAt = A.P(sv, 0);
     const win = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#e9e5db'; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { const x0 = 12 + k * 62; c.fillStyle = '#f6dc9c'; c.beginPath(); c.moveTo(x0, 110); c.lineTo(x0, 50); c.arc(x0 + 19, 50, 19, Math.PI, 0); c.lineTo(x0 + 38, 110); c.fill(); c.strokeStyle = '#1d1d1d'; c.lineWidth = 4; c.stroke(); } c.fillStyle = '#c9c4b8'; c.fillRect(0, 0, w, 14); });
     win.wrapS = THREE.RepeatWrapping; win.repeat.set(ln / 12, 1); const wm = toon(0xffffff, { map: win, emissive: 0xffe0a0, emissiveIntensity: .35 }), em = toon(0xffffff, { map: endFace(true), emissive: 0xffe0a0, emissiveIntensity: .3 });
-    const stucco = toon(0xe9e5db, { detail: 'plaster' }); add(new THREE.BoxGeometry(wd, 8, ln), [stucco, stucco, white, white, em, em], 0, 4, 0, hall);
+    const stucco = toon(0xe9e5db, { detail: 'plaster' }); add(new THREE.BoxGeometry(wd, 8, ln), [stucco, stucco, white, white, stucco, stucco], 0, 4, 0, hall); builtEnd(hall, add, wd, ln / 2, 1, 7.75);
 
     builtWindows(hall, add, wd, ln, 7.75, 4.6, 3);
     const vg = new THREE.CylinderGeometry(wd / 2, wd / 2, ln, 24, 1, true, -Math.PI / 2, Math.PI); vg.rotateX(-Math.PI / 2); const vault = add(vg, roofM, 0, 8, 0, hall); vault.scale.y = .3; vault.material = toon(0xd8d3c8, { side: THREE.DoubleSide });
@@ -3062,7 +3081,41 @@ function pierFull() {
           c.strokeStyle = '#1c1c1c'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, 44, 0, 7); c.stroke(); c.lineWidth = 3; c.beginPath(); c.moveTo(x - 44, y); c.lineTo(x + 44, y); c.moveTo(x, y - 44); c.lineTo(x, y + 44); c.stroke(); }
         // the arcade doors along the bottom, lit
         for (let k = 0; k < 7; k++) { const x0 = 40 + k * 138, top = h - 108; c.fillStyle = k === 3 ? '#ffd98c' : '#f4d08a'; c.beginPath(); c.moveTo(x0, h - 6); c.lineTo(x0, top + 30); c.arc(x0 + 30, top + 30, 30, Math.PI, 0); c.lineTo(x0 + 60, h - 6); c.fill(); c.strokeStyle = '#1c1c1c'; c.lineWidth = 4; c.stroke(); } });
-      add(new THREE.BoxGeometry(wd - 6, FH, .5), [white, white, white, white, white, toon(0xffffff, { map: scr, emissive: 0xffe9c0, emissiveIntensity: .25 })], 0, FH / 2, fz, hall);
+      add(new THREE.BoxGeometry(wd - 6, FH, .5), toon(0xefebe1, { detail: 'plaster' }), 0, FH / 2, fz, hall);
+      // built, not painted: a white trellis standing off the wall, five round porthole windows, a row of arched arcade doors,
+      // and in the middle a grand entrance: columns, an entablature, a balcony over it, steps up to tall lit double doors
+      { const W = wd - 6, F = fz - .25, ux = W / 1024, uy = FH / 512, out = (geo, m, x, y, dz, ry = Math.PI) => { const o = add(geo, m, x, y, F - dz, hall); o.rotation.y = ry; return o; };
+        const surM = toon(0xf4f1ea, { detail: 'paint' }), barM = toon(0x2a2a2a), glassM = new THREE.MeshBasicMaterial({ color: 0xf6d896 }), doorGl = new THREE.MeshBasicMaterial({ color: 0xffd98c }), stoneM = toon(0xd6d0c2, { detail: 'stone' }), woodM = toon(0x5a3a22, { detail: 'wood' });
+        // the trellis: a diamond lattice of thin white laths, 12 cm proud of the wall, between the cornice band and the doors
+        { const tT = canvasTex(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = '#f6f3ec'; c.lineWidth = 10; for (let x = -h; x < w + h; x += 64) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.moveTo(x, 0); c.lineTo(x + h, h); c.stroke(); } }); tT.wrapS = tT.wrapT = THREE.RepeatWrapping; tT.repeat.set(W / 3, (FH - 3.6) / 3);
+          out(new THREE.PlaneGeometry(W - .4, FH - 3.6), toon(0xffffff, { map: tT, alphaTest: .5, side: THREE.DoubleSide }), 0, 2.6 + (FH - 3.6) / 2 - .05, .12); }
+        // portholes
+        for (let k = 0; k < 5; k++) { const x = (130 + k * 191 - 512) * ux, y = FH - 205 * uy, r = .82;
+          out(new THREE.TorusGeometry(r + .1, .16, 10, 28), surM, -x, y, .16); out(new THREE.CircleGeometry(r, 28), glassM, -x, y, .06);
+          out(new THREE.BoxGeometry(2 * r, .07, .06), barM, -x, y, .1); out(new THREE.BoxGeometry(.07, 2 * r, .06), barM, -x, y, .1); }
+        // arched arcade doors along the bottom, either side of the entrance
+        const dW = .62, dH = 2.0, ring = new THREE.Shape(); ring.moveTo(-dW - .16, 0); ring.lineTo(dW + .16, 0); ring.lineTo(dW + .16, dH); ring.absarc(0, dH, dW + .16, 0, Math.PI, false); ring.lineTo(-dW - .16, 0);
+        const rh = new THREE.Path(); rh.moveTo(-dW, 0); rh.lineTo(-dW, dH); rh.absarc(0, dH, dW, Math.PI, 0, true); rh.lineTo(dW, 0); rh.lineTo(-dW, 0); ring.holes.push(rh); const ringG = new THREE.ExtrudeGeometry(ring, { depth: .18, bevelEnabled: false, curveSegments: 10 });
+        const gl = new THREE.Shape(); gl.moveTo(-dW, 0); gl.lineTo(dW, 0); gl.lineTo(dW, dH); gl.absarc(0, dH, dW, 0, Math.PI, false); gl.lineTo(-dW, 0); const glG = new THREE.ShapeGeometry(gl, 10);
+        for (let k = 0; k < 7; k++) { if (k === 3) continue; const x = (40 + k * 138 + 30 - 512) * ux; out(ringG, surM, -x, .05, 0); out(glG, doorGl, -x, .05, -.02); out(new THREE.BoxGeometry(.06, dH + dW, .05), barM, -x, (dH + dW) / 2 + .05, .04); out(new THREE.BoxGeometry(2 * dW, .06, .05), barM, -x, dH * .55, .04); }
+        // the grand entrance
+        { const EW = 3.2, EH = 4.2;
+          for (let st = 0; st < 3; st++) out(new THREE.BoxGeometry(EW + 3.2 - st * .4, .16, .55 + (2 - st) * .45), stoneM, 0, .08 + st * .16, (.55 + (2 - st) * .45) / 2);
+          for (const sx of [-1, 1]) { for (const cx of [EW / 2 + .45, EW / 2 + 1.15]) { out(new THREE.CylinderGeometry(.2, .23, EH, 14), surM, sx * cx, .48 + EH / 2, .9); out(new THREE.BoxGeometry(.55, .22, .55), surM, sx * cx, .48 + EH + .11, .9); out(new THREE.BoxGeometry(.55, .2, .55), stoneM, sx * cx, .58, .9); } }
+          out(new THREE.BoxGeometry(EW + 3.4, .7, 1.3), surM, 0, .48 + EH + .57, .55);   // the entablature
+          out(new THREE.BoxGeometry(EW + 3.8, .14, 1.5), surM, 0, .48 + EH + .99, .55);
+          // a balcony on top of the porch, with a balustrade of little turned posts
+          for (let b = -EW / 2 - 1.5; b <= EW / 2 + 1.5; b += .26) out(new THREE.CylinderGeometry(.045, .06, .6, 6), surM, b, .48 + EH + 1.36, 1.15);
+          out(new THREE.BoxGeometry(EW + 3.4, .1, .14), surM, 0, .48 + EH + 1.7, 1.15);
+          // the doorway: a deep arched reveal, tall double doors with lit glass, a fanlight
+          const R = EW / 2, door = new THREE.Shape(); door.moveTo(-R - .3, 0); door.lineTo(R + .3, 0); door.lineTo(R + .3, EH - R); door.absarc(0, EH - R, R + .3, 0, Math.PI, false); door.lineTo(-R - .3, 0);
+          const dh2 = new THREE.Path(); dh2.moveTo(-R, 0); dh2.lineTo(-R, EH - R); dh2.absarc(0, EH - R, R, Math.PI, 0, true); dh2.lineTo(R, 0); dh2.lineTo(-R, 0); door.holes.push(dh2);
+          out(new THREE.ExtrudeGeometry(door, { depth: .45, bevelEnabled: false, curveSegments: 14 }), surM, 0, .48, 0);
+          for (const sx of [-1, 1]) { out(new THREE.BoxGeometry(R - .06, EH - R - .1, .08), woodM, sx * R / 2, .48 + (EH - R - .1) / 2, .04); out(new THREE.PlaneGeometry(R - .5, EH - R - 1.2), doorGl, sx * R / 2, .48 + (EH - R) / 2 + .2, .09); }
+          const fan = new THREE.CircleGeometry(R - .05, 18, 0, Math.PI); out(fan, glassM, 0, .48 + EH - R, .03);
+          for (let k = 1; k < 6; k++) { const a = Math.PI * k / 6, bar = out(new THREE.BoxGeometry(.05, R, .05), barM, Math.cos(a) * R / 2, .48 + EH - R + Math.sin(a) * R / 2, .06); bar.rotation.z = a - Math.PI / 2; }
+          // a lamp either side of the doors
+          for (const sx of [-1, 1]) { out(new THREE.BoxGeometry(.3, .45, .3), barM, sx * (R + .75), 3.0, .3); out(new THREE.BoxGeometry(.22, .34, .22), glassM, sx * (R + .75), 3.0, .3); } } }
       add(new THREE.BoxGeometry(wd - 5.6, .5, .9), white, 0, FH + .25, fz, hall);
       // the towers: square, white, a tall arched opening near the top, cornice, pyramid cap, a little open lantern, flagpole
       const flagT = canvasTex(120, 60, (c, w, h) => { c.fillStyle = '#1d2f6b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f2efe6'; c.lineWidth = 12; c.beginPath(); c.moveTo(0, 0); c.lineTo(w, h); c.moveTo(w, 0); c.lineTo(0, h); c.stroke();
@@ -3141,7 +3194,7 @@ function pierFull() {
     { 
       const tw = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#ece8de'; c.fillRect(0, 0, w, h); for (let k = 0; k < 3; k++) { const x0 = 22 + k * 80; c.fillStyle = '#f2d391'; c.beginPath(); c.moveTo(x0, 118); c.lineTo(x0, 52); c.arc(x0 + 20, 52, 20, Math.PI, 0); c.lineTo(x0 + 40, 118); c.fill(); c.strokeStyle = '#1d1d1d'; c.lineWidth = 3; c.stroke(); } });
       tw.wrapS = THREE.RepeatWrapping; tw.repeat.set(ln / 10, 1); const twm = toon(0xffffff, { map: tw, emissive: 0xffe0a0, emissiveIntensity: .3 });
-      const tem = toon(0xffffff, { map: endFace(true), emissive: 0xffe0a0, emissiveIntensity: .3 }); { const stucco = toon(0xece8de, { detail: 'plaster' }); add(new THREE.BoxGeometry(wd, 9, ln), [stucco, stucco, white, white, tem, tem], 0, 4.5, 0, T); builtWindows(T, add, wd, ln, 8.7, 2.2, 3.3); } add(new THREE.BoxGeometry(wd + .8, .5, ln + .8), white, 0, 9.2, 0, T);
+      const tem = toon(0xffffff, { map: endFace(true), emissive: 0xffe0a0, emissiveIntensity: .3 }); { const stucco = toon(0xece8de, { detail: 'plaster' }); add(new THREE.BoxGeometry(wd, 9, ln), [stucco, stucco, white, white, stucco, stucco], 0, 4.5, 0, T); builtEnd(T, add, wd, ln / 2, 1, 8.7); builtEnd(T, add, wd, -ln / 2, -1, 8.7); builtWindows(T, add, wd, ln, 8.7, 2.2, 3.3); } add(new THREE.BoxGeometry(wd + .8, .5, ln + .8), white, 0, 9.2, 0, T);
       // a low drum and a squat onion: the real one sits well down on the roof, not towering over it
       add(new THREE.CylinderGeometry(4.2, 4.2, 1.1, 20), white, 0, 9.95, 0, T);
       add(new THREE.LatheGeometry([[0, 0], [4.4, 0], [5.0, 1.6], [4.6, 3.4], [3.0, 5.2], [1.0, 6.6], [.2, 7.6], [0, 8.2]].map(([r, y]) => new THREE.Vector2(r, y)), 28), roofM, 0, 10.5, 0, T).scale.y = .48;
@@ -3160,7 +3213,11 @@ function pierFull() {
         for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, sp = new THREE.Mesh(new THREE.BoxGeometry(.07, R, .07), white); sp.position.set(Math.cos(a) * R / 2, Math.sin(a) * R / 2, dz); sp.rotation.z = a - Math.PI / 2; wheel.add(sp); } }
       const axle = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, 2.2, 10), iron); axle.rotation.x = Math.PI / 2; W.add(axle);
       const cars = []; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, car = new THREE.Group(); car.userData.dyn = true; const body = new THREE.Mesh(new THREE.CylinderGeometry(.7, .6, .9, 8), toon(k % 2 ? 0xb3261e : 0xece8de)); body.position.y = -.9; car.add(body); const rod = new THREE.Mesh(new THREE.BoxGeometry(.05, .9, .05), iron); rod.position.y = -.45; car.add(rod); car.userData.a = a; W.add(car); cars.push(car); }
-      for (const sx of [-1, 1]) for (const dz of [-1.6, 1.6]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.3, R + 2.4, .3), white); leg.position.set(sx * 3.2, -(R + 1.6) / 2, dz); leg.rotation.z = -sx * .33; W.add(leg); }
+      // two A-frames: legs from wide feet on the deck up to the axle, braced across
+      { const Hh = R + 1.6, F = 4.2, L = Math.hypot(F, Hh), th = Math.asin(F / L);
+        for (const sx of [-1, 1]) for (const dz of [-1.6, 1.6]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(.3, L, .3), white); leg.position.set(sx * F / 2, -Hh / 2, dz); leg.rotation.z = sx * th; W.add(leg); }
+        for (const dz of [-1.6, 1.6]) for (const f of [.35, .7]) { const w = F * 2 * (1 - f) * .5 * 2, br = new THREE.Mesh(new THREE.BoxGeometry(w, .16, .16), white); br.position.set(0, -Hh * f, dz); W.add(br); }
+        for (const sx of [-1, 1]) { const tie = new THREE.Mesh(new THREE.BoxGeometry(.14, .14, 3.2), white); tie.position.set(sx * F * .5, -Hh * .5, 0); W.add(tie); } }
       const lightsW = []; for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2, b = new THREE.Mesh(new THREE.SphereGeometry(.12, 6, 5), warm); b.position.set(Math.cos(a) * R, Math.sin(a) * R, .85); wheel.add(b); }
       FX.push((t) => { wheel.rotation.z = t * .08; for (const c of cars) { const a = c.userData.a + t * .08; c.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); } });
       circles.push([x, z, 2]); for (const sx of [-1, 1]) { const c = Math.cos(W.rotation.y), sn = Math.sin(W.rotation.y); circles.push([x + sx * 4.6 * c, z - sx * 4.6 * sn, 1.4]); } } }
@@ -5310,7 +5367,7 @@ function surfaceAt(x, z) {
 }
 function footstep(vol, rate = 1) { const kind = surfaceAt(player.x, player.z); let k; do k = 1 + (Math.random() * 6 | 0); while (k === lastStepK); lastStepK = k;
   sfx(kind + k, vol * (kind === 'wood' ? 1.1 : kind === 'shingle' ? .9 : 1), rate * (.94 + Math.random() * .12)); }
-const SFX = {}, SFX_LIST = ['swell', 'bell', 'engine', 'horn', 'carstart', 'door', 'camera', 'gull1', 'gull2', 'gull3', 'type1', 'type2', 'type3', 'type4', 'type5', 'type6', ...[1, 2, 3, 4, 5, 6].flatMap(k => ['stone' + k, 'wood' + k, 'shingle' + k]), 'bike',
+const SFX = {}, SFX_LIST = ['arcade', 'swell', 'bell', 'engine', 'horn', 'carstart', 'door', 'camera', 'gull1', 'gull2', 'gull3', 'type1', 'type2', 'type3', 'type4', 'type5', 'type6', ...[1, 2, 3, 4, 5, 6].flatMap(k => ['stone' + k, 'wood' + k, 'shingle' + k]), 'bike',
   'punch1', 'punch2', 'punch3', 'punch4', 'whoosh1', 'whoosh2', 'whoosh3', 'block1', 'block2', 'grunt1', 'grunt2', 'grunt3', 'oof1', 'oof2', 'crate', 'bodyfall', 'land', 'horse_snort', 'horse_whinny', 'wall_grind', 'noir_sting', 'lift'];
 // location beds: each loops quietly and is faded in or out by where the detective is standing
 const AMB_LIST = ['amb_surf', 'amb_waves', 'amb_street', 'amb_pier', 'amb_tunnel', 'amb_height', 'amb_ballroom'], AMB = {};
@@ -7529,6 +7586,9 @@ function frame() {
   // the opening rain: soft and steady until you walk out of the Quiet Man after the fight, then it eases off over half a minute
   { const want = (fightDone || S.pub) && !PUB.inside ? 0 : 1; RAIN.amt += Math.max(-dt / 30, Math.min(dt / 4, want - RAIN.amt)); const inside = PUB.inside || LEVEL === 'in' || (LEVEL === 'lo' && SF.pier && pip(player.x, player.z, SF.pier));
     post.uniforms.rainAmt.value = inside ? 0 : RAIN.amt; if (RAIN.g && AC) RAIN.g.gain.setTargetAtTime(RAIN.amt * (inside ? .012 : .05), AC.currentTime, .5); }
+  // the penny arcade in the Palace of Fun: faint bells and clacking machines as you pass, louder by the doors
+  if (SF.arcadeAt && SFX.arcade && AC) { const [ax, az] = SF.arcadeAt, sp = spatial(ax, az), d = Math.hypot(player.x - ax, player.z - az), v = LEVEL === 'in' || PUB.inside ? 0 : Math.max(0, Math.min(1, 1 - (d - 12) / 32)) * .22;
+    if (v > .005) { if (!MUSIC.arc) MUSIC.arc = sfx('arcade', 0, 1, 0, true); MUSIC.arc.g.gain.value = v; MUSIC.arc.p.pan.value = sp.pan * .6; } else if (MUSIC.arc) { MUSIC.arc.s.stop(); MUSIC.arc = null; } }
   // now and then, out on the streets, a low swell of strings under the music to keep you on edge
   if (S.mode === 'play' && !PUB.inside && LEVEL !== 'in' && SFX.swell) { MUSIC.stingT -= dt; if (MUSIC.stingT < 0) { MUSIC.stingT = 70 + Math.random() * 90; sfx('swell', .45); } }
   post.uniforms.time.value = t; post.uniforms.flick.value = 1 + (Math.random() - .5) * .035;
