@@ -6158,8 +6158,8 @@ function buildBallroom() {
   const sol = (x0, z0, x1, z1) => { addSolid([[X + x0, Z + z0], [X + x1, Z + z0], [X + x1, Z + z1], [X + x0, Z + z1]]); solids[solids.length - 1].lvl = 'in'; };
   // the sprung maple floor, laid in long boards
   const fl = canvasTex(512, 512, (c, w, h) => { for (let j = 0; j < 16; j++) for (let i = 0; i < 4; i++) { const off = (j % 2) * 64; c.fillStyle = ['#b98a55', '#c69863', '#b07f4c', '#c08f5a'][(i + j * 3) % 4]; c.fillRect(i * 128 + off - 128, j * 32, 127, 31); c.fillRect(i * 128 + off, j * 32, 127, 31); } c.fillStyle = 'rgba(40,20,5,.5)'; for (let j = 0; j < 16; j++) c.fillRect(0, j * 32 + 31, w, 1); });
-  fl.wrapS = fl.wrapT = THREE.RepeatWrapping; fl.repeat.set(5, 4); A(new THREE.PlaneGeometry(W, D), toon(0xffffff, { map: fl }), 0, .01, 0).rotation.x = -Math.PI / 2;
-  const cream = toon(0xeee4cc), gold = toon(0xc9a24a), night = new THREE.MeshBasicMaterial({ color: 0x141c30 });
+  fl.wrapS = fl.wrapT = THREE.RepeatWrapping; fl.repeat.set(5, 4); A(new THREE.PlaneGeometry(W, D), toon(0x6a4a36, { map: fl, detail: 'wood' }), 0, .01, 0).rotation.x = -Math.PI / 2;
+  const cream = toon(0x3a1c1a, { detail: 'plaster' }), gold = toon(0xa88438), night = new THREE.MeshBasicMaterial({ color: 0x141c30 });
   // walls with tall arched windows on the long sides, the town's lights out there in the dark
   for (const [x, z, w, d] of [[0, -D / 2, W, .4], [0, D / 2, W, .4], [-W / 2, 0, .4, D], [W / 2, 0, .4, D]]) A(new THREE.BoxGeometry(w, HW, d), cream, x, HW / 2, z);
   sol(-W / 2 - .5, -D / 2 - .5, W / 2 + .5, -D / 2 + .25); sol(-W / 2 - .5, D / 2 - .25, W / 2 + .5, D / 2 + .5); sol(-W / 2 - .5, -D / 2, -W / 2 + .25, D / 2); sol(W / 2 - .25, -D / 2, W / 2 + .5, D / 2);
@@ -6168,7 +6168,7 @@ function buildBallroom() {
   for (const zs of [-1, 1]) for (let x = -11; x <= 11; x += 3.6) { const m = new THREE.Mesh(winG, winM); m.position.set(X + x, 1.3, Z + zs * (D / 2 - .22)); m.rotation.y = zs > 0 ? Math.PI : 0; scene.add(m); A(new THREE.BoxGeometry(.3, HW, .2), gold, x + 1.8, HW / 2, zs * (D / 2 - .25)); }
   A(new THREE.BoxGeometry(W, .35, .3), gold, 0, HW - .2, -D / 2 + .25); A(new THREE.BoxGeometry(W, .35, .3), gold, 0, HW - .2, D / 2 - .25);
   // the great arched glass roof: iron ribs over the dark, from wall to wall along the length of the hall
-  { const vault = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, W, 28, 1, true, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x18223a, side: THREE.BackSide })); vault.rotation.z = Math.PI / 2; vault.scale.set(.55, 1, 1); vault.position.set(X, HW, Z); scene.add(vault);
+  { const vault = new THREE.Mesh(new THREE.CylinderGeometry(D / 2, D / 2, W, 28, 1, true, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x0b0d14, side: THREE.BackSide })); vault.rotation.z = Math.PI / 2; vault.scale.set(.55, 1, 1); vault.position.set(X, HW, Z); scene.add(vault);
     const iron = toon(0x2a2a2e); for (let x = -W / 2 + 1.5; x <= W / 2 - 1.5; x += 2.5) { const r = new THREE.Mesh(new THREE.TorusGeometry(D / 2 - .1, .07, 4, 28, Math.PI), iron); r.rotation.y = Math.PI / 2; r.scale.set(1, .55, 1); r.position.set(X + x, HW, Z); scene.add(r); }
     for (let k = 1; k < 6; k++) { const a = k / 6 * Math.PI, y = HW + Math.sin(a) * (D / 2 - .1) * .55, z = Math.cos(a) * (D / 2 - .1); const p = new THREE.Mesh(new THREE.BoxGeometry(W - 3, .06, .06), iron); p.position.set(X, y, Z + z); scene.add(p); }
   }
@@ -6204,15 +6204,15 @@ function buildBallroom() {
   circles.push([X + SX + 3, Z + 1.6, .45, 'in']);
   // a mirror ball over the floor, and its light thrown round the room
   const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 2), new THREE.MeshToonMaterial({ color: 0xdfe3ea, gradientMap: grad, flatShading: true, emissive: 0x30343c })); ball.position.set(X + 2, 7.8, Z); scene.add(ball); BALL.ball = ball;
-  const flecks = new THREE.Group(); flecks.position.set(X + 2, 0, Z); scene.add(flecks); BALL.flecks = flecks; const fm = new THREE.MeshBasicMaterial({ color: 0xfff6e0, transparent: true, opacity: .55, depthWrite: false });
-  for (let i = 0; i < 70; i++) { const a = i * 2.39996, r = 2 + (i * 7 % 11); const q = new THREE.Mesh(new THREE.PlaneGeometry(.12, .12), fm); q.position.set(Math.cos(a) * r, .03, Math.sin(a) * r); q.rotation.x = -Math.PI / 2; q.layers.set(1); flecks.add(q); }
+  const flecks = new THREE.Group(); flecks.position.set(X + 2, 0, Z); scene.add(flecks); BALL.flecks = flecks; const fm = new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: .28, depthWrite: false });
+  for (let i = 0; i < 70; i++) { const a = i * 2.39996, r = 2 + (i * 7 % 11); const q = new THREE.Mesh(new THREE.PlaneGeometry(.07, .07), fm); q.position.set(Math.cos(a) * r, .03, Math.sin(a) * r); q.rotation.x = -Math.PI / 2; q.layers.set(1); flecks.add(q); }
   // the dancers: couples going round the floor anticlockwise, turning as they go
   const pal = [0x2c2c34, 0x3d2a30, 0x2b3542, 0x46413a, 0x342c3e, 0x2e3b34];
-  for (let i = 0; i < 8; i++) { const cg = new THREE.Group(); scene.add(cg);
+  for (let i = 0; i < 6; i++) { const cg = new THREE.Group(); scene.add(cg);
     const m = toonPerson(i % 2 ? 'gent' : 'trench', { seed: 200 + i, noProp: true, noHat: true }), w = toonPerson(i % 3 ? 'lady' : 'scarfgirl', { seed: 300 + i, noProp: true, noHat: true, coatCol: [0x8e8e94, 0x6e5a66, 0xb7b1a6, 0x4a5a6e, 0x8a6a6a, 0xc9c3b6][i % 6] });
     m.g.position.set(0, 0, -.24); w.g.position.set(0, 0, .24); w.g.rotation.y = Math.PI; cg.add(m.g, w.g);
     for (const [p, side] of [[m, 1], [w, -1]]) { p.arms[0].sh.rotation.set(-1.1, 0, -.5); p.arms[0].e.rotation.set(-.4, 0, 0); p.arms[1].sh.rotation.set(-.9, 0, .7); p.arms[1].e.rotation.set(-1.1, 0, 0); }
-    BALL.dancers.push({ cg, m, w, ph: i / 8 * Math.PI * 2, rx: 7.2 + (i % 3) * .7, rz: 5.2 + (i % 2) * .6, spin: .9 + (i % 4) * .15 }); }
+    BALL.dancers.push({ cg, m, w, ph: i / 6 * Math.PI * 2, rx: 6.6 + (i % 3) * .8, rz: 4.6 + (i % 2) * .7, spin: .9 + (i % 4) * .15 }); }
   // tables round the edge with people at them; a bar along the far wall
   const tbl = (x, z, n, seed) => { A(new THREE.CylinderGeometry(.55, .55, .05, 16), toon(0xf2efe6), x, .76, z); A(new THREE.CylinderGeometry(.06, .06, .76, 8), toon(0x2a2a2a), x, .38, z); sol(x - .5, z - .5, x + .5, z + .5);
     A(new THREE.CylinderGeometry(.04, .03, .14, 8), toon(0xd8c890), x + .15, .86, z - .1); A(new THREE.CylinderGeometry(.05, .05, .02, 8), toon(0xe8e8e8), x - .2, .8, z + .1);
@@ -6229,8 +6229,8 @@ function buildBallroom() {
   A(new THREE.BoxGeometry(.3, 3.2, 3), toon(0x3a3632), W / 2 - .3, 1.6, 0); A(new THREE.BoxGeometry(.1, 2.6, 2.2), toon(0x14110e), W / 2 - .45, 1.3, 0);
   for (let k = 0; k < 9; k++) A(new THREE.BoxGeometry(.03, 2.5, .04), gold, W / 2 - .52, 1.3, -1 + k * .25);
   // lights: a warm wash, the band's footlights, and three coloured spots sweeping the floor
-  for (const [x, y, z, i, c, d] of [[0, 7, 0, 6, 0xffc890, 34], [SX + 1, 3.5, 0, 16, 0xffb870, 12], [-1, 1.6, -9, 5, 0xffb060, 9], [-1, 1.6, 9, 5, 0xffb060, 9], [9.5, 2.4, 9.4, 6, 0xffc070, 8]]) { const L = new THREE.PointLight(c, 0, d, 1.2); L.position.set(X + x, y, Z + z); L.userData.base = i; scene.add(L); BALL.lights.push(L); }
-  BALL.spots = [0xff7a6a, 0x7ab0ff, 0xffe07a].map((c, i) => { const s = new THREE.SpotLight(c, 0, 30, .18, .45, 1.2); s.position.set(X + 2, 9.5, Z + (i - 1) * 3); s.userData.base = 40; scene.add(s, s.target); BALL.lights.push(s); return s; });
+  for (const [x, y, z, i, c, d] of [[0, 7, 0, 1.2, 0xffc890, 30], [SX + 1, 3.5, 0, 10, 0xffb060, 10], [-1, 1.4, -9, 3.2, 0xffa850, 6], [-1, 1.4, 9, 3.2, 0xffa850, 6], [9.5, 2.2, 9.4, 3.5, 0xffb060, 6], [-6, 2.6, -10.6, 2, 0xffb060, 4], [6, 2.6, -10.6, 2, 0xffb060, 4], [-6, 2.6, 10.6, 2, 0xffb060, 4], [3, 2.6, 10.6, 2, 0xffb060, 4]]) { const L = new THREE.PointLight(c, 0, d, 1.2); L.position.set(X + x, y, Z + z); L.userData.base = i; scene.add(L); BALL.lights.push(L); }
+  BALL.spots = [0xffd59a, 0xffc880, 0xffe2b0].map((c, i) => { const s = new THREE.SpotLight(c, 0, 30, i < 2 ? .16 : .2, .5, 1.2); if (i < 2) s.position.set(X + SX + 6.5, 6.8, Z + (i ? 2.5 : -3)); else s.position.set(X + 2, 9.5, Z); s.userData.base = 40; scene.add(s, s.target); BALL.lights.push(s); return s; });
   // ---- a night out: lamps on the tables, glasses and bottles, ashtrays with cigarettes burning, smoke hanging in the beams
   const lampShade = new THREE.MeshBasicMaterial({ color: 0xffc77a }), brassM = toon(0xb8923a), glassM = new THREE.MeshBasicMaterial({ color: 0xd8e4e8, transparent: true, opacity: .35, depthWrite: false }),
     drinkM = [new THREE.MeshBasicMaterial({ color: 0xe0a040 }), new THREE.MeshBasicMaterial({ color: 0x8a1a2a }), new THREE.MeshBasicMaterial({ color: 0xf2e6b0 })], bottleM = toon(0x1e3a22), foilM = toon(0xd8c070), ashM = toon(0x2a2a2a);
@@ -6247,11 +6247,12 @@ function buildBallroom() {
     for (let w = 0; w < 4; w++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeT, color: 0xb8b0a8, transparent: true, opacity: 0, depthWrite: false })); sp.position.set(X + x + .3, .85, Z + z - .25); sp.userData = { x: X + x + .3, z: Z + z - .25, ph: w / 4 + k * .13 }; scene.add(sp); WISPS.push(sp); } };
   [[-4.5, -9], [-.5, -9.2], [3.5, -9], [7.5, -9.2], [-4.5, 9], [-.5, 9.2]].forEach(([x, z], k) => tableDress(x, z, k));
   // the haze: soft smoke drifting at head height and gathering under the roof, lit by whatever's near it
-  const HAZE = []; for (let i = 0; i < 34; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeT, color: 0x9a8e86, transparent: true, opacity: .05 + (i % 5) * .012, depthWrite: false, fog: false }));
+  const HAZE = []; for (let i = 0; i < 34; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeT, color: 0x5e524a, transparent: true, opacity: .035 + (i % 5) * .01, depthWrite: false, fog: false }));
     const x = -12 + ((i * 7.3) % 25), z = -9 + ((i * 5.1) % 18), y = 2.2 + (i % 4) * 1.1; sp.position.set(X + x, y, Z + z); sp.scale.setScalar(4 + (i % 3) * 2.2); sp.userData = { x, y, z, ph: i * .7 }; sp.renderOrder = 3; scene.add(sp); HAZE.push(sp); }
   // beams you can see through the smoke, under each coloured spot
   const beamCone = new THREE.ConeGeometry(1.6, 1, 24, 1, true); beamCone.translate(0, -.5, 0);
-  BALL.beams = BALL.spots.map(sp => { const m = new THREE.Mesh(beamCone, new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: .028, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide })); m.layers.set(1); scene.add(m); return m; });
+  BALL.beams = BALL.spots.map(sp => { const m = new THREE.Mesh(beamCone, new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: .035, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide })); m.layers.set(1); scene.add(m); return m; });
+  if (BALL.beams[2]) BALL.beams[2].visible = false;   // the roaming spot over the floor shows only as its pool of light
   // Sid, the head waiter: black tails, a white napkin over his arm, by the door where nothing gets past him
   const sid = toonPerson('gent', { seed: 91.3, noProp: true, noHat: true, coatCol: 0x141416 }); sid.g.position.set(X + W / 2 - 3.6, 0, Z - 2.8); sid.g.rotation.y = -Math.PI / 2; scene.add(sid.g); BALL.sid = sid;
   { const nap = new THREE.Mesh(new THREE.BoxGeometry(.05, .32, .14), toon(0xf4f2ea)); nap.position.set(0, -.18, .03); const arm = sid.arms[0]; arm.e.add(nap); arm.sh.rotation.set(-.3, 0, -.15); arm.e.rotation.set(-1.5, 0, 0); }
@@ -6271,10 +6272,32 @@ function buildBallroom() {
     sid.head.rotation.y = Math.max(-.7, Math.min(.7, Math.atan2(player.x - sid.g.position.x, player.z - sid.g.position.z) - sid.g.rotation.y)); sid.torso.rotation.z = Math.sin(t * 2.1) * .015;
     // waiters weave between the tables and the floor's edge
     for (const { w, ph } of WAIT) { const a = t * .09 + ph, x = X + 1 + Math.cos(a) * 11.2, z = Z + Math.sin(a) * 8.4; w.g.position.set(x, 0, z); w.g.rotation.y = Math.atan2(-Math.sin(a) * 11.2, Math.cos(a) * 8.4) + Math.PI; rubberWalk(w, t * 6 + ph, true); w.arms[1].sh.rotation.set(-1.3, 0, .2); w.arms[1].e.rotation.set(-1.2, 0, 0); } });
+
+  // ---- the room from the concept: red velvet curtains behind the band, a singer at the microphone, curved red booths, brass sconces
+  { const velvet = canvasTex(512, 256, (c, w, h) => { for (let x = 0; x < w; x++) { const f = .55 + .45 * Math.pow(Math.abs(Math.sin(x / w * Math.PI * 18)), .7); c.fillStyle = `rgb(${(92 * f) | 0},${(14 * f) | 0},${(20 * f) | 0})`; c.fillRect(x, 0, 1, h); } });
+    const vM = toon(0xffffff, { map: velvet, side: THREE.DoubleSide }); vM.emissive && vM.emissive.setHex(0x120204);
+    const cur = A(new THREE.PlaneGeometry(13, 5.2), vM, -W / 2 + .45, 2.6, 0, Math.PI / 2); cur.castShadow = false;
+    for (const zs of [-1, 1]) { const sw = A(new THREE.PlaneGeometry(2.4, 5.2), vM, -W / 2 + 2.6, 2.6, zs * 6.4, Math.PI / 2 - zs * .5); sw.castShadow = false; }
+    A(new THREE.BoxGeometry(.3, .7, 13.4), vM, -W / 2 + .6, 4.85, 0); A(new THREE.BoxGeometry(.32, .08, 13.4), gold, -W / 2 + .62, 4.48, 0);
+    // the singer, in a long gown, at a chrome microphone at the front of the stage
+    const sg = toonPerson('lady', { seed: 412, noProp: true, noHat: true, coatCol: 0x7a1a26 }); sg.g.position.set(X + SX + 2.6, .6, Z - 1.2); sg.g.rotation.y = Math.PI / 2; scene.add(sg.g); BALL.singer = sg; circles.push([X + SX + 2.6, Z - 1.2, .4, 'in']);
+    const chrome = toon(0xc8ccd2); A(new THREE.CylinderGeometry(.18, .2, .03, 16), chrome, SX + 3.05, .62, -1.2); A(new THREE.CylinderGeometry(.012, .012, 1.42, 8), chrome, SX + 3.05, 1.32, -1.2);
+    A(new THREE.CapsuleGeometry(.035, .07, 4, 10), chrome, SX + 3.0, 2.06, -1.2).rotation.z = 1.2;
+    sg.arms[0].sh.rotation.set(-.55, 0, -.2); sg.arms[0].e.rotation.set(-1.4, 0, 0);
+    FX.push(t => { if (!BALL.inside) return; const b = t * 1.47; sg.torso.rotation.z = Math.sin(b * .5) * .05; sg.head.rotation.x = -.08 + Math.sin(b) * .04; sg.head.rotation.y = Math.sin(b * .25) * .25;
+      sg.arms[1].sh.rotation.set(-.35 - Math.max(0, Math.sin(b * .25)) * .5, 0, .25 + Math.max(0, Math.sin(b * .25)) * .4); sg.arms[1].e.rotation.set(-.6, 0, 0); });
+    // curved red leather booths round the tables at the edge of the floor
+    const leather = toon(0x6a1618, { detail: 'grain' }), seatP = [[.98, 0], [1.38, 0], [1.38, .46], [.98, .46], [.98, 0]].map(([r, y]) => new THREE.Vector2(r, y)), backP = [[1.3, .44], [1.5, .44], [1.5, 1.15], [1.42, 1.2], [1.3, 1.15], [1.3, .44]].map(([r, y]) => new THREE.Vector2(r, y));
+    for (const [x, z] of [[-4.5, -9], [-.5, -9.2], [3.5, -9], [7.5, -9.2], [-4.5, 9], [-.5, 9.2]]) { const ps = z < 0 ? Math.PI - 1.25 : -1.25;
+      for (const pr of [seatP, backP]) { const m = new THREE.Mesh(new THREE.LatheGeometry(pr, 18, ps, 2.5), leather); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; G.add(m); } }
+    // brass sconces with little silk shades by the walls' lamps
+    const shade = new THREE.MeshBasicMaterial({ color: 0xffbf70 });
+    for (const [x, z, ry] of [[-6, -10.75, 0], [6, -10.75, 0], [-6, 10.75, Math.PI], [3, 10.75, Math.PI]]) { A(new THREE.BoxGeometry(.06, .3, .22), gold, x, 2.5, z, ry); const sh = new THREE.Mesh(new THREE.CylinderGeometry(.07, .13, .18, 12, 1, true), shade); sh.position.set(X + x, 2.68, Z + z + (ry ? -.2 : .2)); scene.add(sh); }
+  }
   bakeVC(G); lightsOn(BALL.lights, false);
   BALL.enter = [X + W / 2 - 2, Z]; BALL.exit = [X + W / 2 - 1.2, Z]; BALL.lennyAt = [X + W / 2 - 4.6, Z - 2.8];   // the head waiter, not the band: you don't stop a bandleader mid-number
   FX.push((t, dt) => { if (!BALL.inside) return;
-    const beat = t * 4.2;   // the band's quickstep: about 126 to the minute
+    const beat = t * 2.8;   // a slow foxtrot, about 84 to the minute
     for (const { p, instr, ph } of play) {
       if (instr === 'sax') { p.torso.rotation.x = Math.sin(beat * .5 + ph) * .08; p.torso.rotation.z = Math.sin(beat * .25 + ph) * .06; p.head.rotation.x = Math.sin(beat + ph) * .05; }
       else if (instr === 'trumpet' || instr === 'trombone') { p.torso.rotation.x = -.08 + Math.sin(beat * .5 + ph) * .07; p.g.rotation.y = Math.PI / 2 + Math.sin(beat * .125 + ph) * .2; if (p.horn) p.horn.rotation.x = -.15 + Math.sin(beat * .5 + ph) * .06; }
@@ -6284,16 +6307,18 @@ function buildBallroom() {
       else if (instr === 'table' || instr === 'drinker') { p.head.rotation.y = Math.sin(t * .8 + ph) * .4; p.torso.rotation.z = Math.sin(beat * .5 + ph) * .04; if (instr === 'drinker') p.hip.position.y = p.baseHip + Math.abs(Math.sin(beat * .5 + ph)) * .02; }
       else if (instr === 'barman') { p.arms[1].sh.rotation.x = -.8 + Math.sin(t * 3) * .3; p.head.rotation.y = Math.sin(t * .6) * .5; } }
     lenny.torso.rotation.x = -.1 + Math.sin(beat * .5) * .08; lenny.g.rotation.y = Math.PI / 2 + Math.sin(beat * .125) * .35; lenny.arms.forEach(a => { a.sh.rotation.set(-1.25, 0, a.sh.position.x > 0 ? .35 : -.35); a.e.rotation.set(-.8, 0, 0); }); lenny.hip.position.y = lenny.baseHip + Math.abs(Math.sin(beat * .5)) * .03;
-    for (const d of BALL.dancers) { const a = d.ph + t * .07, step = beat * .25 + d.ph;   // a foxtrot round the floor: slow, slow, quick-quick
-      d.cg.position.set(X + 2 + Math.cos(a) * d.rx, Math.abs(Math.sin(step)) * .015, Z + Math.sin(a) * d.rz); d.cg.rotation.y = -a + Math.PI / 2 + Math.sin(t * .35 + d.ph) * 1.1;
-      d.cg.rotation.z = Math.sin(step) * .03;
-      d.m.g.position.z = -.19; d.w.g.position.z = .19; rubberWalk(d.m, step, true); rubberWalk(d.w, step + Math.PI, true);
+    for (const d of BALL.dancers) {   // a slow foxtrot: the couple drifts round the room, box-stepping, turning a quarter at a time, close in hold
+      const a = d.ph + t * .035, bp = ((t * .3 + d.ph * .7) % 1) * 4, k = Math.floor(bp), u = bp - k, e = u * u * (3 - 2 * u), C = [[0, 0], [.24, 0], [.24, .24], [0, .24]], c0 = C[k], c1 = C[(k + 1) % 4];
+      const turn = -a + Math.PI / 2 + Math.floor((t * .3 + d.ph * .7)) * Math.PI / 2 * .5 + e * Math.PI / 4 * (k === 3 ? 1 : 0), lx = c0[0] + (c1[0] - c0[0]) * e, lz = c0[1] + (c1[1] - c0[1]) * e;
+      d.cg.position.set(X + 2 + Math.cos(a) * d.rx + lx * Math.cos(turn) + lz * Math.sin(turn), 0, Z + Math.sin(a) * d.rz - lx * Math.sin(turn) + lz * Math.cos(turn)); d.cg.rotation.y = turn;
+      d.cg.rotation.z = Math.sin(bp * Math.PI * .5) * .02;
+      d.m.g.position.z = -.17; d.w.g.position.z = .17; const st = bp * Math.PI * .5 + d.ph; rubberWalk(d.m, st, true); rubberWalk(d.w, st + Math.PI, true);
       for (const [p, sgn] of [[d.m, 1], [d.w, -1]]) { const [hold, wrap] = p.arms[0].sh.position.x * sgn > 0 ? [p.arms[0], p.arms[1]] : [p.arms[1], p.arms[0]];
-        hold.sh.rotation.set(-1.15, 0, Math.sign(hold.sh.position.x) * .75); hold.e.rotation.set(-.55, 0, 0);       // joined hands held out to the side
-        wrap.sh.rotation.set(-.95, 0, -Math.sign(wrap.sh.position.x) * .55); wrap.e.rotation.set(-1.45, 0, 0);       // the other arm round the partner
-        p.torso.rotation.x = -.06; p.head.rotation.y = sgn * .45; } }
+        hold.sh.rotation.set(-1.05, 0, Math.sign(hold.sh.position.x) * .85); hold.e.rotation.set(-.75, 0, 0);       // joined hands raised out to the side
+        wrap.sh.rotation.set(-.85, 0, -Math.sign(wrap.sh.position.x) * .7); wrap.e.rotation.set(-1.55, 0, 0);        // the other arm round the partner's back
+        p.torso.rotation.x = -.04 + Math.sin(st) * .015; p.head.rotation.y = sgn * .5; } }
     ball.rotation.y += dt * .5; flecks.rotation.y += dt * .5;
-    BALL.spots.forEach((s, i) => s.target.position.set(X + 2 + Math.cos(t * (.5 + i * .17) + i * 2) * 7, 0, Z + Math.sin(t * (.4 + i * .13) + i) * 6)); });
+    BALL.spots.forEach((s, i) => { if (i === 0) s.target.position.set(X + SX + 2.6, .6, Z - 1.2); else if (i === 1) s.target.position.set(X + SX - .6, .6, Z + .6); else s.target.position.set(X + 2 + Math.cos(t * .11) * 6, 0, Z + Math.sin(t * .09) * 4.5); }); });
 }
 function setIndoorAtmos(fog, bg, hs, hg, hi) { if (!PUB.inside) outsideAtmos = { fog: scene.fog, bg: scene.background, hs: HEMI.color.getHex(), hg: HEMI.groundColor.getHex(), hi: HEMI.intensity, ml: moonLight.intensity };
   scene.fog = fog; scene.background = bg; HEMI.color.setHex(hs); HEMI.groundColor.setHex(hg); HEMI.intensity = hi; moonLight.intensity = 0; }
@@ -6313,7 +6338,7 @@ function leaveLobby() {
 function liftRide(up) {
   sfx('lift', .9);
   iris(true).then(() => new Promise(r => setTimeout(r, 1700))).then(() => {
-    if (up) { lightsOn(LOBBY.lights, false); LOBBY.inside = false; BALL.inside = true; setIndoorAtmos(new THREE.Fog(0x1e1612, 6, 38), new THREE.Color(0x0c0a0c), 0xd8b890, 0x2a1810, .45); if (BALL.loud) BALL.loud();
+    if (up) { lightsOn(LOBBY.lights, false); LOBBY.inside = false; BALL.inside = true; setIndoorAtmos(new THREE.Fog(0x0c0907, 4, 30), new THREE.Color(0x060506), 0xc8a070, 0x160c08, .16); if (BALL.loud) BALL.loud();
       lightsOn(BALL.lights, true); player.set(BALL.enter[0], 0, BALL.enter[1]); yaw = Math.PI / 2; lastStreet = 'The Regent · the ballroom';
       GOAL = S.regent ? new THREE.Vector3(BALL.exit[0], 0, BALL.exit[1]) : new THREE.Vector3(BALL.lennyAt[0], 0, BALL.lennyAt[1]); if (!S.ballroom) { S.ballroom = true; objectives(); } }
     else { lightsOn(BALL.lights, false); BALL.inside = false; if (musicBus && AC) musicBus.gain.setTargetAtTime(.3, AC.currentTime, .4); LOBBY.inside = true; setIndoorAtmos(new THREE.Fog(0x1a120c, 14, 40), new THREE.Color(0x120c08), 0xffe0b0, 0x4a3020, .9);
@@ -6482,7 +6507,7 @@ function creditsHTML() {
     ${sec('Written, designed and built by', ['Harrison Greener'])}
     ${sec('People and animation', ['Quaternius: Universal Base Characters, Universal Animation Library 1 &amp; 2, Modular Character Outfits (CC0)'])}
     ${sec('Surfaces', ['Poly Haven scanned textures (CC0)'])}
-    ${sec('Voices and sound', ['Voices and wave sound made with ElevenLabs', 'Sound effects: OpenGameArt.org contributors (CC0)'])}
+    ${sec('Voices and sound', ['Voices, the ballroom foxtrot and the wave sound made with ElevenLabs', 'Sound effects: OpenGameArt.org contributors (CC0)'])}
     ${sec('Music', ['“Trouble Makers” Matthew Pablo (CC-BY 3.0)', '“Moil” Ruskerdax (CC0)', '“Coffee Black” GrimFrenzy (CC-BY 3.0)', 'Shane Ivers, silvermansound.com (CC BY 4.0)'])}
     ${sec('Brighton', ['Map data © OpenStreetMap contributors', 'Engine: three.js'])}
     <div class="row" style="justify-content:center;margin-top:20px"><button class="btn" id="credBack">Back</button></div></div>`;
