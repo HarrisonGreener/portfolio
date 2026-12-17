@@ -2652,6 +2652,13 @@ function makeVehicle(type) {
   // floor/interior so you can't see daylight through the car
   add(new THREE.Mesh(new THREE.BoxGeometry(W - .1, .08, L * .55), dark), 0, type === 'bus' ? 2.6 : .95, 0).visible = type === 'bus';
   if (type === 'bus') { const band = new THREE.Mesh(new THREE.BoxGeometry(W + .2, .32, L - .2), toon(0xe9e4d6)); add(band, 0, 2.55, 0); const ad = new THREE.Mesh(new THREE.BoxGeometry(W + .24, .26, 3.4), new THREE.MeshBasicMaterial({ map: adTex() })); add(ad, 0, 2.55, -.6); const pole = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.9), chrome); add(pole, .9, 1.55, 4.05); }
+  if (type === 'bus') {   // the front: a split windscreen for the driver's cab and the top deck's front windows, dark tinted glass in black frames, wipers on the cab glass
+    const glassF = new THREE.MeshPhongMaterial({ color: 0x141a20, shininess: 140, specular: 0x8a9aa8 }), frame = toon(0x141414), zf = -4.145;   // just proud of the bevelled front panel
+    for (const [y0, y1] of [[1.45, 2.3], [2.85, 3.85]]) { const h = y1 - y0, hw = (W - .5) / 2;
+      for (const sx of [-1, 1]) { const gl = add(new THREE.Mesh(new THREE.PlaneGeometry(hw, h), glassF), sx * (hw / 2 + .06), (y0 + y1) / 2, zf); gl.rotation.y = Math.PI; gl.castShadow = false; }
+      add(new THREE.Mesh(new THREE.BoxGeometry(.1, h + .1, .04), frame), 0, (y0 + y1) / 2, zf - .01); add(new THREE.Mesh(new THREE.BoxGeometry(W - .3, .07, .04), frame), 0, y0, zf - .01); add(new THREE.Mesh(new THREE.BoxGeometry(W - .3, .07, .04), frame), 0, y1, zf - .01);
+      for (const sx of [-1, 1]) add(new THREE.Mesh(new THREE.BoxGeometry(.06, h + .1, .04), frame), sx * (W / 2 - .17), (y0 + y1) / 2, zf - .01); }
+    for (const sx of [-1, 1]) { const wp = add(new THREE.Mesh(new THREE.BoxGeometry(.025, .5, .02), frame), sx * .5, 1.7, zf - .03); wp.rotation.z = sx * .55; } }
   if (type === 'van') { const side = new THREE.Mesh(new THREE.BoxGeometry(W + .16, .7, 2.2), [new THREE.MeshBasicMaterial({ map: vanTex() }), new THREE.MeshBasicMaterial({ map: vanTex() }), paint, paint, paint, paint]); add(side, 0, 1.45, .95); }
   // wings (fenders) and running boards
   const wing = new THREE.Shape(); wing.absarc(0, 0, wheelR + .14, 0, Math.PI, false); wing.absarc(0, 0, wheelR + .03, Math.PI, 0, true);
