@@ -4756,11 +4756,11 @@ function startFight(cfg) {
   const hx = player.x + dx / d * rr, hz = player.z + dz / d * rr; if (!cfg.at && PUB.man) PUB.man.g.visible = false; if (cfg.hide) cfg.hide.visible = false;
   const h = toonPerson(cfg.key || 'heavy', { seed: cfg.seed || 0, noProp: true }); h.g.position.set(hx, 0, hz); scene.add(h.g);
   const props = (cfg.props || pubProps)(hx, hz);
-  fight = { cfg, h, hp: cfg.hp || 14, maxHp: cfg.hp || 14, you: 8, maxYou: 8, sta: 100, staT: 0, state: 'intro', t: 0, x: hx, z: hz, face: Math.atan2(player.x - hx, player.z - hz),
+  fight = { cfg, h, hp: Math.round((cfg.hp || 14) * .75), maxHp: Math.round((cfg.hp || 14) * .75), you: 8, maxYou: 8, sta: 100, staT: 0, state: 'intro', t: 0, x: hx, z: hz, face: Math.atan2(player.x - hx, player.z - hz),
     act: null, block: false, blockT: -9, iframe: 0, dash: null, combo: [], comboT: 0, recent: [], read: 0, circle: Math.random() < .5 ? 1 : -1, circleT: 2, stun: 0, kb: null, props, plank: 0, slow: 0, flinch: 0, punch: null, ko: 0 };
   S.mode = 'fight'; keys.clear(); prompt.classList.add('hide'); hands.visible = false; fists.visible = true; $('fighthud').classList.remove('hide'); $('obj').style.visibility = 'hidden'; $('foeName').textContent = cfg.name || 'The Middleman'; fightHud();
   narrate(cfg.intro || ['f_h1', 'f_d1', 'f_h2', 'f_h3']);
-  setTimeout(() => { if (fight && fight.state === 'intro') { fight.state = 'idle'; fight.t = 1.2; toast('Click / J jab · right-click / K hook · hold Q or Shift to block (time it to parry) · Space to dodge · circle him: he guards his front'); } }, cfg.introMs || 9500);
+  setTimeout(() => { if (fight && fight.state === 'intro') { fight.state = 'idle'; fight.t = 1.2; toast('Left click punch · Right click (hold) guard · Space dodge'); } }, cfg.introMs || 9500);
 }
 // a couple of things in the pub to fall into
 function pubProps(hx, hz) {
@@ -4837,7 +4837,7 @@ function landPunch() {
 // his moves: jab flurry, telegraphed haymaker, the charge, and the quick counter when he's read your mashing
 function foeAttack(kind) {
   const f = fight; if (!f) return;
-  const M = { flurry: { wind: .42, hits: 2, gap: .3, dmg: 1, reach: 1.9 }, hay: { wind: .9, hits: 1, dmg: 2, reach: 2.1 }, counter: { wind: .18, hits: 1, dmg: 1, reach: 2.1 }, charge: { wind: .65, hits: 1, dmg: 2, reach: 1.4 } }[kind];
+  const M = { flurry: { wind: .6, hits: 2, gap: .38, dmg: 1, reach: 1.9 }, hay: { wind: 1.2, hits: 1, dmg: 1.5, reach: 2.1 }, counter: { wind: .3, hits: 1, dmg: .8, reach: 2.1 }, charge: { wind: .9, hits: 1, dmg: 1.5, reach: 1.4 } }[kind];
   f.atk = { kind, ...M, n: 0 }; f.state = 'windup'; f.t = M.wind; if (kind === 'hay') { pow('!', 50, 30, true); sfxPlay(['grunt3'], .6, .8); } if (kind === 'charge') { pow('!!', 50, 30, true); sfxPlay(['grunt2'], .7, .8); }
 }
 function foeStrike() {
@@ -4848,7 +4848,7 @@ function foeStrike() {
     if (now - f.blockT < .2) { pow('PARRY!', 50, 36, true); sfxPlay(['block1', 'block2'], 1, .8); f.state = 'stagger'; f.t = 1.4; f.atk = null; shake = .2; return 'parry'; }
     if (f.sta >= 10) { f.sta -= a.kind === 'hay' ? 30 : 12; f.staT = .7; sfxPlay(['block1', 'block2'], .8); pow('GUARD', 46, 52); if (a.kind === 'hay' || a.kind === 'charge') { f.you -= .5; shake = .2; } fightHud(); return false; }
     pow('GUARD BROKEN', 50, 40, true); }
-  f.you -= a.dmg; shake = a.dmg > 1 ? .5 : .3; edgeFlash(a.dmg > 1 ? .75 : .5); sfxPlay(a.dmg > 1 ? ['punch3', 'punch4'] : ['punch1', 'punch2'], 1); setTimeout(() => sfxPlay(['oof1', 'oof2'], .8), 80);
+  f.you -= a.dmg * .75; shake = a.dmg > 1 ? .5 : .3; edgeFlash(a.dmg > 1 ? .75 : .5); sfxPlay(a.dmg > 1 ? ['punch3', 'punch4'] : ['punch1', 'punch2'], 1); setTimeout(() => sfxPlay(['oof1', 'oof2'], .8), 80);
   pow(a.dmg > 1 ? 'KRAK!' : 'OOF!', 42 + Math.random() * 14, 55, a.dmg > 1); fightHud();
   if (f.you <= 0) { f.state = 'out'; narrate([fight.cfg.lose || 'f_lose']); setTimeout(() => iris(true).then(() => { endFight(false); iris(false); }), 2600); }
   return true;
@@ -4932,8 +4932,8 @@ function fightKey(k, down) {
   keys.add(k);
   if (f.state === 'intro' || f.state === 'down' || f.state === 'out') return;
   if (k === 'j') playerPunch('jab'); else if (k === 'k') playerPunch('hook');
-  else if (k === ' ' && !f.dash && f.sta >= 18) { const fw = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0); let dx = -Math.sin(yaw) * fw + Math.cos(yaw) * st, dz = -Math.cos(yaw) * fw - Math.sin(yaw) * st; if (!fw && !st) { dx = Math.sin(yaw); dz = Math.cos(yaw); } const l = Math.hypot(dx, dz);
-    f.dash = { vx: dx / l * 7.5, vz: dz / l * 7.5, t: .22 }; f.iframe = .3; f.sta -= 18; f.staT = .6; sfxPlay(['whoosh2', 'whoosh3'], .5, .8); }
+  else if (k === ' ' && !f.dash && f.sta >= 10) { const fw = (keys.has('w') ? 1 : 0) - (keys.has('s') ? 1 : 0), st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0); let dx = -Math.sin(yaw) * fw + Math.cos(yaw) * st, dz = -Math.cos(yaw) * fw - Math.sin(yaw) * st; if (!fw && !st) { dx = Math.sin(yaw); dz = Math.cos(yaw); } const l = Math.hypot(dx, dz);
+    f.dash = { vx: dx / l * 7.5, vz: dz / l * 7.5, t: .22 }; f.iframe = .35; f.sta -= 10; f.staT = .6; sfxPlay(['whoosh2', 'whoosh3'], .5, .8); }
   else if (k === 'e') { const p = f.props.find(q => q.kind === 'plank' && !q.taken && Math.hypot(q.x - player.x, q.z - player.z) < 1.6); if (p) { p.taken = true; p.g.visible = false; f.plank = 3; pow('PLANK!', 50, 40, true); sfxPlay(['crate'], .3, 1.6); } }
 }
 function updateFight(dt, t) {
@@ -4942,7 +4942,7 @@ function updateFight(dt, t) {
   const f = fight, h = f.h; let sdt = dt; if (f.slow > 0) { f.slow -= dt; sdt = dt * .25; }
   const now = performance.now() / 1000, live = f.state !== 'intro' && f.state !== 'down' && f.state !== 'out';
   // ---- you
-  const blk = live && (keys.has('q') || keys.has('shift')) && !f.act && !f.dash; if (blk && !f.block) f.blockT = now; f.block = blk;
+  const blk = live && (GUARD.rmb || keys.has('q') || keys.has('shift')) && !f.act && !f.dash; if (blk && !f.block) f.blockT = now; f.block = blk;
   f.staT -= dt; if (f.staT <= 0) f.sta = Math.min(100, f.sta + (f.block ? 14 : 32) * dt); f.iframe = Math.max(0, f.iframe - dt);
   if (live) { const fw = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0), st = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
     let mx = 0, mz = 0; const sp = (f.block ? 1.8 : 3.4) * dt;
@@ -7008,7 +7008,12 @@ let locked = false, dragging = false;
 function lockPointer() { if (isTouch) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch { } }
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; });
 canvas.addEventListener('click', () => { if (S.mode === 'play' && !locked) lockPointer(); });
-canvas.addEventListener('mousedown', e => { if (S.mode === 'fight') { e.preventDefault(); playerPunch(e.button === 2 ? 'hook' : 'jab'); } });
+// fighting, kept simple: left click punches (left, right, and every third one a hook), hold right click to guard, Space to dodge
+const GUARD = { rmb: false };
+canvas.addEventListener('mousedown', e => { if (S.mode !== 'fight') return; e.preventDefault(); if (e.button === 2) { GUARD.rmb = true; return; } if (e.button !== 0) return;
+  const f = fight, now = performance.now() / 1000, run = f && now - f.comboT < .75 ? f.combo.length : 0; playerPunch(run % 3 === 2 ? 'hook' : 'jab'); });
+addEventListener('mouseup', e => { if (e.button === 2) GUARD.rmb = false; });
+canvas.addEventListener('contextmenu', e => { if (S.mode === 'fight') e.preventDefault(); });
 canvas.addEventListener('contextmenu', e => { if (S.mode === 'fight') e.preventDefault(); });
 canvas.addEventListener('mousedown', () => dragging = true); addEventListener('mouseup', () => dragging = false);
 addEventListener('mousemove', e => {
