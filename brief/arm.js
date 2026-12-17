@@ -16,9 +16,9 @@ export function buildArm(THREE, toon, o = {}) {
   const at = t => C0.clone().addScaledVector(A, t);
   // torch
   const along = (geo, m, a, b) => { const d = b.clone().sub(a), ob = add(geo, m, a.clone().addScaledVector(d, .5)); ob.quaternion.setFromUnitVectors(UP, d.normalize()); return ob; };
-  along(new THREE.CylinderGeometry(TR, TR, .17, 20), silver, at(-.07), at(.1));
-  along(new THREE.CylinderGeometry(TR + .002, TR + .002, .03, 20), chrome, at(-.1), at(-.07));
-  { const cap = add(new THREE.SphereGeometry(TR + .002, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), chrome, at(-.1)); cap.quaternion.setFromUnitVectors(UP, A.clone().negate()); }
+  const TL = o.tail ?? 0; along(new THREE.CylinderGeometry(TR, TR, .17 + TL, 20), silver, at(-.07 - TL), at(.1));
+  along(new THREE.CylinderGeometry(TR + .002, TR + .002, .03, 20), chrome, at(-.1 - TL), at(-.07 - TL));
+  { const cap = add(new THREE.SphereGeometry(TR + .002, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), chrome, at(-.1 - TL)); cap.quaternion.setFromUnitVectors(UP, A.clone().negate()); }
   { const head = add(new THREE.LatheGeometry([[TR, 0], [TR + .002, .01], [.03, .026], [.035, .04], [.036, .05], [.033, .053]].map(([r, y]) => new THREE.Vector2(r, y)), 28), silver, at(.1)); head.quaternion.setFromUnitVectors(UP, A); }
   { const rim = add(new THREE.TorusGeometry(.0335, .004, 8, 28), dark, at(.152)); rim.quaternion.setFromUnitVectors(V(0, 0, 1), A); }
   const lens = add(new THREE.CircleGeometry(.032, 24), new THREE.MeshBasicMaterial({ color: 0xfff2d0 }), at(.154)); lens.quaternion.setFromUnitVectors(V(0, 0, 1), A);

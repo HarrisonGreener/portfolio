@@ -1085,7 +1085,7 @@ const handR = new THREE.Group(); hands.add(handR);
 // into it, a fat three-finger cartoon fist round the barrel, torch angled down at the street ahead
 const TORCH_AIM = new THREE.Vector3(-.6, -2.3, -9), TORCH_LOOK = new THREE.Vector3(-3.6, -3.1, -7.2);
 // the torch hand, built from Harry's reference photo (see arm.js), posed relative to the eye as in that photo
-const ARM = buildArm(THREE, toon, { dg: .35, u: -10, f: 0, D: new THREE.Vector3(-.252, -.31, -.917), N: new THREE.Vector3(.81, .525, .255), P: new THREE.Vector3(.24, -.2, -.48), s: 1.15 });
+const ARM = buildArm(THREE, toon, { tail: .045, dg: .35, u: -10, f: 0, D: new THREE.Vector3(-.252, -.31, -.917), N: new THREE.Vector3(.81, .525, .255), P: new THREE.Vector3(.24, -.2, -.48), s: 1.15 });
 torchLens = ARM.userData.lens;
 handR.add(ARM);
 TORCH_AIM.copy(ARM.userData.lamp).addScaledVector(ARM.userData.dir.clone().multiplyScalar(.45).add(new THREE.Vector3(0, -.32, -1)).normalize(), 9);
@@ -4917,7 +4917,7 @@ function fightArm(sd, f, t) { const r = sd === 'r' ? 1 : -1, side = sd === 'r' ?
     if (A2.kind === 'hook') { const sw = Math.min(1, e * 1.3); P = [r * (.155 + .17 * Math.sin(sw * 2.4) - .2 * sw * sw), -.2 + .1 * e, -.37 - .25 * e]; F = [-r * (.2 + e), .3 - .2 * e, -1]; Bk = [0, 1, 0]; }
     else { P = [r * (.155 - .12 * e), -.2 + .1 * e, -.37 - .42 * e]; F = [0, .55 - .45 * e, -1]; Bk = [r * (1 - e), .25 + .8 * e, 0]; } }
   armIK(DETFP, sd, camPt(...P), camDir(...F), camDir(...Bk), camDir(r, -1.2, .3)); }
-FPT.wOff = new THREE.Vector3(0, -.012, .004);
+FPT.wOff = new THREE.Vector3(.05, -.018, .016);   // slide the hand up the barrel towards the lamp and lift it off the barrel, so the barrel sits in the curl of the fingers and the tail shows past the thumb
 function fightKey(k, down) {
   const f = fight; if (!f) return;
   if (!down) { keys.delete(k); return; }
@@ -6460,11 +6460,11 @@ function updateChase(dt) {
 function topOfTheWorld() {
   GOAL = null; objectives(); const g = CH3.gp; g.moving = true; g.legs.forEach(l => l.h.rotation.x = 0); g.g.lookAt(player.x, g.g.position.y, player.z);
   say(['g_7', 'ch5_d1']).then(() => {
-    const opts = [['receipt', 'The pub receipt', '“Two pints of bitter. Half of Brighton drinks bitter, detective.”'], ['tarot', 'The tarot card', '“Zara gives those to everyone. She’s got a quota.”'],
-      ['charcoal', 'The stub of charcoal', '“Every art student south of Croydon has a box of that.”'], ['note', 'The torn note in green ink', null]];
+    const opts = [['receipt', 'The pub receipt', '“Two pints of bitter. Half of Brighton drinks bitter, detective.”', 'g_e1'], ['tarot', 'The tarot card', '“Zara gives those to everyone. She’s got a quota.”', 'g_e2'],
+      ['charcoal', 'The stub of charcoal', '“Every art student south of Croydon has a box of that.”', 'g_e3'], ['note', 'The torn note in green ink', null]];
     const avail = opts.filter(([k]) => k === 'note' || S.clues[k] || S.pav[k] || S.items[k]);
     openPanel(`<h2>The man who killed the brief</h2><p style="margin:4px 0 0;color:var(--grey)">Fifteen metres up, the wind in the girders. Prove it's him: show him something only he could have left behind.</p><div class="choices">${avail.map(([k, nm]) => `<button class="btn ghost" data-e="${k}">${nm}</button>`).join('')}</div><p class="line" id="gr"></p>`);
-    pc.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const o = avail.find(a => a[0] === b.dataset.e); if (o[2]) { $('gr').textContent = o[2]; b.disabled = true; return; } closePanel(); closing(); });
+    pc.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const o = avail.find(a => a[0] === b.dataset.e); if (o[2]) { $('gr').textContent = o[2]; b.disabled = true; if (o[3]) say([o[3]]); return; } closePanel(); closing(); });
   });
   const closing = () => { dawn(); say(['g_2', 'g_3', 'ch5_d2', 'ch5_d3', 'g_4', 'ch5_d4', 'ch5_d5', 'ch5_d6']).then(() => { S.caseClosed = true; objectives();
     openPanel(`<div style="text-align:center"><p style="margin:0;color:var(--grey)">Churchill Square · Brighton · first light</p><h2 style="font-size:clamp(36px,6vw,60px);margin:8px 0 14px">Case Closed</h2>
@@ -7144,6 +7144,7 @@ function frame() {
     if (D) { const cp = camera.getWorldPosition(_v1), fx = -Math.sin(yaw), fz = -Math.cos(yaw); D.g.visible = true;
       D.g.position.set(cp.x - fx * .1, cp.y - D.eye, cp.z - fz * .1); D.g.rotation.y = yaw + Math.PI; D.g.updateMatrixWorld(true); fpTorchPose(); }
     else if (DETFP && !fight) DETFP.g.visible = false; }
+  if (DETFP) DETFP.rig.grip = fight ? [1.35, 1.35] : [1.05, 1.05];   // tight fists to fight, a wrap round the barrel to carry the torch
   if (fight && DETFP && DETFP.g.visible) { DETFP.g.updateMatrixWorld(true); fightArm('r', fight, t); fightArm('l', fight, t); }
   // never let the camera end up inside the man you're fighting: if his head, neck or chest comes within reach of the lens (a lunge, a hook clip), slide him back out of it
   if (fight && fight.h && fight.h.rig) { const bo = fight.h.rig.bones, cp = camera.getWorldPosition(_v1); let push = 0, px = 0, pz = 0;
