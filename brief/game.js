@@ -2811,12 +2811,7 @@ function pierEntrance() {
   const awn = canvasTex(64, 32, (c, w, h) => { for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#efe9dc' : '#3f4a46'; c.fillRect(k * 8, 0, 8, h); } }), am = toon(0xffffff, { map: awn, side: THREE.DoubleSide });
   const SN = ['ROCK', 'WHELKS', 'POSTCARDS', 'TEAS', 'CIGARS', 'ICES', 'PHOTOS', 'CANDY'];
   let sn = 0; for (const [s, h] of [[A.sMax + 7, -1], [A.sMax + 11, -1], [A.sMax + 15, -1], [A.sMax + 7, 1], [A.sMax + 11, 1], [A.sMax + 15, 1]].map(([s, sg]) => [s, sg * (A.R - 1.2)])) { const g = grp(s, h, 0); const [x, z] = A.P(s, h), [cx, cz] = A.P(s, 0); g.rotation.y = Math.atan2(cx - x, cz - z);
-    add(new THREE.BoxGeometry(3.2, 1.1, 1.7), white, 0, .55, 0, g); add(new THREE.BoxGeometry(3.2, 2.6, .12), white, 0, 1.3, -.85, g); add(new THREE.BoxGeometry(3.4, .5, 1.9), roofM, 0, 2.85, -.1, g);
-    for (const sx of [-1.55, 1.55]) add(new THREE.BoxGeometry(.08, 2.8, .08), iron, sx, 1.4, .8, g);
-    for (const sx of [-1, 1]) add(new THREE.BoxGeometry(.1, 2.6, 1.7), white, sx * 1.6, 1.3, 0, g);
-    const aw = add(new THREE.PlaneGeometry(3.4, .8), am, 0, 2.62, 1.22, g); aw.rotation.x = -Math.PI / 2 + .85;
-    const nm = SN[sn++ % SN.length], tx = canvasTex(256, 48, (c, w, hh) => { c.fillStyle = '#efe9dc'; c.fillRect(0, 0, w, hh); c.fillStyle = '#1a1a1a'; c.font = 'bold 30px Georgia'; c.textAlign = 'center'; c.fillText(nm, w / 2, 36); });
-    add(new THREE.BoxGeometry(3.2, .62, .06), iron, 0, 2.35, .8, g); add(new THREE.PlaneGeometry(3, .5), new THREE.MeshBasicMaterial({ map: tx }), 0, 2.35, .84, g); add(new THREE.SphereGeometry(.18, 8, 6), warm, 0, 2.1, .6, g); circles.push([x, z, 1.9]); }
+    g.add(regencyStall(SN[sn++ % SN.length], sn % 2 ? '#3f6e68' : '#b3261e')); circles.push([x, z, 1.9]); }
   // festoons strung across the forecourt between the stalls
   for (const sv of [A.sMax + 9, A.sMax + 13, A.sMax + 17]) { const [ax, az] = A.P(sv, -(A.R - .9)), [bx, bz] = A.P(sv, A.R - .9); for (let k = 0; k <= 18; k++) { const t = k / 18; bulbs.push(new THREE.Vector3(ax + (bx - ax) * t, 4.6 - Math.sin(t * Math.PI) * 1.1, az + (bz - az) * t)); } }
   const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(.09, 8, 6), warm, bulbs.length), m4 = new THREE.Matrix4(); bulbs.forEach((v, i) => { m4.makeTranslation(v.x, v.y, v.z); bm.setMatrixAt(i, m4); }); root.add(bm);
@@ -2828,6 +2823,39 @@ function pierEntrance() {
 /* ---------- the Palace Pier: deck, railings, lamps and festoons, kiosks, the Palace of Fun, helter-skelter ---------- */
 // ---- the entrance, as in the concept: the pier starts straight off the pavement under a white cast-iron arch with the name in bulbs, a clock on top and a flag either side;
     //      an octagonal kiosk with a copper dome each side (rock and sweets, tickets), turquoise lamp standards at the corners, and empty turnstiles under the arch
+// a Regency seaside kiosk for the pier: cream panelling between white pilasters, a frieze with the trade painted on it, a moulded
+// cornice and a bowed verdigris roof with finials, a striped awning over a lit serving hatch. Panelled all round, so no side is a blank box
+const RSTALL = {};
+function regencyStall(name, stripe = '#b3261e') {
+  if (!RSTALL.m) { RSTALL.m = { cream: toon(0xefe6cf, { detail: 'paint' }), white: toon(0xf6f3ec, { detail: 'paint' }), turq: toon(0x81c0bb, { detail: 'paint' }), roof: toon(0x5f9a8e, { detail: 'paint' }), wood: toon(0x6a4a30, { detail: 'wood' }), gold: toon(0xd9b45a), lit: new THREE.MeshBasicMaterial({ color: 0xf2cf86 }), dark: toon(0x2a2a2a) }; }
+  const M = RSTALL.m, g = new THREE.Group(), W = 3.2, D = 1.8, H = 2.75;
+  const A = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  A(new THREE.BoxGeometry(W + .2, .18, D + .2), M.turq, 0, .09, 0);
+  // walls: back and sides full height, the front only to counter height
+  A(new THREE.BoxGeometry(W, H, .1), M.cream, 0, .18 + H / 2, -D / 2 + .05);
+  for (const sx of [-1, 1]) A(new THREE.BoxGeometry(.1, H, D), M.cream, sx * (W / 2 - .05), .18 + H / 2, 0);
+  A(new THREE.BoxGeometry(W, 1.0, .1), M.cream, 0, .68, D / 2 - .05);
+  A(new THREE.BoxGeometry(W + .3, .08, .45), M.wood, 0, 1.22, D / 2 + .05);
+  // raised panel mouldings, outside every face
+  const panel = (w, h, x, y, z, ry) => { const p = new THREE.Group(); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); for (const [a, b, px, py] of [[w, .05, 0, h / 2], [w, .05, 0, -h / 2], [.05, h, w / 2, 0], [.05, h, -w / 2, 0]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, .04), M.white); o.position.set(px, py, 0); p.add(o); } };
+  for (const x of [-.75, .75]) { panel(1.2, .6, x, .68, D / 2 + .02, 0); panel(1.2, 1.9, x, 1.45, -D / 2 - .02, Math.PI); }
+  for (const sx of [-1, 1]) panel(1.3, 1.9, sx * (W / 2 + .02), 1.45, 0, sx * Math.PI / 2);
+  // the lit hatch: warm light inside, a shelf of jars
+  A(new THREE.PlaneGeometry(W - .3, H - 1.1), M.lit, 0, 1.95, -D / 2 + .11);
+  for (let k = 0; k < 6; k++) A(new THREE.CylinderGeometry(.07, .07, .2, 8), M.gold, -1.1 + k * .44, 1.62, -D / 2 + .3);
+  // pilasters with caps at the four corners
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { A(new THREE.BoxGeometry(.24, H + .05, .24), M.white, sx * (W / 2), .18 + H / 2, sz * (D / 2)); A(new THREE.BoxGeometry(.34, .12, .34), M.white, sx * (W / 2), .18 + H + .06, sz * (D / 2)); A(new THREE.BoxGeometry(.32, .1, .32), M.white, sx * (W / 2), .23, sz * (D / 2)); }
+  // frieze with the trade on it, cornice above
+  const FY = .18 + H + .33; A(new THREE.BoxGeometry(W + .3, .5, D + .3), M.cream, 0, FY, 0); A(new THREE.BoxGeometry(W + .6, .12, D + .6), M.white, 0, FY + .31, 0); A(new THREE.BoxGeometry(W + .4, .06, D + .4), M.white, 0, FY - .27, 0);
+  const tx = canvasTex(320, 48, (c, w, h) => { c.fillStyle = '#16120e'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d9b45a'; c.lineWidth = 3; c.strokeRect(4, 4, w - 8, h - 8); c.fillStyle = '#ffd98a'; c.font = 'bold 28px Georgia, serif'; c.textAlign = 'center'; c.fillText(name, w / 2, 34); });
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(W - .2, .38), new THREE.MeshBasicMaterial({ map: tx })); sg.position.set(0, FY, D / 2 + .16); g.add(sg);
+  // a bowed roof the long way, finials at the ends and the middle
+  const rf = A(new THREE.CylinderGeometry(1.25, 1.25, W + .5, 18, 1, false, -Math.PI / 2, Math.PI), M.roof, 0, FY + .37, 0); rf.rotation.z = Math.PI / 2; rf.scale.set(.42, 1, 1);
+  for (const x of [-(W / 2 + .2), 0, W / 2 + .2]) { A(new THREE.ConeGeometry(.08, .32, 8), M.white, x, FY + (x ? .55 : .95), 0); A(new THREE.SphereGeometry(.08, 8, 6), M.gold, x, FY + (x ? .74 : 1.14), 0); }
+  // striped awning over the hatch with a scalloped valance
+  const awT = canvasTex(64, 40, (c, w, h) => { c.clearRect(0, 0, w, h); for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#efe9dc' : stripe; c.fillRect(k * 8, 0, 8, 30); c.beginPath(); c.arc(k * 8 + 4, 30, 4, 0, Math.PI); c.fill(); } });
+  const aw = new THREE.Mesh(new THREE.PlaneGeometry(W + .1, .9), toon(0xffffff, { map: awT, side: THREE.DoubleSide, alphaTest: .5 })); aw.position.set(0, 2.62, D / 2 + .38); aw.rotation.x = -Math.PI / 2 + .9; g.add(aw);
+  return g; }
 function pierMouth() { const PA = SF.pa; if (!PA) return; const archS = PA.sMax + 2.2, half = PA.R - 1.6, [ox, oz] = PA.P(archS, 0), E = new THREE.Group(); E.position.set(ox, 0, oz); E.rotation.y = PA.ry; E.userData.noDrop = true; scene.add(E); E.updateMatrixWorld(true);
       // the arch spans the whole width of the pier, carried on the two copper-domed kiosks at its ends
       const Wp = (x, z) => { const v = E.localToWorld(new THREE.Vector3(x, 0, z)); return [v.x, v.z]; };
@@ -2929,7 +2957,8 @@ function pierFull() {
   { const pg = new THREE.CylinderGeometry(.045, .05, 1.1, 6); pg.translate(0, .55, 0); const pm = new THREE.InstancedMesh(pg, white, posts.length), m = new THREE.Matrix4(); posts.forEach(([x, z], i) => { m.makeTranslation(x, 0, z); pm.setMatrixAt(i, m); }); G.add(pm); }
   // lamp posts down both sides with festoons of bulbs between them
   const bulbs = [], lamps = [];
-  for (let i = 0; i < rows.length; i += 7) { const [z, xl, xr] = rows[i]; for (const x of [xl + .7, xr - .7]) lamps.push([x, z]); }
+  const pastMouth = (x, z) => !A || (x - A.T[0]) * A.d[0] + (z - A.T[1]) * A.d[1] > A.sMax + 4;   // nothing stands in the way in under the arch
+  for (let i = 0; i < rows.length; i += 7) { const [z, xl, xr] = rows[i]; for (const x of [xl + .7, xr - .7]) if (pastMouth(x, z)) lamps.push([x, z]); }
   for (const [x, z] of lamps) { add(new THREE.CylinderGeometry(.07, .12, 4.2, 8), iron, x, 2.1, z); add(new THREE.BoxGeometry(1.3, .06, .06), iron, x, 4.0, z); for (const s of [-.6, .6]) { add(new THREE.SphereGeometry(.2, 12, 10), warm, x + s, 4.25, z); } add(new THREE.ConeGeometry(.1, .5, 6), iron, x, 4.5, z); }
   const side = s => lamps.filter((_, i) => i % 2 === s);
   for (const L of [side(0), side(1)]) for (let i = 0; i < L.length - 1; i++) { const [ax, az] = L[i], [bx, bz] = L[i + 1]; for (let k = 0; k <= 10; k++) { const t = k / 10; bulbs.push([ax + (bx - ax) * t, 3.9 - Math.sin(t * Math.PI) * .9, az + (bz - az) * t]); } }
@@ -3049,7 +3078,7 @@ function pierFull() {
     for (const sv of [A.sWG0 - 3, A.sWG1 + 3]) for (const h of [-6, 6]) spot(sv, h);
     for (let k = 0; k < 10; k++) spot(A.sH0 + 26 + (k % 5) * 4.5, (k < 5 ? -1 : 1) * (A.HW - 9)); }
   // benches along the rails, facing the deck
-  for (let i = 6; i < rows.length - 30; i += 9) { const [z, xl, xr] = rows[i]; for (const [x, ry] of [[xl + 1.1, -Math.PI / 2], [xr - 1.1, Math.PI / 2]]) if (free(x, z, 1.4)) { const b = bench(); b.position.set(x, .07, z); b.rotation.y = ry; G.add(b); circles.push([x, z, .9]); } }
+  for (let i = 6; i < rows.length - 30; i += 9) { const [z, xl, xr] = rows[i]; for (const [x, ry] of [[xl + 1.1, -Math.PI / 2], [xr - 1.1, Math.PI / 2]]) if (free(x, z, 1.4) && pastMouth(x, z)) { const b = bench(); b.position.set(x, .07, z); b.rotation.y = ry; G.add(b); circles.push([x, z, .9]); } }
   // the theatre at the seaward end: white, arched, an onion dome and four little minarets
   if (A) { const ln = 26, wd = Math.min(34, A.HW * 2 - 16), T = atS(A.sEnd - 19), cx = 0, z = 0; const bulbs0 = bulbs.length;
     { 
@@ -3083,14 +3112,7 @@ function pierFull() {
     const names = ['HOOP-LA', 'COCONUT SHY', 'ROCK & CANDY', 'TEAS', 'WHELKS', 'FORTUNES'];
     for (let n = 0; n < 6; n++) { const [z, xl, xr] = A ? rowAt(A.sH0 + 30 + (n >> 1) * 7) : rows[Math.max(0, rows.length - 58 + n * 7)], x = n % 2 ? xr - 4 : xl + 4; if (!free(x, z, 2.4)) continue;
       const st = new THREE.Group(); st.position.set(x, .07, z); st.rotation.y = n % 2 ? -Math.PI / 2 : Math.PI / 2; G.add(st);
-      add(new THREE.BoxGeometry(3, 1.1, 1.6), white, 0, .55, 0, st); add(new THREE.BoxGeometry(3, 2.6, .1), white, 0, 1.3, -.8, st);
-      for (const sx of [-1, 1]) add(new THREE.BoxGeometry(.1, 2.6, 1.6), white, sx * 1.5, 1.3, 0, st);
-      for (const sx of [-1.45, 1.45]) add(new THREE.BoxGeometry(.08, 2.6, .08), iron, sx, 1.3, .75, st);
-      add(new THREE.BoxGeometry(3.3, .22, 2), roofM, 0, 2.71, 0, st);
-      const aw = add(new THREE.PlaneGeometry(3.3, .8), am, 0, 2.45, 1.2, st); aw.rotation.x = -Math.PI / 2 + .85;
-      const sc = canvasTex(256, 48, (c, w, h) => { c.fillStyle = '#efe9dc'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; c.font = 'bold 30px Georgia'; c.textAlign = 'center'; c.fillText(names[n], w / 2, 36); });
-      add(new THREE.BoxGeometry(3, .62, .06), iron, 0, 2.2, .75, st); add(new THREE.PlaneGeometry(2.8, .5), new THREE.MeshBasicMaterial({ map: sc }), 0, 2.2, .79, st);
-      add(new THREE.SphereGeometry(.18, 8, 6), warm, 0, 2.0, .6, st); circles.push([x, z, 1.9]); } }
+      st.add(regencyStall(names[n], n % 2 ? '#3f6e68' : '#b3261e')); circles.push([x, z, 1.9]); } }
   // the pier head fills up: a dodgem track under a striped valance, a lane of booths, tea tables with parasols by the theatre,
   // and a table with stools at each windscreen kiosk on the neck
   if (A) { const tableM = toon(0x2a2a2a), seatM = toon(0x7a6450);
@@ -3117,10 +3139,7 @@ function pierFull() {
     { const awn = canvasTex(64, 32, (c, w, h) => { for (let k = 0; k < 8; k++) { c.fillStyle = k % 2 ? '#efe9dc' : '#2f5d7c'; c.fillRect(k * 8, 0, 8, h); } }), am = toon(0xffffff, { map: awn, side: THREE.DoubleSide });
       const NM = ['SHOOTING', 'ROLL-A-PENNY', 'SWEETS', 'PHOTOGRAPHS', 'CHIPS', 'ICES', 'DARTS', 'SOUVENIRS'];
       let n = 0; for (const sv of [A.sH0 + 20, A.sH0 + 27, A.sH0 + 54]) for (const sg of [-1, 1]) { const g = atS(sv, sg * 13); g.rotation.y = A.ry + (sg < 0 ? Math.PI / 2 : -Math.PI / 2); g.updateMatrixWorld(true);
-        add(new THREE.BoxGeometry(4, 1.1, 2), white, 0, .55, 0, g); add(new THREE.BoxGeometry(4, 3.2, 2.4), toon(0x3a3a3a), 0, 1.6, -1.6, g); add(new THREE.BoxGeometry(4.3, .2, 4.6), roofM, 0, 3.3, -.6, g);
-        const aw = add(new THREE.PlaneGeometry(4.2, 1.6), am, 0, 2.85, 1.2, g); aw.rotation.x = -Math.PI / 2 + .45;
-        const nm = NM[n++ % NM.length], tx = canvasTex(256, 48, (c, w, h) => { c.fillStyle = '#efe9dc'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1a1a'; c.font = 'bold 28px Georgia'; c.textAlign = 'center'; c.fillText(nm, w / 2, 35); });
-        add(new THREE.BoxGeometry(4.3, .7, .08), roofM, 0, 3.05, 1.66, g); add(new THREE.PlaneGeometry(3.8, .55), new THREE.MeshBasicMaterial({ map: tx }), 0, 3.05, 1.71, g); for (const sx of [-2, 2]) add(new THREE.BoxGeometry(.08, 3.3, .08), iron, sx, 1.65, 1.6, g); for (let k = 0; k <= 8; k++) lb(g, -2 + k * .5, 3.45, 1.9);
+        { const rs = regencyStall(NM[n++ % NM.length], n % 2 ? '#2f5d7c' : '#b3261e'); rs.scale.setScalar(1.25); g.add(rs); }
         solidL(g, 2.2, 3.0); } }
     // the fish and chip stand at the landward end of the pier head: a mission stop, with the fryer going and a man behind the counter
     { const sv = A.sH0 + 8, h = -22, g = atS(sv, h); g.rotation.y = A.ry + Math.PI / 2; g.updateMatrixWorld(true);
