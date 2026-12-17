@@ -613,7 +613,7 @@ function buildCity(data) {
     if (b[2] && !namedB.has(b[2])) namedB.set(b[2], [cx, cz]);
     if (!inRegion(cx, cz) && !(b[2] && /Pier/.test(b[2]))) return;
     if (Math.hypot(cx, cz) < 7) return; // the Clock Tower is modelled by hand
-    if (b[2] !== 'Shelter Hall' && Math.abs(area(P)) < 150 && SF.ok && (isLower(cx, cz) || P.some(([x, z]) => isLower(x, z)))) return; // the map's little kiosks and huts on the beach and lower prom: not in this game
+    if (b[2] !== 'Shelter Hall' && SF.ok && (Math.abs(area(P)) < 150 ? (isLower(cx, cz) || P.some(([x, z]) => isLower(x, z))) : (isLower(cx, cz) && P.filter(([x, z]) => isLower(x, z)).length > P.length * .6))) { (window.__beachCut = window.__beachCut || []).push([b[2] || '', Math.round(cx), Math.round(cz), Math.round(Math.abs(area(P)))]); return; } if (SF.ok && b[2] !== 'Shelter Hall' && (isLower(cx, cz) || P.filter(([x, z]) => isLower(x, z)).length > P.length * .3)) (window.__beachKeep = window.__beachKeep || []).push([b[2] || '', Math.round(cx), Math.round(cz), Math.round(Math.abs(area(P))), P.filter(([x, z]) => isLower(x, z)).length + '/' + P.length]); // the map's little kiosks and huts on the beach and lower prom: not in this game
     if ((SF.pier && (pip(cx, cz, SF.pier) || P.some(([x, z]) => pip(x, z, SF.pier)))) || (SF.pierOld && pip(cx, cz, SF.pierOld))) return; // the Palace Pier is modelled by hand
     if (cx > SITE[0] - 4 && cx < SITE[1] + 4 && cz > SITE[2] - 4 && cz < SITE[3] + 4) return; // Churchill Square building site
     { const A = Math.abs(area(P)); if (!b[2] && (((b[1] === 3 || b[1] === 4) && A < 35 && nearRoad(data, cx, cz) < 26) || (b[1] === 4.2 && A < 40 && nearRoad(data, cx, cz) < 45) || (!b[1] && A <= 14 && nearRoad(data, cx, cz) < 8))) { SHELTERS.push([P, cx, cz]); return; } } // OSM bus shelters
@@ -634,23 +634,33 @@ function buildCity(data) {
     let seed = (i * 2654435761) >>> 0; const rr = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
     const pool = h < 8 ? [5, 6, 3, 1, 5] : h > 15 ? [0, 4, 2, 0, 3, 1] : [0, 1, 2, 3, 6, 0, 1, 5];
     let prev = -1;
+    // round corners and bows are drawn as runs of short edges: treat each run as one curved wall, one style and tint,
+    // the facade texture wrapping on round it without restarting, the light shading smoothly across it
+    const EN = P.map((a, k) => { const c = P[(k + 1) % P.length], dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1; return [dz / l, -dx / l, l]; });
+    const turn = (k1, k2) => Math.acos(Math.max(-1, Math.min(1, EN[k1][0] * EN[k2][0] + EN[k1][1] * EN[k2][1])));
+    const curved = EN.map((e, k) => e[2] < 3.5 && (turn(k, (k + P.length - 1) % P.length) < .75 || turn(k, (k + 1) % P.length) < .75) && (EN[(k + P.length - 1) % P.length][2] < 3.5 || EN[(k + 1) % P.length][2] < 3.5));
+    let run = null;
     for (let k = 0; k < P.length; k++) {
       const a = P[k], c = P[(k + 1) % P.length];
       const dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz); if (len < .01) continue;
       const nx = dz / len, nz = -dx / len, ux = dx / len, uz = dz / len;
+      const kp = (k + P.length - 1) % P.length, kn = (k + 1) % P.length, cv = curved[k];
+      if (cv && !(run && curved[kp])) { let st0 = pool[(rr() * pool.length) | 0]; run = { st: st0, tint: tint.clone().multiplyScalar(.9 + rr() * .2), u: ((rr() * 4) | 0) * .5 }; (window.__curves = window.__curves || []).push([a[0], a[1], nx, nz, h]); } else if (!cv) run = null;
+      const sm = (k2) => { const m = [nx + EN[k2][0], nz + EN[k2][1]], l = Math.hypot(m[0], m[1]) || 1; return [m[0] / l, m[1] / l]; };
+      const NA = cv && curved[kp] ? sm(kp) : [nx, nz], NC = cv && curved[kn] ? sm(kn) : [nx, nz];
       const n = len < 6 ? 1 : Math.max(1, Math.round(len / (5 + rr() * 4)));
       for (let q = 0; q < n; q++) {
-        let st = pool[(rr() * pool.length) | 0]; if (st === prev && rr() < .75) st = pool[(pool.indexOf(st) + 1) % pool.length]; prev = st;
+        let st = pool[(rr() * pool.length) | 0]; if (st === prev && rr() < .75) st = pool[(pool.indexOf(st) + 1) % pool.length]; if (run) st = run.st; prev = st;
         const t0 = len * q / n, t1 = len * (q + 1) / n, pl = t1 - t0;
         const hp = h + (n > 1 || len > 6 ? [0, .7, 1.4, 2.3, 0, .4][(rr() * 6) | 0] : 0);
         const x0 = a[0] + ux * t0, z0 = a[1] + uz * t0, x1 = a[0] + ux * t1, z1 = a[1] + uz * t1;
-        const tl = FSTY[st].tileW, uo = ((rr() * 4) | 0) * .5, u0 = uo, u1 = uo + pl / tl, v1 = hp / 21;
+        const tl = FSTY[st].tileW, uo = run ? run.u : ((rr() * 4) | 0) * .5, u0 = uo, u1 = uo + pl / tl, v1 = hp / 21; if (run) run.u = u1;
         const T = PLOT[st]; T.p.push(x0, 0, z0, x1, 0, z1, x1, hp, z1, x0, 0, z0, x1, hp, z1, x0, hp, z0);
-        const tv = tint.clone().multiplyScalar(.9 + rr() * .2); if (rr() < .18) tv.lerp(new THREE.Color([0xe9dccb, 0xd9e1e6, 0xe6d9dc, 0xdfe3d6][(rr() * 4) | 0]), .55);
-        for (let m = 0; m < 6; m++) { T.n.push(nx, 0, nz); T.c.push(tv.r, tv.g, tv.b); }
+        let tv = tint.clone().multiplyScalar(.9 + rr() * .2); if (rr() < .18) tv.lerp(new THREE.Color([0xe9dccb, 0xd9e1e6, 0xe6d9dc, 0xdfe3d6][(rr() * 4) | 0]), .55); if (run) tv = run.tint;
+        { const fa = n > 1 ? [nx, nz] : NA, fc = n > 1 ? [nx, nz] : NC; for (const N of [fa, fc, fc, fa, fc, fa]) { T.n.push(N[0], 0, N[1]); T.c.push(tv.r, tv.g, tv.b); } }
         T.u.push(u0, 0, u1, 0, u1, v1, u0, 0, u1, v1, u0, v1);
         // cornice at this plot's own height
-        if (pl > 1.5) { const ox = nx * .32, oz = nz * .32, y0 = hp - .5, y1 = hp - .1;
+        if (pl > 1.5 || run) { const ox = nx * .32, oz = nz * .32, y0 = hp - .5, y1 = hp - .1;
           cp.push(x0 + ox, y0, z0 + oz, x1 + ox, y0, z1 + oz, x1 + ox, y1, z1 + oz, x0 + ox, y0, z0 + oz, x1 + ox, y1, z1 + oz, x0 + ox, y1, z0 + oz,
                   x0, y0, z0, x1, y0, z1, x1 + ox, y0, z1 + oz, x0, y0, z0, x1 + ox, y0, z1 + oz, x0 + ox, y0, z0 + oz,
                   x0 + ox, y1, z0 + oz, x1 + ox, y1, z1 + oz, x1, y1, z1, x0 + ox, y1, z0 + oz, x1, y1, z1, x0, y1, z0); }
@@ -3462,7 +3472,9 @@ function livedIn() {
       if (blockedPt(mx + nx * 1.2, mz + nz * 1.2)) continue;
       const ry = Math.atan2(nx, nz);
       // a hoarding on a short gable end, up at first-floor height
-      if (len >= 6.5 && len < 15 && nH < 34 && s.bld >= 11 && hsh(mx, mz, 3) < .4) { const W = Math.min(len - 1.2, 7.0), H = W / 2, i = nH % 4, x = mx + nx * .14, z = mz + nz * .14, y = 5.0 + H / 2;   // up at first-floor level, clear of any shop fascia
+      const hW = Math.min(len - 1.2, 7.0), hClear = [-.5, -.25, 0, .25, .5].every(f => [.5, 1.4].every(o => !blockedPt(mx + ux * f * hW + nx * o, mz + uz * f * hW + nz * o)));   // nothing (a neighbour's round corner, a bay) standing in front of the board
+      if (len >= 6.5 && len < 15 && nH < 34 && s.bld >= 11 && hsh(mx, mz, 3) < .4 && hClear && !lamps.some(L => Math.abs((L.x - mx) * ux + (L.z - mz) * uz) < hW / 2 + .8 && Math.abs(-(L.x - mx) * uz + (L.z - mz) * ux) < 3.2) && Math.hypot(mx, mz) > 24) {   // not behind the Clock Tower either
+        const W = Math.min(len - 1.2, 7.0), H = W / 2, i = nH % 4, x = mx + nx * .14, z = mz + nz * .14, y = 5.0 + H / 2;   // up at first-floor level, clear of any shop fascia
         HOARD.push([mx, mz, ux, uz, W, y + H / 2 + .2]);
         quad(hGeo, W, H, (i % 2) / 2, 1 - ((i >> 1) + 1) / 2, .5, .5, x, y, z, ry);
         const fb = new THREE.BoxGeometry(W + .3, H + .3, .1).toNonIndexed(); E.set(0, ry, 0); Q.setFromEuler(E); M.compose(new THREE.Vector3(mx + nx * .07, y, mz + nz * .07), Q, new THREE.Vector3(1, 1, 1)); fb.applyMatrix4(M); fGeo.push(fb); nH++; if (sample.length < 6) sample.push(['H', +(mx + nx * 14).toFixed(1), +(mz + nz * 14).toFixed(1), +(ry + Math.PI).toFixed(2)]); continue; }
@@ -4711,7 +4723,7 @@ function seafront(data) {
 /* lamp posts that ended up standing in a carriageway (wide junctions, dual carriageways) are taken away */
 function cullStreetLamps() {
   const Z = new THREE.Matrix4().makeScale(0, 0, 0); const keep = [];
-  STREETLAMP.good.forEach(([x, z], i) => { if (nearStair(x, z) || roadAt(x, z) > .25 || roadAt(x + .4, z) > .25 || roadAt(x - .4, z) > .25 || roadAt(x, z + .4) > .25 || roadAt(x, z - .4) > .25) { for (const im of STREETLAMP.ims) im.setMatrixAt(i, Z); } else keep.push(new THREE.Vector3(x, 4.5, z)); });
+  STREETLAMP.good.forEach(([x, z], i) => { if (nearStair(x, z) || (window.__hoard || []).some(([hx, hz, ux, uz, W]) => { const dx = x - hx, dz = z - hz; return Math.abs(dx * ux + dz * uz) < W / 2 + .8 && Math.abs(-dx * uz + dz * ux) < 3.2; }) || roadAt(x, z) > .25 || roadAt(x + .4, z) > .25 || roadAt(x - .4, z) > .25 || roadAt(x, z + .4) > .25 || roadAt(x, z - .4) > .25) { for (const im of STREETLAMP.ims) im.setMatrixAt(i, Z); } else keep.push(new THREE.Vector3(x, 4.5, z)); });
   for (const im of STREETLAMP.ims) im.instanceMatrix.needsUpdate = true;
   lamps.length = 0; lamps.push(...keep);
 }
@@ -6213,17 +6225,22 @@ function buildTunnel() {
   brick.wrapS = brick.wrapT = THREE.RepeatWrapping; brick.repeat.set(4, 2); const bm = toon(0xffffff, { map: brick, side: THREE.DoubleSide }), floorM = toon(0x4a4640), dark = toon(0x222222);
   const G = new THREE.Group(); G.position.set(X, 0, Z); scene.add(G); const A = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); G.add(o); return o; };
   const sol = (x0, z0, x1, z1) => { addSolid([[X + x0, Z + z0], [X + x1, Z + z0], [X + x1, Z + z1], [X + x0, Z + z1]]); solids[solids.length - 1].lvl = 'in'; };
+  // the whole underground sits inside a dark shell, so no gap anywhere can ever show the sky
+  { const sh = A(new THREE.BoxGeometry(10.4, 4.6, 34), new THREE.MeshBasicMaterial({ color: 0x0b0806, side: THREE.BackSide }), 0, 2.2, -1.6); sh.userData.noOutline = true; }
   // corridor 3.2 wide from z=+14 to z=-10, barrel vault; the room 8 x 7 beyond
   A(new THREE.PlaneGeometry(3.2, 24), floorM, 0, .01, 2).rotation.x = -Math.PI / 2;
   for (const s of [-1, 1]) A(new THREE.PlaneGeometry(24, 2.2), bm, s * 1.6, 1.1, 2).rotation.y = Math.PI / 2;
   const vg = new THREE.CylinderGeometry(1.6, 1.6, 24, 16, 1, true, -Math.PI / 2, Math.PI); vg.rotateX(-Math.PI / 2); A(vg, bm.clone(), 0, 2.2, 2).material.side = THREE.DoubleSide;
-  A(new THREE.PlaneGeometry(3.2, 4), bm, 0, 2, 14);   // the end you came in by, with the stair
+  A(new THREE.PlaneGeometry(3.2, 4), bm, 0, 2, 14).rotation.y = Math.PI;   // the end you came in by, with the stair: faces back down the tunnel
+  // the vault is closed at both ends: a spandrel of brick between the arch and the room's taller ceiling, so no sky shows past the vault
+  { const sp = new THREE.Shape(); sp.moveTo(-1.6, 0); sp.lineTo(-1.6, 1.8); sp.lineTo(1.6, 1.8); sp.lineTo(1.6, 0); sp.absarc(0, 0, 1.6, 0, Math.PI, false);
+    const sg = new THREE.ShapeGeometry(sp, 16), sm = bm.clone(); sm.side = THREE.DoubleSide; A(sg, sm, 0, 2.2, -10); A(new THREE.CircleGeometry(1.62, 16, 0, Math.PI), sm, 0, 2.2, 13.98); }
   for (let k = 0; k < 6; k++) { const hgt = .22 * (6 - k); A(new THREE.BoxGeometry(2.8, hgt, .4), toon(0x6a6660), 0, hgt / 2, 13.6 - k * .4); }
   sol(-3, -10, -1.6, 14.5); sol(1.6, -10, 3, 14.5); sol(-3, 14, 3, 16);
   // the room
-  A(new THREE.PlaneGeometry(8, 7), floorM, 0, .01, -13.5).rotation.x = -Math.PI / 2; A(new THREE.PlaneGeometry(8, 7), dark, 0, 3.2, -13.5).rotation.x = Math.PI / 2;
-  for (const s of [-1, 1]) { A(new THREE.PlaneGeometry(7, 3.2), bm, s * 4, 1.6, -13.5).rotation.y = Math.PI / 2; A(new THREE.PlaneGeometry(2.4, 3.2), bm, s * 2.8, 1.6, -10); }
-  A(new THREE.PlaneGeometry(8, 3.2), bm, 0, 1.6, -17);
+  A(new THREE.PlaneGeometry(8, 7), floorM, 0, .01, -13.5).rotation.x = -Math.PI / 2; A(new THREE.PlaneGeometry(8, 7), dark, 0, 4.0, -13.5).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) { A(new THREE.PlaneGeometry(7, 4.0), bm, s * 4, 2.0, -13.5).rotation.y = Math.PI / 2; A(new THREE.PlaneGeometry(2.4, 4.0), bm, s * 2.8, 2.0, -10); }
+  A(new THREE.PlaneGeometry(8, 4.0), bm, 0, 2.0, -17);
   sol(-5, -17.5, -4, -10); sol(4, -17.5, 5, -10); sol(-5, -18, 5, -17); sol(-4, -10.2, -1.6, -9.8); sol(1.6, -10.2, 4, -9.8);
   // gas lamps along the corridor and one in the room
   for (const z of [10, 2, -6]) { A(new THREE.SphereGeometry(.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd08a }), 1.45, 2.1, z); const l = new THREE.PointLight(0xffb86a, 0, 9, 1.6); l.position.set(X + 1.2, 2.1, Z + z); scene.add(l); TUN.lights.push(l); }
