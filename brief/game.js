@@ -7787,7 +7787,7 @@ const SKIP = { busy: false };
   window.openScenes = () => { if (document.pointerLockElement) document.exitPointerLock(); menu.classList.remove('hide'); };
   addEventListener('keydown', e => { if (e.code === 'F2') { e.preventDefault(); menu.classList.contains('hide') ? openScenes() : menu.classList.add('hide'); } });
   const sb = document.createElement('button'); sb.className = 'btn'; sb.textContent = 'Scene select'; sb.style.cssText = 'margin-left:10px;opacity:.85';
-  startBtn.after(sb); sb.onclick = () => openScenes();
+  sb.className = 'mini-b'; sb.style.cssText = ''; { const row = document.querySelector('#settings .set-row'); if (row) row.appendChild(sb); } sb.onclick = () => { document.getElementById('settings')?.classList.add('hide'); openScenes(); };   // a testing tool: in Settings (or F2), not on the title screen
   // a jump asked for before a reload carries on once Brighton has loaded
   let pending = null; try { pending = sessionStorage.getItem('briefSkip'); sessionStorage.removeItem('briefSkip'); } catch (e) { }
   if (pending) (async () => { await until(() => window.__ready, 180000, 'Brighton to load'); skipTo(pending); })();
