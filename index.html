@@ -52,6 +52,11 @@ html,body{height:100%}
 body{background:var(--table);color:var(--ink);font-family:var(--display);overflow:hidden;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #stage{position:fixed;inset:0}
+/* A still of the desk in its opening position, shown until the live one has drawn. Sized to line up with the 3D camera (see 'wide' in Start) */
+#still{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none;background:var(--table);transition:opacity .4s}
+#still.gone{opacity:0}
+#still img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:min(100vh,78vw);width:auto;max-width:none}
+#still.ph img{height:auto;width:100vw}
 #stage canvas{display:block;touch-action:none;outline:none}
 .vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(31,31,31,.14) 100%)}
 
@@ -104,7 +109,8 @@ body.logo-over .brand .logo:hover path{stroke:var(--ink)}
 .sheet .actions{display:flex;gap:8px;flex-wrap:wrap}
 
 .veil{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:var(--table);transition:opacity .6s}
-.veil.gone{opacity:0;pointer-events:none}
+.veil.gone,.has-still .veil{opacity:0;pointer-events:none}
+.has-still .veil{transition:none}
 .veil p{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);text-align:center;max-width:40ch;line-height:1.6}
 
 @media (max-width:720px){
@@ -646,6 +652,17 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 
 <div id="stage" role="region" aria-label="Interactive 3D wallet. Use the buttons below to open it and pull out each item."></div>
 <script>
+/* The still goes up before anything else loads. Not for reduced motion, which opens on a different view, a phone on its side or a tall window, where it would not line up */
+(function () {
+  var coarse = matchMedia('(pointer:coarse)').matches, ph = coarse && Math.min(screen.width, screen.height) < 820;   // same test as PHONE below
+  if (ph ? innerWidth > innerHeight * 0.85 : innerWidth < innerHeight * 0.95 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var d = document.createElement('div'), i = new Image(); d.id = 'still'; d.setAttribute('aria-hidden', 'true'); var sq = !ph && innerWidth < innerHeight * 1.28;   // narrow window: the camera starts further back
+  if (ph || sq) d.className = 'ph';
+  i.alt = ''; i.fetchPriority = 'high'; i.src = ph ? 'assets/desk-phone.webp' : sq ? 'assets/desk-square.webp' : 'assets/desk.webp'; d.appendChild(i); document.getElementById('stage').after(d);
+  document.documentElement.classList.add('has-still');   // keeps the plain cover off it
+})();
+</script>
+<script>
 /* No WebGL (very old device, or graphics turned off)? Show a plain way in instead of a blank desk */
 (function () {
   var c = document.createElement('canvas'), gl = null;
@@ -862,7 +879,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 <script>
   // If the 3D library never arrives, say so instead of leaving a blank veil.
   window.__walletReady = false;
-  setTimeout(() => { if (!window.__walletReady) { const t = document.getElementById('veilText'); if (t) t.textContent = 'The 3D view could not load. Check your connection and refresh the page.'; } }, 15000);
+  setTimeout(() => { if (!window.__walletReady) { const t = document.getElementById('veilText'); document.documentElement.classList.remove('has-still'); if (t) t.textContent = 'The 3D view could not load. Check your connection and refresh the page.'; } }, 15000);
 </script>
 
 <div class="desk-note" id="deskNote" role="dialog" aria-modal="true" aria-labelledby="deskNoteT" hidden>
@@ -1177,6 +1194,7 @@ function placeholderTag(g, w, h, dark) {
   g.font = `500 22px ${F.m}`; g.fillStyle = dark ? 'rgba(255,255,255,.45)' : 'rgba(0,0,0,.38)';
   g.textAlign = 'right'; g.fillText('PLACEHOLDER ARTWORK', w - 40, h - 34); g.textAlign = 'left';
 }
+const blankArt = (() => { const [c, g] = artCanvas(4, 4); g.fillStyle = '#e9e7e1'; g.fillRect(0, 0, 4, 4); return c; })();
 function drawArt(kind, side) {
   if (kind === 'receipt') {
     const [c, g] = artCanvas(1560, 680);
@@ -1296,8 +1314,9 @@ function makeItemMesh(cfg) {
   bodyGeo.translate(0, 0, -t / 2);
   const body = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color: isCardboard ? 0xcfc6b4 : isReceipt ? 0xf4f2ec : 0xf1eee7, roughness: isCardboard ? 0.95 : 0.6 }));
   const surface = isCardboard ? { roughness: 0.85, envMapIntensity: 0.18 } : isReceipt ? { roughness: 0.92, envMapIntensity: 0.5 } : isPaper ? { roughness: 0.7, envMapIntensity: 0.25 } : { roughness: 0.55, envMapIntensity: 0.25 };
-  const frontMat = new THREE.MeshPhysicalMaterial({ map: tex(drawArt(cfg.art, 'front')), ...surface });
-  const backMat = new THREE.MeshPhysicalMaterial({ map: tex(drawArt(cfg.art, 'back')), ...surface });
+  const art = (side) => (cfg[side] ? tex(blankArt) : tex(drawArt(cfg.art, side)));   // plain card until the real art arrives, just after the desk does
+  const frontMat = new THREE.MeshPhysicalMaterial({ map: art('front'), ...surface });
+  const backMat = new THREE.MeshPhysicalMaterial({ map: art('back'), ...surface });
   const fg = faceGeo(shape, w, h);
   const front = new THREE.Mesh(fg, frontMat); front.position.z = t / 2 + 0.0015;
   const back = new THREE.Mesh(fg.clone(), backMat); back.rotation.y = Math.PI; back.position.z = -t / 2 - 0.0015;
@@ -1312,7 +1331,10 @@ function loadArt(cfg) {
   if (cfg.kind === 'scratch') { scratchCard.init(cfg); }
   for (const side of ['front', 'back']) {
     if (!cfg[side] || (cfg.kind === 'scratch' && side === 'front')) continue;
-    loader.load(cfg[side], (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; const m = cfg[side + 'Mat']; m.map = t; m.needsUpdate = true; });
+    loader.load(cfg[side], async (t) => {
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; try { await t.image.decode(); } catch (e) {}   // unpacked off the main thread, so the desk keeps moving
+      const m = cfg[side + 'Mat']; m.map = t; m.needsUpdate = true; poke();
+    });
   }
 }
 
@@ -1634,7 +1656,6 @@ for (const cfg of ITEMS) {
   cfg.hover = 0;
   parent.add(g);
   g.traverse((m) => { if (m.isMesh) pickables.push(m); });
-  loadArt(cfg);
 }
 
 // A fiver tucked in the money slot, peeking out above the receipt. The texture is the real front of the note,
@@ -3520,16 +3541,21 @@ if (!SOFT) {
 }
 updateUI();
 // Build the shaders off the main thread where the browser can (KHR_parallel_shader_compile), and start now so it overlaps the wait for the fonts
-const shadersReady = Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 3000))]).catch(() => {});
-await Promise.race([
-  Promise.all([document.fonts.load(`700 40px ${F.d}`), document.fonts.load(`500 20px ${F.m}`), document.fonts.load(`600 20px ${F.m}`)]),
-  new Promise((r) => setTimeout(r, 2500)),
-]).catch(() => {});
-// Redraw placeholder art now that the fonts are in.
-for (const cfg of ITEMS) {
-  if (!cfg.front) { cfg.frontMat.map = tex(drawArt(cfg.art, 'front')); cfg.frontMat.needsUpdate = true; }
-  if (!cfg.back) { cfg.backMat.map = tex(drawArt(cfg.art, 'back')); cfg.backMat.needsUpdate = true; }
+function shadowShaders() {   // three.js leaves these until the first draw, which then has to stop and wait for them
+  const warm = new THREE.Scene(), seen = new Set(), flip = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };
+  scene.traverse((m) => { if (m.isMesh && m.castShadow) for (const s of [m.material].flat()) {
+    const cut = s.alphaTest > 0, key = [s.side, cut, !!s.alphaMap, cut && !!s.map, !!m.isInstancedMesh].join(); if (seen.has(key)) continue; seen.add(key);
+    const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: s.shadowSide ?? flip[s.side], alphaMap: s.alphaMap || null, alphaTest: s.alphaTest, map: cut ? s.map : null });
+    warm.add(m.isInstancedMesh ? new THREE.InstancedMesh(m.geometry, d, 1) : new THREE.Mesh(m.geometry, d));
+  } });
+  const spot = new THREE.WebGLRenderTarget(1, 1); renderer.setRenderTarget(spot); const done = renderer.compileAsync(warm, camera, scene); renderer.setRenderTarget(null); return done;
 }
+const shadersReady = Promise.race([Promise.all([renderer.compileAsync(scene, camera), SOFT ? 0 : shadowShaders()]), new Promise((r) => setTimeout(r, 3000))]).catch(() => {});
+// The back of the receipt is drawn here with the site's fonts: do it again once they are in, without holding up the desk
+Promise.all([document.fonts.load(`700 40px ${F.d}`), document.fonts.load(`500 20px ${F.m}`), document.fonts.load(`600 20px ${F.m}`)]).catch(() => {}).then(() => {
+  for (const cfg of ITEMS) for (const side of ['front', 'back']) if (!cfg[side]) { const m = cfg[side + 'Mat']; m.map = tex(drawArt(cfg.art, side)); m.needsUpdate = true; }
+  poke();
+});
 window.__walletReady = true;
 // Coming back from a case study: reopen the menu where you left it
 (() => {
@@ -3542,6 +3568,12 @@ window.__walletReady = true;
 })();
 addEventListener('pageshow', (e) => { if (e.persisted) try { sessionStorage.removeItem('wcv-return'); } catch (_) {} });   // restored as it was, nothing to do
 window.__wallet = { openLaptop, closeLaptop, state: () => ({ laptopP, laptopTarget, phoneP, phoneTarget, openVal, openTarget, active: !!active }), phoneNow: (step) => { openPhone(); phoneP = 1; posePhone(); placePhoneUI(); resetPhoneScreen(); phoneUI.classList.add('on'); if (step) phoneUI.dataset.step = step; }, holdP: (v) => { if (active) { active.dir = 0; active.p = v; poseActive(); } }, props, jiggleAll: () => props.forEach(jiggle), openNow: (v = 1) => { openVal = openTarget = v; applyOpen(); }, setOpen, pull: (id) => pull(ITEMS.find((i) => i.id === id)), putBack, camera, controls, ITEMS, scratchCard, THREE }; // handle for automated checks
-shadersReady.finally(() => { requestAnimationFrame(frame); if (laptopProp) setTimeout(() => (window.requestIdleCallback || setTimeout)(laptopProp.obj.userData.loadStill), 6000); });
+shadersReady.finally(() => {
+  requestAnimationFrame(() => {
+    frame();
+    const still = document.getElementById('still'); if (still) requestAnimationFrame(() => { still.classList.add('gone'); setTimeout(() => still.remove(), 700); });
+    ITEMS.forEach((cfg, i) => setTimeout(loadArt, 60 + i * 40, cfg));   // the cards are inside a closed wallet, so their art can follow the desk
+  });
+  if (laptopProp) setTimeout(() => (window.requestIdleCallback || setTimeout)(laptopProp.obj.userData.loadStill), 6000); });
 setTimeout(() => $('#veil').classList.add('gone'), 150);
 </script>
