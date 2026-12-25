@@ -2104,6 +2104,24 @@ function makeKeyboard(keyMat) {
   group.userData.glow = (v) => { light.material.color.setScalar(0.12 + 0.88 * v); print.material.opacity = 0.45 + 0.55 * v; };
   return group;
 }
+/* What the polished G reflects: a dark studio with soft lights around and above it. Small, and drawn once, so it costs next to nothing. */
+function studioCube(S = 64) {
+  const D = Math.PI / 180, soft = (v, half, e) => 1 - THREE.MathUtils.smoothstep(Math.abs(v), half - e, half + e);
+  const lights = [[2, 46, 4.5, 15, 0.8], [26, 50, 3, 19, 0.5], [64, 50, 9, 16, 0.9], [100, 46, 4, 18, 0.6], [146, 52, 10, 16, 1], [186, 48, 4, 18, 0.6], [-130, 52, 9, 16, 0.9], [-92, 48, 4, 18, 0.6], [-58, 50, 9, 16, 0.9]];   // round, up, half width, half height, strength
+  const glow = (x, y, z) => {
+    const up = Math.asin(y) / D, round = Math.atan2(x, -z) / D; let v = 0.04 + 0.12 * Math.max(0, y);
+    if (y > 0.5) { const p = (x + 0.45 * z) / y, q = (z - 0.45 * x) / y; v += 0.8 * soft(p - 0.09, 0.075, 0.03) * soft(q, 0.42, 0.08) + 0.4 * soft(p + 0.1, 0.03, 0.02) * soft(q, 0.42, 0.08); }   // a long light straight overhead
+    if (y > 0.2) for (const [a, e, w, h, b] of lights) { if (Math.abs(up - e) > h + 3) continue; let d = round - a - (up - e) * 0.45; d = ((d + 540) % 360) - 180; if (Math.abs(d) > 45) continue; v += b * soft(d * Math.cos(up * D) * 1.5, w, 2.5) * soft(up - e, h, 3) * (0.72 + 0.28 * (up - e + h) / (2 * h)) * (1 - THREE.MathUtils.smoothstep(up, 58, 72)); }
+    return Math.min(1, v);
+  };
+  const dir = [(u, v) => [1, -v, -u], (u, v) => [-1, -v, u], (u, v) => [u, 1, v], (u, v) => [u, -1, -v], (u, v) => [u, -v, 1], (u, v) => [-u, -v, -1]];
+  const t = new THREE.CubeTexture(dir.map((d) => {
+    const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S);
+    for (let j = 0, i = 0; j < S; j++) for (let k = 0; k < S; k++, i += 4) { const [x, y, z] = d((k + 0.5) / S * 2 - 1, (j + 0.5) / S * 2 - 1), l = Math.hypot(x, y, z), v = glow(-x / l, y / l, z / l) * 255; im.data[i] = v * 0.97; im.data[i + 1] = v * 0.985; im.data[i + 2] = v; im.data[i + 3] = 255; }
+    g.putImageData(im, 0, 0); return c;
+  }));
+  t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+}
 function makeLaptop() {
   const g = new THREE.Group(), { W: LW, D: LD, BASE, LID, R: LR, SW, SH } = LT;
   const alu = new THREE.MeshStandardMaterial({ color: 0xb9babc, metalness: 0.75, roughness: 0.42, envMapIntensity: 0.9 });
@@ -2119,17 +2137,13 @@ function makeLaptop() {
   // Lid: turns about the back edge
   const lid = new THREE.Group(); lid.position.set(0, BASE + 0.03, -LD / 2); g.add(lid);
   const shell = new THREE.Mesh(body(LID, 0.12), alu); shell.position.z = LD / 2; lid.add(shell);
-  // The G, polished black, standing a hair proud of the lid
+  // The G, polished black, standing a hair proud of the lid. Its face is treated as very slightly domed, so reflections slide across it as you move round
   const shapes = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="${G_PATH}"/></svg>`).paths.flatMap((p) => SVGLoader.createShapes(p));
   const lg = new THREE.ExtrudeGeometry(shapes, { depth: 2, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.8, bevelOffset: -0.8, bevelSegments: 2, curveSegments: 10 });
   lg.computeBoundingBox(); const bb = lg.boundingBox, k = 3.1 / (bb.max.y - bb.min.y);
   lg.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -bb.min.z); lg.scale(k, k, 0.016); lg.rotateX(Math.PI / 2);
-  const gc2 = document.createElement('canvas'); gc2.width = gc2.height = 512; { const c = gc2.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512);
-    const sheen = c.createLinearGradient(0, 0, 0, 512); sheen.addColorStop(0, '#5a5e60'); sheen.addColorStop(0.5, '#141516'); sheen.addColorStop(1, '#000'); c.fillStyle = sheen; c.fillRect(0, 0, 512, 512);
-    c.fillStyle = 'rgba(255,255,255,.62)'; c.beginPath(); c.moveTo(150, 0); c.lineTo(262, 0); c.lineTo(122, 512); c.lineTo(10, 512); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.34)'; c.beginPath(); c.moveTo(292, 0); c.lineTo(326, 0); c.lineTo(186, 512); c.lineTo(152, 512); c.fill(); }
-  const gloss = tex(gc2); { const p = lg.attributes.position, uv = lg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 4.7 + 0.5, 0.5 - p.getZ(i) / 3.4); }
-  const logo = new THREE.Mesh(lg, new THREE.MeshPhysicalMaterial({ color: 0x0c0c0d, metalness: 0.2, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, emissive: 0xffffff, emissiveMap: gloss, emissiveIntensity: 0.62 }));
+  { const a = lg.attributes.position, n = lg.attributes.normal; for (let i = 0; i < a.count; i++) if (Math.abs(n.getY(i)) > 0.99) { const x = a.getX(i) * 0.085, z = a.getZ(i) * 0.085, l = Math.hypot(x, 1, z); n.setXYZ(i, x / l, 1 / l, z / l); } }
+  const logo = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xa4a4a6, envMap: studioCube(), toneMapped: false }));
   logo.position.set(0, LID + 0.05, LD / 2); lid.add(logo);
   // Screen side: black glass to the edges, then the display
   const face = new THREE.Group(); face.rotation.x = Math.PI / 2; face.position.set(0, -0.004, LD / 2); lid.add(face); inside.push(face);   // x right, y up the screen, z out of it
@@ -2146,7 +2160,7 @@ function makeLaptop() {
   wrap.userData.tick = (dt) => {
     if (laptopP > 0 || laptopTarget) { crack = 0; showInside(true); return; }
     const t = hoverProp && hoverProp.obj === wrap && !laptopTarget ? 0.2 : 0; showInside(t > 0 || crack > 0.002); if (t) loadStill(); if (Math.abs(t - crack) < 0.0005) return;
-    crack += (t - crack) * Math.min(1, dt * 7); lid.rotation.x = -crack; gloss.offset.x = -crack * 1.1; poke();
+    crack += (t - crack) * Math.min(1, dt * 7); lid.rotation.x = -crack; poke();
   };
   return wrap;
 }
