@@ -2023,6 +2023,87 @@ function phoneTick(dt) {
 
 /* ---------- The laptop: closed on the desk with the G on its lid. Click it and it opens where it sits, while the camera drops down and moves in as if you'd sat in front of it. The screen shows a still from Who Killed the Brief?; click that to play it in a new tab ---------- */
 const LT = { W: 30.4, D: 21.5, BASE: 0.78, LID: 0.36, R: 1.15, OPEN: 1.95, SW: 29.3, SH: 18.9 };   // a real 13-inch MacBook Air, in cm; the screen is SW x SH
+/* The keyboard: a UK MacBook layout. Each row is 14.5 key-widths across. One canvas holds the light coming up round the keys, another the printing on top. */
+const KB = { W: 27.4, H: 10.2, U: 27 / 14.5, V: 1.68, GAP: 0.24, PX: 74 };
+function keyboardKeys() {
+  const { U, V, GAP } = KB, out = [], x0 = -7.25 * U, y0 = -3 * V, g = GAP / 2;
+  const add = (x, row, w, label, h = 1, dy = 0) => out.push({ x0: x0 + x * U + g, x1: x0 + (x + w) * U - g, y0: y0 + (row + dy) * V + g, y1: y0 + (row + dy + h) * V - g, label });
+  const row = (n, list) => { let x = 0; for (const [label, w = 1] of list) { if (label !== null) add(x, n, w, label); x += w; } };
+  const one = (s) => s.split(' ').map((k) => [k]);
+  row(0, [['esc', 1.5], ...['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12'].map((k) => [k]), ['touch']]);
+  row(1, [...one('±§ !1 @2 £3 $4 %5 ^6 &7 *8 (9 )0 _- +='), ['delete', 1.5]]);
+  row(2, [['tab', 1.5], ...one('Q W E R T Y U I O P {[ }]'), [null, 1]]);
+  row(3, [['caps lock', 1.75], ...one('A S D F G H J K L :; "\' |\\'), [null, 0.75]]);
+  row(4, [['shift', 1.25], ...one('~` Z X C V B N M <, >. ?/'), ['shift ', 2.25]]);
+  row(5, [['fn'], ['control'], ['option'], ['command', 1.25], ['', 5], ['command ', 1.25], ['option ']]);
+  add(11.5, 5, 1, 'left', 0.5, 0.5); add(12.5, 5, 1, 'up', 0.5, 0); add(12.5, 5, 1, 'down', 0.5, 0.5); add(13.5, 5, 1, 'right', 0.5, 0.5);
+  const R = x0 + 14.5 * U - g, a = R - U + GAP, b = R - 0.75 * U + GAP, t = y0 + 2 * V + g, m = y0 + 3 * V - g, e = y0 + 4 * V - g;
+  out.push({ x0: a, x1: R, y0: t, y1: e, label: 'return', poly: [[a, t], [R, t], [R, e], [b, e], [b, m], [a, m]] });   // the tall UK return key
+  return out;
+}
+function keyOutline(c, k, rad) {   // works on a canvas and on a THREE.Shape
+  const P = k.poly || [[k.x0, k.y0], [k.x1, k.y0], [k.x1, k.y1], [k.x0, k.y1]], n = P.length;
+  const to = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), q = Math.min(rad, d / 2) / d; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; };
+  P.forEach((v, i) => { const s = to(v, P[(i + n - 1) % n]), e = to(v, P[(i + 1) % n]); if (i) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); c.quadraticCurveTo(v[0], v[1], e[0], e[1]); });
+  c.closePath();
+}
+function keyIcon(g, id, x, y, s) {   // small line drawings, s = half their size
+  const L = (...a) => { g.beginPath(); a.forEach(([X, Y], i) => (i ? g.lineTo(x + X * s, y + Y * s) : g.moveTo(x + X * s, y + Y * s))); };
+  const O = (X, Y, q, a = 0, b = Math.PI * 2) => { g.beginPath(); g.arc(x + X * s, y + Y * s, q * s, a, b); };
+  const tri = (X, d, w = 0.8) => { L([X, -0.6], [X + d * w, 0], [X, 0.6]); g.closePath(); g.fill(); };
+  const spk = () => { L([-1, -0.3], [-0.6, -0.3], [-0.1, -0.75], [-0.1, 0.75], [-0.6, 0.3], [-1, 0.3]); g.closePath(); g.fill(); };
+  const sun = (q, l) => { O(0, 0, q); g.stroke(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a), d = Math.sin(a); L([c * (q + 0.25), d * (q + 0.25)], [c * (q + 0.25 + l), d * (q + 0.25 + l)]); g.stroke(); } };
+  ({ F1: () => sun(0.32, 0.1), F2: () => sun(0.42, 0.32),
+    F3: () => { for (const [X, Y, w, h] of [[-1, -0.7, 0.85, 0.6], [0.05, -0.7, 0.95, 0.9], [-1, 0.1, 0.85, 0.6], [0.05, 0.4, 0.95, 0.35]]) g.strokeRect(x + X * s, y + Y * s, w * s, h * s); },
+    F4: () => { O(-0.15, -0.15, 0.6); g.stroke(); L([0.3, 0.3], [0.85, 0.85]); g.stroke(); },
+    F5: () => { g.beginPath(); g.roundRect(x - 0.3 * s, y - 0.95 * s, 0.6 * s, 1.15 * s, 0.3 * s); g.stroke(); O(0, -0.1, 0.62, 0.1, Math.PI - 0.1); g.stroke(); L([0, 0.55], [0, 0.95]); g.stroke(); },
+    F6: () => { g.beginPath(); g.arc(x, y, 0.8 * s, 0.1, Math.PI * 1.4); g.arc(x + 0.3 * s, y - 0.32 * s, 0.62 * s, Math.PI * 1.15, 0.45, true); g.closePath(); g.stroke(); },
+    F7: () => { tri(0, -1, 0.9); tri(0.9, -1, 0.9); }, F8: () => { tri(-1, 1, 1); L([0.3, -0.6], [0.3, 0.6]); g.stroke(); L([0.75, -0.6], [0.75, 0.6]); g.stroke(); }, F9: () => { tri(-0.9, 1, 0.9); tri(0, 1, 0.9); },
+    F10: () => { spk(); L([0.25, -0.35], [0.95, 0.35]); g.stroke(); L([0.95, -0.35], [0.25, 0.35]); g.stroke(); }, F11: () => { spk(); O(-0.05, 0, 0.5, -0.8, 0.8); g.stroke(); }, F12: () => { spk(); for (const q of [0.45, 0.8, 1.15]) { O(-0.1, 0, q, -0.8, 0.8); g.stroke(); } },
+    command: () => { const a = 0.34, q = 0.27; g.strokeRect(x - a * s, y - a * s, 2 * a * s, 2 * a * s); for (const [X, Y, t] of [[-1, -1, 0.5], [1, -1, 1], [1, 1, 1.5], [-1, 1, 0]]) { O(X * (a + q), Y * (a + q), q, 0, Math.PI * 2); g.stroke(); } },
+    option: () => { L([-0.9, -0.55], [-0.35, -0.55], [0.35, 0.55], [0.9, 0.55]); g.stroke(); L([0.2, -0.55], [0.9, -0.55]); g.stroke(); }, control: () => { L([-0.6, 0.2], [0, -0.45], [0.6, 0.2]); g.stroke(); },
+    fn: () => { O(0, 0, 0.8); g.stroke(); g.beginPath(); g.ellipse(x, y, 0.36 * s, 0.8 * s, 0, 0, Math.PI * 2); g.stroke(); L([-0.8, 0], [0.8, 0]); g.stroke(); },
+    left: () => tri(0.4, -1), right: () => tri(-0.4, 1), up: () => { L([-0.6, 0.4], [0, -0.4], [0.6, 0.4]); g.closePath(); g.fill(); }, down: () => { L([-0.6, -0.4], [0, 0.4], [0.6, -0.4]); g.closePath(); g.fill(); },
+  })[id]?.();
+}
+function makeKeyboard(keyMat) {
+  const { W, H } = KB, keys = keyboardKeys(), group = new THREE.Group();
+  const PX = KB.PX, GP = PX / 2;                          // the glow is soft, so half the detail is plenty
+  const sheet = (PX) => { const c = document.createElement('canvas'); c.width = Math.round(W * PX); c.height = Math.round(H * PX); const g = c.getContext('2d'); g.scale(PX, PX); g.translate(W / 2, H / 2); return [c, g]; };
+  // Light under the keys: brightest right at each edge, gone by the middle of the gap's surroundings
+  const [lc, l] = sheet(GP); l.fillStyle = '#0b0b0c'; l.fillRect(-W / 2, -H / 2, W, H);
+  l.shadowColor = 'rgba(226,234,255,.95)'; l.fillStyle = 'rgba(214,224,248,.9)';
+  for (const blur of [0.5, 0.16]) { l.shadowBlur = blur * GP; for (const k of keys) { l.beginPath(); keyOutline(l, k, 0.2); l.fill(); } }
+  // Printing
+  const [pc, g] = sheet(PX); g.fillStyle = g.strokeStyle = '#f4f6fb'; g.shadowColor = 'rgba(214,226,255,.75)'; g.shadowBlur = 0.12 * PX; g.lineJoin = g.lineCap = 'round'; g.textBaseline = 'middle';
+  const say = (t, x, y, size, align = 'center', w = 500) => { g.font = `${w} ${size}px Archivo, Arial, sans-serif`; g.textAlign = align; g.fillText(t, x, y); };
+  for (const k of keys) {
+    const id = k.label.trim(), right = k.label !== id, cx = (k.x0 + k.x1) / 2, cy = (k.y0 + k.y1) / 2, L = k.x0 + 0.2, R = k.x1 - 0.2, B = k.y1 - 0.3; g.lineWidth = 0.055;
+    if (!id) continue;
+    if (/^F\d/.test(id)) { keyIcon(g, id, cx, cy - 0.2, 0.27); say(id, cx, k.y1 - 0.26, 0.27); }
+    else if (id === 'touch') { g.globalAlpha = 0.35; g.beginPath(); g.arc(cx, cy, 0.5, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; }
+    else if (/^(control|option|command)$/.test(id)) { keyIcon(g, id, right ? L + 0.24 : R - 0.24, k.y0 + 0.42, 0.25); say(id, right ? L : R, B, 0.3, right ? 'left' : 'right'); }
+    else if (id === 'fn') { say('fn', R, k.y0 + 0.4, 0.34, 'right'); keyIcon(g, id, L + 0.22, B - 0.02, 0.24); }
+    else if (/^(left|right|up|down)$/.test(id)) keyIcon(g, id, cx, cy, 0.26);
+    else if (/^(esc|tab|caps lock)$/.test(id) || (id === 'shift' && !right)) say(id, L, B, 0.34, 'left');
+    else if (/^(delete|return|shift)$/.test(id)) say(id, R, B, 0.34, 'right');
+    else if (id.length === 2) { say(id[0], cx, cy - 0.33, 0.46); say(id[1], cx, cy + 0.33, 0.46); }
+    else say(id, cx, cy + 0.02, 0.68);
+  }
+  const flat = (canvas, y, mat) => { const s = new THREE.ShapeGeometry(rr(-W / 2, -H / 2, W / 2, H / 2, 0.4), 10), a = s.attributes.position, uv = s.attributes.uv; for (let i = 0; i < a.count; i++) uv.setXY(i, a.getX(i) / W + 0.5, a.getY(i) / H + 0.5);
+    s.rotateX(-Math.PI / 2); mat.map = tex(canvas); renderer.initTexture(mat.map); const m = new THREE.Mesh(s, mat); m.position.y = y; group.add(m); return m; };
+  const light = flat(lc, 0, new THREE.MeshBasicMaterial({ toneMapped: false }));
+  // Key caps, as one mesh
+  const parts = keys.map((k) => { const s = new THREE.Shape(); keyOutline(s, k, 0.2); const q = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelOffset: -0.02, bevelSegments: 1, curveSegments: 3 }); return q; });
+  const n = parts.reduce((t, q) => t + q.attributes.position.count, 0), pos = new Float32Array(n * 3); let o = 0;
+  for (const q of parts) { const a = q.attributes.position; for (let i = 0; i < a.count; i++) { pos[o++] = a.getX(i); pos[o++] = a.getZ(i); pos[o++] = a.getY(i); } q.dispose(); }
+  for (let i = 0; i < pos.length; i += 9) for (let j = 0; j < 3; j++) { const t = pos[i + 3 + j]; pos[i + 3 + j] = pos[i + 6 + j]; pos[i + 6 + j] = t; }   // swapping two axes turned the faces inside out
+  const caps = new THREE.BufferGeometry(); caps.setAttribute('position', new THREE.BufferAttribute(pos, 3)); caps.computeVertexNormals();
+  const cm = new THREE.Mesh(caps, keyMat); cm.receiveShadow = true; cm.position.y = 0.03; group.add(cm);
+  const print = flat(pc, 0.128, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
+  group.userData.glow = (v) => { light.material.color.setScalar(0.12 + 0.88 * v); print.material.opacity = 0.45 + 0.55 * v; };
+  return group;
+}
 function makeLaptop() {
   const g = new THREE.Group(), { W: LW, D: LD, BASE, LID, R: LR, SW, SH } = LT;
   const alu = new THREE.MeshStandardMaterial({ color: 0xb9babc, metalness: 0.75, roughness: 0.42, envMapIntensity: 0.9 });
@@ -2032,13 +2113,8 @@ function makeLaptop() {
   const inside = [];                                      // keys, trackpad and screen: only drawn while the lid is off the base
   g.add(new THREE.Mesh(body(BASE, 0.14), alu));
   const plate = (w, d, r, y, z, mat) => { const p = new THREE.ShapeGeometry(rr(-w / 2, -d / 2, w / 2, d / 2, r), 12); p.rotateX(-Math.PI / 2); const m = new THREE.Mesh(p, mat); m.position.set(0, y, z); inside.push(m); g.add(m); return m; };
-  plate(27.4, 10.2, 0.4, BASE + 0.004, -3.5, new THREE.MeshStandardMaterial({ color: 0x8d8e90, metalness: 0.5, roughness: 0.6 }));   // keyboard well
   plate(12.6, 7.8, 0.45, BASE + 0.004, 6.1, new THREE.MeshStandardMaterial({ color: 0xa9aaac, metalness: 0.6, roughness: 0.3 }));       // trackpad
-  const keys = [], U = 1.9;                               // five rows of square keys, then a bottom row with the space bar
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) keys.push([(c - 6.5) * U, -7.6 + r * 1.68, 1]);
-  for (const [x, w] of [[-12.35, 1], [-10.45, 1], [-8.55, 1], [-6.45, 1.2], [0, 5.5], [6.45, 1.2], [8.55, 1], [10.45, 1], [12.35, 1]]) keys.push([x, 0.8, w]);
-  const km = new THREE.InstancedMesh(new THREE.BoxGeometry(1.66, 0.08, 1.46), keyMat, keys.length), kd = new THREE.Object3D();
-  keys.forEach(([x, z, w], i) => { kd.position.set(x, BASE + 0.03, z); kd.scale.set(w, 1, 1); kd.updateMatrix(); km.setMatrixAt(i, kd.matrix); }); inside.push(km); g.add(km);
+  const kb = new THREE.Group(); kb.position.set(0, BASE + 0.004, -3.5); inside.push(kb); g.add(kb);
   const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, LW * 0.76, 16), black); hinge.rotation.z = Math.PI / 2; hinge.position.set(0, BASE - 0.02, -LD / 2 + 0.24); g.add(hinge);
   // Lid: turns about the back edge
   const lid = new THREE.Group(); lid.position.set(0, BASE + 0.03, -LD / 2); g.add(lid);
@@ -2059,8 +2135,8 @@ function makeLaptop() {
   const face = new THREE.Group(); face.rotation.x = Math.PI / 2; face.position.set(0, -0.004, LD / 2); lid.add(face); inside.push(face);   // x right, y up the screen, z out of it
   face.add(new THREE.Mesh(new THREE.ShapeGeometry(rr(-LW / 2 + 0.12, -LD / 2 + 0.12, LW / 2 - 0.12, LD / 2 - 0.12, LR - 0.12), 16), black));
   const st = new THREE.Texture(); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = maxAniso;
-  let asked = false;                                      // the still is fetched once the desk is up, or as soon as you go for the laptop
-  const loadStill = () => { if (asked) return; asked = true; new THREE.ImageLoader().load('assets/projects/brief-street.webp', (im) => { st.image = im; st.needsUpdate = true; poke(); }); };
+  let asked = false;                                      // the still and the keyboard are made once the desk is up, or as soon as you go for the laptop
+  const loadStill = () => { if (asked) return; asked = true; const k = makeKeyboard(keyMat); k.userData.glow(0); kb.add(k); wrap.userData.glow = k.userData.glow; new THREE.ImageLoader().load('assets/projects/brief-street.webp', (im) => { st.image = im; st.needsUpdate = true; poke(); }); };
   const display = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: st, toneMapped: false }));
   display.position.set(0, LD / 2 - 0.85 - SH / 2, 0.006); face.add(display);
   const wrap = new THREE.Group(); wrap.add(g); wrap.userData.wobbleScale = 0.07;
@@ -2082,11 +2158,11 @@ const _lx = new THREE.Vector3(1, 0, 0), _lc = new THREE.Vector3(), _ln = new THR
 // Where the camera ends up: square on to the open screen, a little low in the frame so the keys show underneath
 function laptopView() {
   const small = laptopSmall(), t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));   // how much is visible, per unit of distance
-  const D = Math.max(LT.SH / ((small ? 0.8 : 0.64) * t), LT.SW / ((small ? 0.92 : 0.8) * t * camera.aspect)), h = laptopProp.holder;
+  const D = Math.max(LT.SH / ((small ? 0.8 : 0.6) * t), LT.SW / ((small ? 0.92 : 0.8) * t * camera.aspect)), h = laptopProp.holder;
   const local = (v, dir) => (dir ? v.applyQuaternion(h.quaternion) : v.applyQuaternion(h.quaternion).add(h.position).add(_lc.set(0, laptopProp.obj.position.y, 0)));
   const mid = local(new THREE.Vector3(0, 0, LT.D - 0.85 - LT.SH / 2).applyAxisAngle(_lx, -LT.OPEN).add(_ln.set(0, LT.BASE + 0.03, -LT.D / 2)));
   const out = local(_ln.set(0, -1, 0).applyAxisAngle(_lx, -LT.OPEN), true), up = local(_lu.set(0, 0, 1).applyAxisAngle(_lx, -LT.OPEN), true);
-  const target = mid.addScaledVector(up, -(small ? 0.02 : 0.05) * D * t);
+  const target = mid.addScaledVector(up, -(small ? 0.02 : 0.1) * D * t);
   return { target, off: new THREE.Spherical().setFromVector3(out.multiplyScalar(D)) };
 }
 function openLaptop() {
@@ -2109,7 +2185,7 @@ function poseLaptop() {
   _sph.set(THREE.MathUtils.lerp(a.off.radius, to.off.radius, f), THREE.MathUtils.lerp(a.off.phi, to.off.phi, f), a.off.theta + turn * f);
   camera.position.setFromSpherical(_sph).add(_lc); camera.lookAt(_lc); camera.updateMatrixWorld();
   const o = ease(Math.max(0, Math.min(1, laptopP / 0.8)));   // the lid leads, so the screen is facing you as you arrive
-  laptopProp.obj.userData.lid.rotation.x = a.lid * (1 - o) - LT.OPEN * o;
+  laptopProp.obj.userData.lid.rotation.x = a.lid * (1 - o) - LT.OPEN * o; laptopProp.obj.userData.glow?.(o * o);
 }
 function laptopTick(dt) {
   if (laptopP !== laptopTarget) {
@@ -3452,6 +3528,6 @@ window.__walletReady = true;
 })();
 addEventListener('pageshow', (e) => { if (e.persisted) try { sessionStorage.removeItem('wcv-return'); } catch (_) {} });   // restored as it was, nothing to do
 window.__wallet = { openLaptop, closeLaptop, state: () => ({ laptopP, laptopTarget, phoneP, phoneTarget, openVal, openTarget, active: !!active }), phoneNow: (step) => { openPhone(); phoneP = 1; posePhone(); placePhoneUI(); resetPhoneScreen(); phoneUI.classList.add('on'); if (step) phoneUI.dataset.step = step; }, holdP: (v) => { if (active) { active.dir = 0; active.p = v; poseActive(); } }, props, jiggleAll: () => props.forEach(jiggle), openNow: (v = 1) => { openVal = openTarget = v; applyOpen(); }, setOpen, pull: (id) => pull(ITEMS.find((i) => i.id === id)), putBack, camera, controls, ITEMS, scratchCard, THREE }; // handle for automated checks
-shadersReady.finally(() => { requestAnimationFrame(frame); if (laptopProp) setTimeout(laptopProp.obj.userData.loadStill, 6000); });
+shadersReady.finally(() => { requestAnimationFrame(frame); if (laptopProp) setTimeout(() => (window.requestIdleCallback || setTimeout)(laptopProp.obj.userData.loadStill), 6000); });
 setTimeout(() => $('#veil').classList.add('gone'), 150);
 </script>
