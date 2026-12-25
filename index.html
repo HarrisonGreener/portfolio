@@ -135,6 +135,23 @@ body.logo-over .brand .logo:hover path{stroke:var(--ink)}
   --hand-grab:image-set(url("assets/cursor/hand-grab.png") 1x,url("assets/cursor/hand-grab@2x.png") 2x) 9 8,url("assets/cursor/hand-grab.png") 9 8,grab}
 html,body,canvas{cursor:var(--hand-point)}
 canvas.can-grab{cursor:var(--hand-grab)}
+/* the laptop: a link laid over the 3D screen, which shows a still from the game */
+.lap-ui{position:fixed;z-index:12;display:grid;place-items:center;box-sizing:border-box;cursor:var(--hand-point);opacity:0;pointer-events:none;transition:opacity .25s ease;text-decoration:none}
+.lap-ui.on{opacity:1;pointer-events:auto}
+.lap-ui span{padding:17px 28px;border-radius:999px;background:#73956F;color:#1F1F1F;font:800 18px/1 Archivo,Arial,sans-serif;font-stretch:118%;letter-spacing:-.005em;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:background .25s ease,transform .3s cubic-bezier(.3,1.6,.5,1)}
+.lap-ui:hover span{background:#F2F2F0;transform:translateY(-2px) rotate(-1.5deg) scale(1.05)}
+.lap-ui:active span{transform:scale(.95)}
+.lap-ui:focus-visible{outline:3px solid #73956F;outline-offset:3px}
+.lap-bar{position:fixed;z-index:13;top:max(8px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .25s ease}
+.lap-bar.on{opacity:1;pointer-events:auto}
+.lap-bar button,.lap-key{all:unset;box-sizing:border-box;cursor:var(--hand-point);height:36px;padding:0 16px;border-radius:18px;background:#F2F2F0;color:#1F1F1F;font:700 14px/36px Archivo,Arial,sans-serif}
+.lap-bar button:hover{background:#73956F}
+.lap-bar button:focus-visible,.lap-key:focus-visible{outline:2px solid #73956F;outline-offset:2px}
+.lap-key{position:fixed;z-index:12;left:50%;bottom:90px;transform:translateX(-50%);background:#1F1F1F;color:#F2F2F0}
+.lap-key:not(:focus-visible){opacity:0;pointer-events:none}
+.brand,.quick,.menu-btn{transition:opacity .3s ease}
+body.laptop-out .brand,body.laptop-out .quick,body.laptop-out .menu-btn,body.laptop-out .lap-key{opacity:0;pointer-events:none;visibility:hidden}
+@media (prefers-reduced-motion:reduce){.lap-ui,.lap-ui span,.lap-bar{transition:none}}
 /* the 3D phone shows the same lock screen while it lifts, so the overlay simply takes over once it has arrived */
 .phone-ui{position:fixed;z-index:6;overflow:hidden;color:#F2F2F0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:-.02em;
   background:radial-gradient(120% 70% at 75% 18%,rgba(115,149,111,.45),rgba(115,149,111,0) 60%),linear-gradient(#2a2a2a,#141414);
@@ -294,14 +311,22 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 .mi-line .w{display:inline-block;opacity:.16;transition:opacity .5s ease,color .25s ease,transform .45s cubic-bezier(.3,1.7,.45,1)}.mi-line .w.lit{opacity:1}
 @media (hover:hover){.mi-line .w:hover{color:transparent;background:radial-gradient(circle var(--dr,0px) at var(--dx,-999px) var(--dy,-999px),var(--green) 99.4%,transparent 100%),radial-gradient(circle var(--or,0px) at var(--ox,-999px) var(--oy,-999px),var(--green) 99.4%,var(--paper) 100%);-webkit-background-clip:text;background-clip:text;opacity:1;transform:translateY(-.09em);transition:opacity .2s ease,color .15s ease,transform .3s cubic-bezier(.3,1.7,.45,1)}}
 /* Phone notice: shown once per visit on small touch screens */
-.desk-note{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgba(31,31,31,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:var(--display);animation:dnFade .4s ease both}
+.desk-note{position:fixed;inset:0;z-index:9999;overflow:auto;display:flex;background:#1F1F1F;color:#F2F2F0;font-family:Archivo,Arial,sans-serif;animation:dnUp .8s cubic-bezier(.16,.8,.2,1) both}
 .desk-note[hidden]{display:none}
-.dn-card{width:min(420px,100%);box-sizing:border-box;background:var(--green);color:var(--ink);border-radius:22px;padding:28px 24px 24px;animation:dnUp .6s cubic-bezier(.16,.8,.2,1) both}
-.dn-ico{width:56px;height:auto;display:block;margin-bottom:14px}
-.dn-card h2{margin:0 0 10px;font-size:30px;line-height:1;letter-spacing:-.03em}
-.dn-card p{margin:0 0 20px;font-size:16px;line-height:1.45}
+.dn-card{width:min(460px,100%);box-sizing:border-box;margin:auto;padding:max(28px,env(safe-area-inset-top,0px)) 24px max(28px,env(safe-area-inset-bottom,0px))}
+.dn-lap{width:100%;margin:0 0 clamp(28px,6svh,52px);perspective:900px}
+.dn-lid{position:relative;width:84%;margin:0 auto;aspect-ratio:16/10;box-sizing:border-box;padding:2.2%;border-radius:14px 14px 0 0;background:#0b0b0c;box-shadow:0 0 0 1.5px #8d8e90;transform-origin:50% 100%;animation:dnOpen 1.2s cubic-bezier(.3,.9,.3,1) .35s both}
+.dn-lid img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%;border-radius:6px 6px 0 0}
+.dn-base{height:13px;border-radius:2px 2px 14px 14px;background:linear-gradient(#d2d3d4,#8d8e90);position:relative}
+.dn-base::after{content:"";position:absolute;left:50%;top:0;width:18%;height:5px;transform:translateX(-50%);border-radius:0 0 6px 6px;background:#7b7c7e}
+.dn-card h2{margin:0 0 14px;font-size:clamp(36px,11.2vw,54px);font-weight:900;font-stretch:118%;line-height:.94;letter-spacing:-.04em;text-wrap:balance}
+.dn-card h2 span{color:#73956F}
+.dn-card p{margin:0 0 26px;font-size:18px;font-weight:500;line-height:1.4}
 .dn-btns{display:flex;flex-wrap:wrap;gap:10px}
-.dn-btns .mp-btn{font-size:15px;padding:12px 18px}
+.dn-btns .mp-btn{background:#73956F;color:#1F1F1F}
+.dn-btns .mp-btn.ghost{background:none;color:#F2F2F0;box-shadow:inset 0 0 0 2px #F2F2F0}
+@keyframes dnOpen{from{transform:rotateX(-88deg)}to{transform:none}}
+@media (max-height:520px) and (orientation:landscape){.dn-card{width:min(820px,100%);display:grid;grid-template-columns:1fr 1.15fr;column-gap:32px;align-content:center}.dn-lap{grid-row:1/4;align-self:center;margin:0}.dn-card h2{font-size:32px}.dn-card p{margin-bottom:16px}}
 @keyframes dnFade{from{opacity:0}}@keyframes dnUp{from{opacity:0;transform:translateY(40px)}}
 /* Page scrollbar: a slim line down the left that fills as you go; drag or click it to move through the page */
 .menu{scrollbar-width:none}.menu::-webkit-scrollbar{display:none}
@@ -767,6 +792,9 @@ body.menu-on .quick{opacity:0;pointer-events:none}
     </article>
   </div>
 </div>
+<button type="button" class="lap-key" id="lapKey">Play a game</button>
+<a class="lap-ui" id="lapUI" href="brief/" target="_blank" rel="noopener" aria-label="Play Who Killed the Brief?, a detective game. Opens in a new tab" inert><span>Play the game</span></a>
+<div class="lap-bar" id="lapBar" inert><button type="button" id="lapClose">Close laptop</button></div>
 <div class="phone-ui" id="phoneUI" role="dialog" aria-label="Message Harry" data-step="lock">
   <div class="pu-status"><span class="pu-clock" data-clock>00:00</span><i class="pu-pill"></i>
     <span class="pu-icons" aria-hidden="true"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.6"/><rect x="23.5" y="4" width="2" height="4" rx="1" opacity=".5"/></svg></span></div>
@@ -834,9 +862,9 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 
 <div class="desk-note" id="deskNote" role="dialog" aria-modal="true" aria-labelledby="deskNoteT" hidden>
   <div class="dn-card">
-    <svg class="dn-ico" viewBox="0 0 64 44" aria-hidden="true"><rect x="8" y="3" width="48" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="M2 39h60" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
-    <h2 id="deskNoteT">Best on a computer</h2>
-    <p>This portfolio is built around a 3D wallet, a mini game and scroll animations. It works on your phone, but it looks its best on a bigger screen.</p>
+    <div class="dn-lap" aria-hidden="true"><div class="dn-lid"><img src="making-of/img/s-open.jpg" alt="" loading="lazy" decoding="async"></div><div class="dn-base"></div></div>
+    <h2 id="deskNoteT">This portfolio is built for <span>web.</span></h2>
+    <p>It looks better on a computer.</p>
     <div class="dn-btns"><button type="button" class="mp-btn" id="deskNoteGo">Continue anyway</button><button type="button" class="mp-btn ghost" id="deskNoteCopy">Copy link for later</button></div>
   </div>
 </div>
@@ -844,6 +872,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 
 /* ---------- Real-world sizes, in centimetres ---------- */
 const W = 8.2;        // one half's width (x), measured from the product photo
@@ -906,6 +935,7 @@ const ITEMS = [
 
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPEED = reduceMotion ? 0.35 : 1;
+const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;   // phones: no laptop, as the game needs a computer
 const $ = (s) => document.querySelector(s);
 
 /* ---------- Renderer, scene, camera ---------- */
@@ -958,12 +988,13 @@ controls.minDistance = 16;
 controls.maxDistance = 90;
 
 const VIEW_DIR = new THREE.Vector3(0, 31, 21).normalize();
-let restDist = 40, intro = null;   // intro: the page opens zoomed out on the whole desk, then drifts in to the wallet
+let restDist = 40, intro = null;   // intro: the page opens on the whole desk, then moves in and down to the wallet
+const REST_Z = PHONE ? 0 : -6.2, WIDE_Z = PHONE ? 0 : -8.8;   // where the camera looks along the desk: at rest, and in the opening view
 function fitCamera() {
   const halfFov = THREE.MathUtils.degToRad(camera.fov / 2);
-  const needW = 36 / (2 * Math.tan(halfFov) * camera.aspect);
+  const needW = (PHONE ? 36 : 27) / (2 * Math.tan(halfFov) * camera.aspect);
   const needH = 23 / (2 * Math.tan(halfFov));
-  const d = Math.max(40, needW, needH);
+  const d = Math.max(PHONE ? 40 : 52, needW, needH);
   controls.maxDistance = Math.max(90, d * 1.6); restDist = d;
   camera.position.copy(controls.target).addScaledVector(VIEW_DIR, d);
   camera.lookAt(controls.target);
@@ -975,7 +1006,7 @@ const sun = new THREE.DirectionalLight(0xf6f4ef, 2.1);
 sun.position.set(-14, 30, -12);
 sun.castShadow = true;
 sun.shadow.mapSize.set(LOW_END ? 1024 : 2048, LOW_END ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, near: 1, far: 90 });
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 34, bottom: -24, near: 1, far: 100 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
 scene.add(sun);
@@ -1876,9 +1907,9 @@ function addProp(obj, x, z, rotY, name = '') {
   holder.add(obj); scene.add(holder);
   const corners = restCorners(obj); props.push({ holder, obj, name, wobble: 0, corners, rest: minYAfter(corners, new THREE.Quaternion(), new THREE.Vector3()) });
 }
-addProp(makeKeys(), -14.8, 2.0, 2.16, 'Keys');
-addProp((() => { const m = makePen(); m.scale.setScalar(0.97); return m; })(), 7.2, 8.6, -0.2, 'Pen');
-addProp((() => { const m = makeMug(); m.scale.setScalar(1.45); return m; })(), 13.6, -7.6, 0.4, 'Cup of tea');
+addProp(makeKeys(), ...(PHONE ? [-14.8, 2.0] : [15.2, 7]), 2.16, 'Keys');
+addProp((() => { const m = makePen(); m.scale.setScalar(PHONE ? 0.97 : 1); return m; })(), ...(PHONE ? [7.2, 8.6, -0.2] : [-20.4, -1.2, 1.5]), 'Pen');
+addProp((() => { const m = makeMug(); m.scale.setScalar(1.45); return m; })(), ...(PHONE ? [13.6, -7.6] : [19.4, -6.4]), 0.4, 'Cup of tea');
 
 /* ---------- The phone: the contact section. Click it and it comes up to you with a message form on screen. ---------- */
 const PH = { W: 7.15, L: 14.67, T: 0.74, R: 1.0, INSET: 0.2 };   // a modern 6.1-inch phone, in cm
@@ -1930,7 +1961,7 @@ function makePhone() {
   }
   return g;
 }
-addProp(makePhone(), -8.4, -12.2, -1.42, 'Phone');
+addProp(makePhone(), ...(PHONE ? [-8.4, -12.2, -1.42] : [-13.6, -1.4, 0.1]), 'Phone');
 const phoneProp = props[props.length - 1];
 let phoneP = 0, phoneTarget = 0, phoneHome = null;
 const _pq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);   // screen to face you, top of the phone up
@@ -1943,7 +1974,7 @@ function phonePose() {
   return { pos, quat: q.clone().multiply(_pq), scale: s };
 }
 function openPhone() { gc('wallet/phone', 'Wallet: phone');
-  if (phoneTarget === 1 || active) return;
+  if (phoneTarget === 1 || active || laptopTarget || laptopP > 0) return;
   if (phoneP === 0) phoneHome = { pos: phoneProp.holder.position.clone(), quat: phoneProp.holder.quaternion.clone() };
   phoneProp.wobble = 0; phoneTarget = 1; controls.enabled = false; setHover(null);
   document.body.classList.add('item-out');
@@ -1982,6 +2013,112 @@ function phoneTick(dt) {
     if (phoneP === 0) { const h = phoneProp.holder; h.position.copy(phoneHome.pos); h.quaternion.copy(phoneHome.quat); h.scale.setScalar(1); backdrop.material.opacity = 0; controls.enabled = true; }
   } else if (phoneP === 1) { posePhone(); placePhoneUI(); }
 }
+
+/* ---------- The laptop: closed on the desk with the G on its lid. Click it and it comes up and opens on a still from Who Killed the Brief?; click that to play it in a new tab ---------- */
+const LT = { W: 30.4, D: 21.5, BASE: 0.78, LID: 0.36, R: 1.15, OPEN: 1.86, SW: 29.3, SH: 18.9 };   // a real 13-inch MacBook Air, in cm; the screen is SW x SH
+function makeLaptop() {
+  const g = new THREE.Group(), { W: LW, D: LD, BASE, LID, R: LR, SW, SH } = LT;
+  const alu = new THREE.MeshPhysicalMaterial({ color: 0xb9babc, metalness: 0.75, roughness: 0.42, envMapIntensity: 0.9 });
+  const black = new THREE.MeshStandardMaterial({ color: 0x070708, roughness: 0.55, envMapIntensity: 0.25 });
+  const keyMat = new THREE.MeshStandardMaterial({ color: 0x161617, roughness: 0.7 });
+  const body = (t, bev) => { const b = new THREE.ExtrudeGeometry(rr(-LW / 2, -LD / 2, LW / 2, LD / 2, LR), { depth: t - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelOffset: -bev, bevelSegments: 4, curveSegments: 20 }); b.translate(0, 0, bev); b.rotateX(-Math.PI / 2); return b; };
+  g.add(new THREE.Mesh(body(BASE, 0.14), alu));
+  const plate = (w, d, r, y, z, mat) => { const p = new THREE.ShapeGeometry(rr(-w / 2, -d / 2, w / 2, d / 2, r), 12); p.rotateX(-Math.PI / 2); const m = new THREE.Mesh(p, mat); m.position.set(0, y, z); g.add(m); return m; };
+  plate(27.4, 10.2, 0.4, BASE + 0.004, -3.5, new THREE.MeshStandardMaterial({ color: 0x8d8e90, metalness: 0.5, roughness: 0.6 }));   // keyboard well
+  plate(12.6, 7.8, 0.45, BASE + 0.004, 6.1, new THREE.MeshPhysicalMaterial({ color: 0xa9aaac, metalness: 0.6, roughness: 0.3 }));       // trackpad
+  const keys = [], U = 1.9;                               // five rows of square keys, then a bottom row with the space bar
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) keys.push([(c - 6.5) * U, -7.6 + r * 1.68, 1]);
+  for (const [x, w] of [[-12.35, 1], [-10.45, 1], [-8.55, 1], [-6.45, 1.2], [0, 5.5], [6.45, 1.2], [8.55, 1], [10.45, 1], [12.35, 1]]) keys.push([x, 0.8, w]);
+  const km = new THREE.InstancedMesh(new THREE.BoxGeometry(1.66, 0.08, 1.46), keyMat, keys.length), kd = new THREE.Object3D();
+  keys.forEach(([x, z, w], i) => { kd.position.set(x, BASE + 0.03, z); kd.scale.set(w, 1, 1); kd.updateMatrix(); km.setMatrixAt(i, kd.matrix); }); g.add(km);
+  const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, LW * 0.76, 16), black); hinge.rotation.z = Math.PI / 2; hinge.position.set(0, BASE - 0.02, -LD / 2 + 0.24); g.add(hinge);
+  // Lid: turns about the back edge
+  const lid = new THREE.Group(); lid.position.set(0, BASE + 0.03, -LD / 2); g.add(lid);
+  const shell = new THREE.Mesh(body(LID, 0.12), alu); shell.position.z = LD / 2; lid.add(shell);
+  // The G, polished black, standing a hair proud of the lid
+  const shapes = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="${G_PATH}"/></svg>`).paths.flatMap((p) => SVGLoader.createShapes(p));
+  const lg = new THREE.ExtrudeGeometry(shapes, { depth: 2, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.8, bevelOffset: -0.8, bevelSegments: 4, curveSegments: 24 });
+  lg.computeBoundingBox(); const bb = lg.boundingBox, k = 3.1 / (bb.max.y - bb.min.y);
+  lg.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -bb.min.z); lg.scale(k, k, 0.016); lg.rotateX(Math.PI / 2);
+  const gc2 = document.createElement('canvas'); gc2.width = gc2.height = 512; { const c = gc2.getContext('2d'); c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512);
+    const sheen = c.createLinearGradient(0, 0, 0, 512); sheen.addColorStop(0, '#5a5e60'); sheen.addColorStop(0.5, '#141516'); sheen.addColorStop(1, '#000'); c.fillStyle = sheen; c.fillRect(0, 0, 512, 512);
+    c.fillStyle = 'rgba(255,255,255,.62)'; c.beginPath(); c.moveTo(150, 0); c.lineTo(262, 0); c.lineTo(122, 512); c.lineTo(10, 512); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.34)'; c.beginPath(); c.moveTo(292, 0); c.lineTo(326, 0); c.lineTo(186, 512); c.lineTo(152, 512); c.fill(); }
+  const gloss = tex(gc2); { const p = lg.attributes.position, uv = lg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 4.7 + 0.5, 0.5 - p.getZ(i) / 3.4); }
+  const logo = new THREE.Mesh(lg, new THREE.MeshPhysicalMaterial({ color: 0x0c0c0d, metalness: 0.2, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, emissive: 0xffffff, emissiveMap: gloss, emissiveIntensity: 0.62 }));
+  logo.position.set(0, LID + 0.05, LD / 2); lid.add(logo);
+  // Screen side: black glass to the edges, then the display
+  const face = new THREE.Group(); face.rotation.x = Math.PI / 2; face.position.set(0, -0.004, LD / 2); lid.add(face);   // x right, y up the screen, z out of it
+  face.add(new THREE.Mesh(new THREE.ShapeGeometry(rr(-LW / 2 + 0.12, -LD / 2 + 0.12, LW / 2 - 0.12, LD / 2 - 0.12, LR - 0.12), 16), black));
+  const st = new THREE.TextureLoader().load('assets/projects/brief-street.webp'); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = maxAniso;
+  const display = new THREE.Mesh(new THREE.PlaneGeometry(SW, SH), new THREE.MeshBasicMaterial({ map: st, toneMapped: false }));
+  display.position.set(0, LD / 2 - 0.85 - SH / 2, 0.006); face.add(display);
+  const wrap = new THREE.Group(); wrap.add(g); wrap.userData.wobbleScale = 0.07;
+  wrap.userData.lid = lid; wrap.userData.display = display;
+  let crack = 0;                                          // the lid lifts a little when you point at it
+  wrap.userData.tick = (dt) => {
+    if (laptopP > 0) { crack = 0; return; }
+    const t = hoverProp && hoverProp.obj === wrap && !laptopTarget ? 0.2 : 0; if (Math.abs(t - crack) < 0.0005) return;
+    crack += (t - crack) * Math.min(1, dt * 7); lid.rotation.x = -crack; gloss.offset.x = -crack * 1.1; poke();
+  };
+  return wrap;
+}
+if (!PHONE) addProp(makeLaptop(), 0, -21.9, 0, 'Play a game');
+const laptopProp = PHONE ? null : props[props.length - 1];
+let laptopP = 0, laptopTarget = 0, laptopHome = null, laptopOnAt = 0;
+const laptopSmall = () => innerWidth <= 720 || innerHeight <= 480 || matchMedia('(pointer:coarse)').matches;   // little room: let the screen fill more of the window
+const _lx = new THREE.Vector3(1, 0, 0), _lc = new THREE.Vector3(), _lf = new THREE.Vector3();
+function laptopPose() {
+  const D = 14, visH = 2 * D * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), visW = visH * camera.aspect, small = laptopSmall();
+  const s = Math.min((small ? 0.9 : 0.78) * visH / LT.SH, (small ? 0.94 : 0.92) * visW / LT.SW), q = camera.quaternion;
+  const quat = q.clone().multiply(tmpQL.setFromAxisAngle(_lx, LT.OPEN - Math.PI / 2));
+  // where the middle of the open screen sits, measured from the laptop's own centre
+  _lc.set(0, 0, LT.D - 0.85 - LT.SH / 2).applyAxisAngle(_lx, -LT.OPEN).add(_lf.set(0, LT.BASE + 0.03, -LT.D / 2)).multiplyScalar(s).applyQuaternion(quat);
+  const pos = camera.position.clone().addScaledVector(_lf.set(0, 0, -1).applyQuaternion(q), D).addScaledVector(_lf.set(0, 1, 0).applyQuaternion(q), small ? 0 : 0.025 * visH).sub(_lc);
+  return { pos, quat, scale: s };
+}
+const tmpQL = new THREE.Quaternion();
+function openLaptop() {
+  if (!laptopProp || laptopTarget === 1 || laptopP > 0 || active || phoneTarget || phoneP > 0) return;
+  gc('wallet/laptop', 'Wallet: laptop');
+  laptopHome = { pos: laptopProp.holder.position.clone(), quat: laptopProp.holder.quaternion.clone(), lid: laptopProp.obj.userData.lid.rotation.x };
+  laptopProp.wobble = 0; laptopTarget = 1; if (intro) intro.rush = true; controls.enabled = false; setHover(null); hoverProp = null; tagFor = null; tagEl.classList.remove('on');
+  document.body.classList.add('item-out', 'laptop-out'); poke();
+}
+function closeLaptop() {
+  if (laptopTarget === 0) return;
+  laptopTarget = 0; laptopUIOff(); document.body.classList.remove('item-out', 'laptop-out'); poke();
+}
+function poseLaptop() {
+  const f = ease(laptopP), t = laptopPose(), h = laptopProp.holder;
+  h.position.lerpVectors(laptopHome.pos, t.pos, f); h.position.y += Math.sin(Math.PI * f) * 3;
+  h.quaternion.slerpQuaternions(laptopHome.quat, t.quat, f);
+  h.scale.setScalar(1 + (t.scale - 1) * f);
+  const o = ease(Math.max(0, Math.min(1, (laptopP - 0.12) / 0.8)));
+  laptopProp.obj.userData.lid.rotation.x = laptopHome.lid * (1 - o) - LT.OPEN * o;
+  backdrop.material.opacity = 0.78 * f;
+}
+function laptopTick(dt) {
+  if (laptopP !== laptopTarget) {
+    laptopP = laptopTarget > laptopP ? Math.min(1, laptopP + dt / (2.3 * SPEED)) : Math.max(0, laptopP - dt / (1.4 * SPEED));
+    poseLaptop();
+    if (laptopP === 1) { laptopOnAt = performance.now(); laptopUIOn(); }
+    if (laptopP === 0) { const h = laptopProp.holder; h.position.copy(laptopHome.pos); h.quaternion.copy(laptopHome.quat); h.scale.setScalar(1); laptopProp.obj.userData.lid.rotation.x = 0; backdrop.material.opacity = 0; controls.enabled = true; }
+  } else if (laptopP === 1) { poseLaptop(); placeLaptopUI(); }
+}
+/* A link laid exactly over the laptop's screen: the game is too heavy to share a page with the desk, so it gets its own tab */
+const lapUI = document.getElementById('lapUI'), lapBar = document.getElementById('lapBar');
+function placeLaptopUI() {
+  const d = laptopProp.obj.userData.display; d.updateWorldMatrix(true, false);
+  const a = toScreen(d.localToWorld(_lc.set(-LT.SW / 2, LT.SH / 2, 0))), b = toScreen(d.localToWorld(_lc.set(LT.SW / 2, -LT.SH / 2, 0)));
+  Object.assign(lapUI.style, { left: a[0] + 'px', top: a[1] + 'px', width: b[0] - a[0] + 'px', height: b[1] - a[1] + 'px' });
+}
+function laptopUIOn() { placeLaptopUI(); lapUI.classList.add('on'); lapBar.classList.add('on'); lapUI.inert = lapBar.inert = false; lapUI.focus({ preventScroll: true, focusVisible: false }); }
+function laptopUIOff() { lapUI.classList.remove('on'); lapBar.classList.remove('on'); lapUI.inert = lapBar.inert = true; }
+lapUI.addEventListener('click', () => gc('wallet/laptop-play', 'Wallet: play the game'));
+document.getElementById('lapClose').addEventListener('click', closeLaptop);
+addEventListener('resize', () => { if (laptopP === 1) requestAnimationFrame(() => { camera.updateMatrixWorld(); poseLaptop(); placeLaptopUI(); }); });
+if (PHONE) document.getElementById('lapKey').remove(); else document.getElementById('lapKey').addEventListener('click', openLaptop);
 
 const propMeshes = []; for (const p of props) p.obj.traverse((m) => { if (m.isMesh) propMeshes.push(m); });
 function pickProp(ev) {
@@ -2054,7 +2191,7 @@ function expandedPose(cfg) {
 }
 
 function pull(cfg) {
-  if (active) return;
+  if (active || laptopTarget || laptopP > 0) return;
   if (openVal < 1) { pendingItem = cfg; setOpen(true); return; }
   cfg.hover = 0; cfg.group.position.copy(cfg.homePos); cfg.group.quaternion.copy(cfg.homeQuat);
   cfg.group.updateMatrixWorld(true);
@@ -2080,11 +2217,13 @@ function putBack() {
 }
 function poseActive() {
   const { item, p, homePos, homeQuat, dist, dirV } = active; const g = item.group;
-  const slideEnd = homePos.clone().addScaledVector(dirV, dist), startQ = homeQuat.clone();
+  const tipUp = (f) => (laptopProp && dirV.z < 0 ? 0.42 * THREE.MathUtils.smoothstep(f, 0.4, 0.8) : 0);   // cards tip up as they leave the slot, over the laptop behind
+  const tipped = (f, pos, quat) => { const a = tipUp(f); if (a) { quat.premultiply(tmpQ.setFromAxisAngle(_lx, a)); pos.y += Math.sin(a) * item.zLen / 2; } };
+  const slideEnd = homePos.clone().addScaledVector(dirV, dist), startQ = homeQuat.clone(); tipped(1, slideEnd, startQ);
   if (p <= 1) {
     const f = ease(p);
     g.position.copy(homePos).addScaledVector(dirV, dist * f);
-    g.quaternion.copy(homeQuat); g.scale.setScalar(1);
+    g.quaternion.copy(homeQuat); g.scale.setScalar(1); tipped(f, g.position, g.quaternion);
   } else {
     const f = ease(p - 1); const t = expandedPose(item);
     g.position.lerpVectors(slideEnd, t.pos, f); g.position.y += Math.sin(Math.PI * f) * 2.2;
@@ -2117,7 +2256,7 @@ function updateUI() {}
 el_leave: { renderer.domElement.addEventListener('pointerleave', () => { overStage = false; hoverProp = hoverPick = null; }); }
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') { if (!detail.hidden) closeDetail(); else { setMenu(false); menuBtn.focus(); } return; }
-  if (e.key === 'Escape') { if (phoneTarget) closePhone(); else if (active) putBack(); else setOpen(false); }
+  if (e.key === 'Escape') { if (laptopTarget) closeLaptop(); else if (phoneTarget) closePhone(); else if (active) putBack(); else setOpen(false); }
   if (active && active.item.kind === 'receipt' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) receiptScrollT = Math.max(0, Math.min(1, receiptScrollT + (e.key === 'ArrowDown' ? 0.08 : -0.08)));
 });
 addEventListener('wheel', (e) => {
@@ -2150,7 +2289,7 @@ el.addEventListener('pointermove', (e) => {
     else { yawT += (e.clientX - down.lx) * 0.009; pitchT = Math.max(-1.45, Math.min(1.45, pitchT + (e.clientY - down.ly) * 0.009)); }
     down.lx = e.clientX; down.ly = e.clientY; el.classList.add('can-grab'); return;
   }
-  if (active || phoneTarget || phoneP > 0 || e.pointerType === 'touch') return;
+  if (active || phoneTarget || phoneP > 0 || laptopTarget || laptopP > 0 || e.pointerType === 'touch') return;
   overStage = true; const pp = pickProp(e); hoverProp = pp; hoverPick = pp ? null : pick(e);
   if (pp) { jiggle(pp); setHover(null); return; }
   const t = pick(e);
@@ -2158,13 +2297,14 @@ el.addEventListener('pointermove', (e) => {
   setHover(t && t.id ? t : null);
 });
 el.addEventListener('pointerup', (e) => {
+  if (laptopTarget === 1 || laptopP > 0) { if (laptopP === 1) closeLaptop(); down = null; return; }
   if (phoneTarget === 1 || phoneP > 0) { closePhone(); down = null; return; }   // click off the phone to put it down
   const moved = down ? Math.hypot(e.clientX - down.x, e.clientY - down.y) : 99;
   const wasDragging = dragging, wasScratch = down && down.scratch; dragging = false;
   if (wasScratch) { down = null; return; } el.classList.toggle('can-grab', !!hovered);
   down = null;
   if (moved > 6) return;
-  if (!active) { const pp = pickProp(e); if (pp && pp === phoneProp) { openPhone(); return; } }
+  if (!active) { const pp = pickProp(e); if (pp && pp === phoneProp) { openPhone(); return; } if (pp && pp === laptopProp) { openLaptop(); return; } }
   if (active) { if (active.p >= 2) { const t = pick(e); if (t && t === active.item) { if (t.kind === 'biz') openProject(t); else if (t.kind !== 'receipt') yawT += Math.PI; } else putBack(); } return; }
   const t = pick(e);
   if (!t) { if (openTarget === 1) setOpen(false); return; }  // click the table to close
@@ -2176,9 +2316,9 @@ el.addEventListener('pointerup', (e) => {
 const tagEl = document.getElementById('tag'), tagTextEl = document.getElementById('tagText'), tagLineEl = document.getElementById('tagLine');
 let tagFor = null;                                        // what the label is attached to right now
 const _ta = new THREE.Vector3(), _tb = new THREE.Vector3();
-const PROP_ANCHOR = { Phone: [0, 0.8, 0], Keys: [0, 0.6, 0], Pen: [0, 1.2, 0], 'Cup of tea': [-3.9, 6.5, 1.2] };   // a point on each object for its label
+const PROP_ANCHOR = { 'Play a game': [0, 1.2, 8.4], Phone: [0, 0.8, 0], Keys: [0, 0.6, 0], Pen: [0, 1.2, 0], 'Cup of tea': [-3.9, 6.5, 1.2] };   // a point on each object for its label
 function tagTarget(e) {
-  if (phoneTarget || phoneP > 0) return null;
+  if (phoneTarget || phoneP > 0 || laptopTarget || laptopP > 0) return null;
   if (e.pointerType === 'touch' || active || dragging) return null;
   if (hoverProp) return { name: hoverProp.name, prop: hoverProp };
   if (openTarget === 0 || openVal < 1) return hoverPick ? { name: 'Wallet', wallet: true } : null;
@@ -2341,8 +2481,16 @@ ITEMS.filter((i) => i.kind === 'biz').forEach((cfg, n) => {
     b.dataset.id = l.href.split('/').filter(Boolean).pop(); b.addEventListener('click', () => rememberReturn()); grid.appendChild(b); workCards.push(b);
   });
 }
+{ // the detective game: the card opens its breakdown page; the game itself is played from there or from the laptop
+  const b = document.createElement('a'), cats = ['AI & experiments']; b.className = 'mw-card'; b.href = 'projects/brief/';
+  b.innerHTML = `<div class="mw-cover"><div class="mw-par"><div class="mw-art"><img src="assets/projects/brief-cover.webp" alt="" loading="lazy" decoding="async"></div></div></div>
+    <div class="mw-meta"><span class="mw-no"></span><b>Who Killed the Brief?</b><span class="mw-tags">AI &amp; experiments</span></div>`;
+  b.style.setProperty('--bg', '#0d0d0d'); b.dataset.cats = cats.join('|'); b.dataset.id = 'brief';
+  b.setAttribute('aria-label', 'Who Killed the Brief?: how I made a silly detective game set in Brighton');
+  b.addEventListener('click', () => rememberReturn()); grid.appendChild(b); workCards.push(b);
+}
 { // strongest work first: what an employer should see before they stop scrolling
-  const ORDER = ['quotable', 'myface', 'stack', 'wallet', 'rolla', 'folio', 'brandomizer', 'hibble', 'greener-sans', 'squint', 'posters', 'big-brother', 'fly', 'pat', 'seo'];
+  const ORDER = ['quotable', 'myface', 'stack', 'wallet', 'rolla', 'folio', 'brandomizer', 'hibble', 'greener-sans', 'squint', 'posters', 'brief', 'big-brother', 'fly', 'pat', 'seo'];
   const rank = (c) => { const i = ORDER.indexOf(c.dataset.id); return i < 0 ? ORDER.length : i; };
   workCards.sort((a, b) => rank(a) - rank(b));
   workCards.forEach((c, i) => { grid.appendChild(c); c.querySelector('.mw-no').textContent = String(i + 1).padStart(2, '0'); });
@@ -2883,8 +3031,10 @@ menu.querySelectorAll('.mp-nav a[href^="#"], [data-jump]').forEach((a) => a.addE
 }));
 document.getElementById('mpBack').addEventListener('click', () => setMenu(false));
 function goTo(id) {
-  const run = () => { if (id === 'phone') openPhone(); else pull(ITEMS.find((i) => i.id === id)); };
+  const run = () => { if (id === 'phone') openPhone(); else if (id === 'laptop') openLaptop(); else pull(ITEMS.find((i) => i.id === id)); };
+  if (laptopTarget || laptopP > 0) { closeLaptop(); setTimeout(run, 1500 * SPEED); return; }
   if (phoneTarget || phoneP > 0) { closePhone(); setTimeout(run, 1100 * SPEED); return; }
+  if (id === 'laptop' && laptopTarget) return;
   if (active) { if (active.item.id === id) return; queuedGo = run; putBack(); return; }
   run();
 }
@@ -3152,6 +3302,8 @@ function needsDraw(now) {
   if (document.hidden) return false;
   if (!menu.hidden) { if (!menuShownAt) menuShownAt = now; return now - menuShownAt < 700; }   // menu covers the desk once it has faded in
   if (menuShownAt) { menuShownAt = 0; poke(); }
+  if (laptopP !== laptopTarget) return true;
+  if (laptopP === 1) return now - laptopOnAt < 600 || now - lastPoke < 300;   // nothing moves once it is open
   if (SOFT) return now - lastPoke < 1500 || openVal !== openTarget || !!active || walletWobble > 0 || phoneP !== phoneTarget;   // software drawing: only when something moves
   return now < 9000 || !!intro || now - lastPoke < 6000 || openVal !== openTarget || !!active || walletWobble > 0 || phoneP !== phoneTarget || phoneP > 0;
 }
@@ -3193,6 +3345,7 @@ function frame() {
   }
   wobbleProps(dt);
   phoneTick(dt);
+  laptopTick(dt);
   placeTag();
   { const tgt = hoverPick === 'note' && openTarget === 1 && !active ? 1 : 0; if (Math.abs(tgt - noteHover) > 0.001) { noteHover += (tgt - noteHover) * Math.min(1, dt * 10); applyOpen(); } }
   // The closed wallet gives the same little shake as everything else on the desk when you first point at it
@@ -3200,8 +3353,9 @@ function frame() {
   { const k = walletWobble, a = k > 0 && openTarget === 0 ? Math.sin(k * 28) * 0.035 * k : 0;
     wallet.rotation.z = a; wallet.rotation.x = a * 0.6; wallet.position.y = Math.abs(a) * 3; }
   if (intro) {
-    if (intro.t0 == null) intro.t0 = now;
-    const k = Math.min(1, (now - intro.t0) / intro.ms), e = 1 - Math.pow(1 - k, 3);   // ease out: quick start, slow settle
+    intro.t += dt * (intro.rush ? 7 : 1);
+    const k = Math.max(0, Math.min(1, (intro.t - intro.hold) / intro.secs)), e = PHONE ? 1 - Math.pow(1 - k, 3) : k * k * k * (k * (k * 6 - 15) + 10);   // gentle start, slow settle
+    controls.target.z = WIDE_Z + (REST_Z - WIDE_Z) * e;
     camera.position.copy(controls.target).addScaledVector(VIEW_DIR, intro.from + (restDist - intro.from) * e); camera.lookAt(controls.target);
     if (k >= 1) intro = null;
   }
@@ -3214,14 +3368,14 @@ const guide = document.getElementById('guide'), deskNoteEl = document.getElement
 let guideStage = -1, guideDone = false;
 function guideTick(now) {
   if (!guide) return;
-  if (active || phoneTarget || phoneP > 0) guideDone = true;
+  if (active || phoneTarget || phoneP > 0 || laptopTarget) guideDone = true;
   const noteUp = deskNoteEl && !deskNoteEl.hidden;   // wait until the 'best on a computer' card is closed
   const stage = guideDone || noteUp || intro || now < 1600 ? 0 : (openTarget === 1 ? 2 : 1);
   if (stage === guideStage) return; guideStage = stage;
   if (!stage) { guide.classList.remove('on'); return; }
   const set = () => {
     guide.innerHTML = stage === 1
-      ? `<span>${TAP} the wallet to open it</span>`
+      ? `<span>${TAP} the wallet to open it</span>${laptopProp && innerWidth > 720 ? '<i class="pn-sep" aria-hidden="true"></i><span>or the laptop to play a game</span>' : ''}`
       : `<span>${TAP} a card to pull it out</span>`;
     guide.classList.add('on');
   };
@@ -3248,13 +3402,14 @@ addEventListener('resize', () => {
 });
 
 /* ---------- Start ---------- */
-controls.target.set(0, 0, 0);
+controls.target.set(0, 0, REST_Z);
 applyOpen();
 fitCamera();
 if (!SOFT) {
-  intro = { from: restDist * 1.55, ms: 3400, t0: null };
-  camera.position.copy(controls.target).addScaledVector(VIEW_DIR, intro.from); camera.lookAt(controls.target);
-  const stop = () => { intro = null; };   // any touch, drag or scroll hands the camera straight back
+  const wide = PHONE ? restDist * 1.55 : Math.max(68, 50 / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect));   // everything on the desk in view
+  if (PHONE || !reduceMotion) { intro = { from: wide, hold: PHONE ? 0 : 0.9, secs: PHONE ? 3.4 : 3.6, t: 0, rush: false }; controls.target.z = WIDE_Z; }
+  camera.position.copy(controls.target).addScaledVector(VIEW_DIR, intro ? intro.from : restDist); camera.lookAt(controls.target);
+  const stop = () => { if (intro) intro.rush = true; };   // any touch, drag or scroll finishes the move quickly and hands the camera over
   renderer.domElement.addEventListener('pointerdown', stop, { once: true }); renderer.domElement.addEventListener('wheel', stop, { once: true, passive: true });
 }
 updateUI();
@@ -3278,7 +3433,7 @@ window.__walletReady = true;
   requestAnimationFrame(go); setTimeout(go, 400); setTimeout(go, 1300);
 })();
 addEventListener('pageshow', (e) => { if (e.persisted) try { sessionStorage.removeItem('wcv-return'); } catch (_) {} });   // restored as it was, nothing to do
-window.__wallet = { state: () => ({ phoneP, phoneTarget, openVal, openTarget, active: !!active }), phoneNow: (step) => { openPhone(); phoneP = 1; posePhone(); placePhoneUI(); resetPhoneScreen(); phoneUI.classList.add('on'); if (step) phoneUI.dataset.step = step; }, holdP: (v) => { if (active) { active.dir = 0; active.p = v; poseActive(); } }, props, jiggleAll: () => props.forEach(jiggle), openNow: (v = 1) => { openVal = openTarget = v; applyOpen(); }, setOpen, pull: (id) => pull(ITEMS.find((i) => i.id === id)), putBack, camera, controls, ITEMS, scratchCard, THREE }; // handle for automated checks
+window.__wallet = { openLaptop, closeLaptop, state: () => ({ laptopP, laptopTarget, phoneP, phoneTarget, openVal, openTarget, active: !!active }), phoneNow: (step) => { openPhone(); phoneP = 1; posePhone(); placePhoneUI(); resetPhoneScreen(); phoneUI.classList.add('on'); if (step) phoneUI.dataset.step = step; }, holdP: (v) => { if (active) { active.dir = 0; active.p = v; poseActive(); } }, props, jiggleAll: () => props.forEach(jiggle), openNow: (v = 1) => { openVal = openTarget = v; applyOpen(); }, setOpen, pull: (id) => pull(ITEMS.find((i) => i.id === id)), putBack, camera, controls, ITEMS, scratchCard, THREE }; // handle for automated checks
 // Build the shaders off the main thread where the browser can (KHR_parallel_shader_compile), so the page doesn't freeze while they compile
 Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 3000))]).catch(() => {}).finally(() => requestAnimationFrame(frame));
 setTimeout(() => $('#veil').classList.add('gone'), 150);

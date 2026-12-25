@@ -6957,8 +6957,12 @@ function topOfTheWorld() {
   const closing = () => { dawn(); say(['g_2', 'g_3', 'ch5_d2', 'ch5_d3', 'g_4', 'ch5_d4', 'ch5_d5', 'ch5_d6']).then(() => { S.caseClosed = true; objectives();
     openPanel(`<div style="text-align:center"><p style="margin:0;color:var(--grey)">Churchill Square · Brighton · first light</p><h2 style="font-size:clamp(36px,6vw,60px);margin:8px 0 14px">Case Closed</h2>
       <p style="max-width:48ch;margin:0 auto 12px">Nobody murdered the brief. It was killed: answered so completely that every agency in Brighton tried to lock away the man who did it. They hid him in a pub, a palace, a tunnel and a ballroom. A detective found him at the top of the town, and let him walk free, sketchbook first.</p>
-      <p style="max-width:48ch;margin:0 auto 18px;color:var(--grey)">Who Killed the Brief? &nbsp;·&nbsp; designed and built by Harrison Greener</p>
-      <div class="row" style="justify-content:center"><button class="btn" id="ok">Climb down and keep walking</button></div></div>`);   // hireCard() is parked until the game is finished
+      <div style="border-top:2px solid var(--paper);border-bottom:2px solid var(--paper);padding:12px 8px 16px;margin:14px auto 12px;max-width:560px">
+        <img src="brand/greener-g-green.svg" alt="" style="width:36px;height:36px;display:block;margin:0 auto 8px">
+        <p style="margin:0 0 14px;font-family:Limelight,serif;font-size:clamp(20px,2.6vw,26px);line-height:1.2">Do you want to hire yourself a designer who will build your brief?</p>
+        <a class="btn" id="hire" href="../work-with-me/" target="_blank" rel="noopener" style="text-decoration:none;display:inline-grid;place-items:center;background:var(--green)">Work with me</a></div>
+      <p style="max-width:48ch;margin:0 auto 10px;color:var(--grey);font-size:14px">Who Killed the Brief? &nbsp;·&nbsp; designed and built by Harrison Greener</p>
+      <div class="row" style="justify-content:center"><button class="btn ghost" id="ok">Climb down and keep walking</button></div></div>`);
     $('ok').onclick = () => { closePanel(); iris(true).then(() => { CHASE.active = false; CHASE.armed = false; player.set(CH3.site.meet[0], 0, CH3.site.meet[1]); gy = 0; iris(false); }); }; }); };
 }
 

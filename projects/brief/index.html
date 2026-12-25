@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who Killed the Brief?: how I made it · Harrison Greener</title>
+<meta name="description" content="Who Killed the Brief? case study: a silly 1930s detective game about hiring a designer, set on real map data of Brighton and built with AI tools, three.js and ElevenLabs.">
+<link rel="canonical" href="https://harrisongreener.co.uk/projects/brief/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Who Killed the Brief? · How I made it">
+<meta property="og:description" content="I killed a brief. You play the detective who has to find me. A silly pun, played out on the real streets of Brighton.">
+<meta name="author" content="Harrison Greener">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Special+Elite&display=swap">
+<style>
+:root{--ink:#0d0d0d;--night:#14161c;--paper:#ecebe6;--dim:#a3a19a;--green:#3fd47a;--lamp:#f3dc8f;--line:rgba(236,235,230,.22);--w:1180px;--g:clamp(18px,4vw,48px);color-scheme:dark;
+  --hand:image-set(url("../../assets/cursor/hand-point.png") 1x,url("../../assets/cursor/hand-point@2x.png") 2x) 9 1,url("../../assets/cursor/hand-point.png") 9 1,auto}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;overflow-x:clip;background:var(--ink);color:var(--paper);font:400 19px/1.6 "Special Elite","Courier New",monospace;cursor:var(--hand)}
+a,button{cursor:var(--hand);color:inherit}
+img{max-width:100%;height:auto;display:block}
+h1,h2,h3{font-family:Limelight,Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0 0 1em}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 var(--g)}
+:focus-visible{outline:3px solid var(--green);outline-offset:4px}
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--ink);border-bottom:2px solid var(--paper)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;height:64px}
+.top img{height:20px;width:auto}
+.top nav{display:flex;align-items:center;gap:20px}
+.top nav a:not(.btn){font-size:17px;text-underline-offset:5px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:9px 26px 6px;border-radius:40px;border:0;background:var(--paper);color:var(--ink);font:inherit;font-size:18px;line-height:1.2;text-decoration:none;box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--paper)}
+.btn:hover{background:var(--green)}
+.btn.go{background:var(--green)}.btn.go:hover{background:var(--paper)}
+.top .btn{min-height:40px;padding:8px 20px 5px;font-size:16px;box-shadow:none}
+/* hero: the street, then the title card laid over its foot like an old picture-house intertitle */
+.reel{position:relative;height:min(74vh,760px);min-height:430px;overflow:hidden;background:var(--night)}
+.reel img{width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.reel::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 45%,rgba(0,0,0,.65))}
+.card{background:var(--ink);border:3px solid var(--paper);border-radius:18px;box-shadow:0 0 0 4px var(--ink),0 0 0 7px var(--paper),0 0 0 11px var(--ink)}
+.title{position:relative;z-index:1;max-width:900px;margin:-190px auto 0;padding:clamp(30px,5vw,56px) clamp(22px,5vw,64px);text-align:center}
+.title h1{font-size:clamp(44px,8vw,96px)}
+.title p{max-width:50ch;margin:22px auto 0}
+.title .btns{justify-content:center;margin-top:30px}
+.btns{display:flex;flex-wrap:wrap;gap:18px 22px}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:64px 0 0;padding:0}
+.meta div{border-top:2px solid var(--paper);padding-top:14px}
+.meta dt{font-family:Limelight,serif;font-size:21px}
+.meta dd{margin:4px 0 0;color:var(--dim);font-size:17px;line-height:1.45}
+/* sections */
+section{padding:clamp(84px,11vw,150px) 0 0}
+h2{font-size:clamp(34px,5vw,60px);max-width:18ch;margin-bottom:28px}
+.prose{max-width:62ch}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:center}
+figure{margin:0}
+.shot{border:3px solid var(--paper);border-radius:14px;overflow:hidden;background:var(--night)}
+.shot img{width:100%}
+figcaption{margin-top:12px;color:var(--dim);font-size:16px;line-height:1.45}
+.say{font-family:Limelight,serif;font-size:clamp(25px,3.1vw,38px);line-height:1.25;margin:clamp(56px,7vw,90px) auto 0;max-width:26ch;text-align:center;text-wrap:balance}
+.say small{display:block;margin-top:14px;font:400 17px/1.4 "Special Elite",monospace;color:var(--dim)}
+/* case map */
+.case{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,52px);margin-top:44px;align-items:start}
+.map{position:relative;border:3px solid var(--paper);border-radius:14px;overflow:hidden;background:#10151d}
+.map>img{width:100%}
+.pin{position:absolute;width:32px;height:32px;margin:-16px;border-radius:50%;display:grid;place-items:center;padding-top:3px;background:var(--ink);border:2px solid var(--green);color:var(--green);font-size:17px;line-height:1;transition:transform .2s,background .2s,color .2s}
+.pin.on{background:var(--green);color:var(--ink);transform:scale(1.35);z-index:1}
+.stops{list-style:none;margin:0;padding:0}
+.stops li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;padding:13px 0;border-top:1px solid var(--line);font-size:17px;line-height:1.45}
+.stops li:first-child{border-top:0;padding-top:0}
+.stops b{font:400 21px/1.2 Limelight,serif}
+.stops i{font-style:normal;color:var(--green);font-size:21px;line-height:1.3}
+.stops span{grid-column:2;color:var(--dim)}
+/* scenes */
+.scenes{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:34px 24px;margin-top:44px}
+.scenes figure{grid-column:span 6}
+.scenes .full{grid-column:1/-1}
+/* voices */
+.lines{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(28px,5vw,64px)}
+.lines li{border-top:1px solid var(--line)}
+.line{width:100%;display:grid;grid-template-columns:46px minmax(0,1fr);gap:16px;align-items:start;text-align:left;background:none;border:0;font:inherit;line-height:1.45;padding:18px 0}
+.line svg{width:46px;height:46px;border-radius:50%;border:2px solid var(--paper);fill:var(--paper);padding:12px}
+.line:hover svg,.line.on svg{background:var(--green);border-color:var(--green);fill:var(--ink)}
+.line .st,.line.on .pl{display:none}.line.on .st{display:block}
+.line small{display:block;color:var(--dim);font-size:16px;margin-top:4px}
+.lines.one{grid-template-columns:minmax(0,1fr);margin-top:0}
+.note{margin:-6px 0 22px 62px;color:var(--lamp);font-size:16px;line-height:1.5}
+.egg{margin-top:44px}
+.signs{margin-top:clamp(56px,7vw,88px)}.signs h3{font-size:clamp(27px,3vw,36px);margin-bottom:14px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+.trio .shot{aspect-ratio:8/5}.trio img{height:100%;object-fit:cover;object-position:60% 40%}
+/* build */
+.build{margin:44px 0 0}
+.build div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,8fr);gap:8px 32px;padding:24px 0;border-top:1px solid var(--line)}
+.build dt{font:400 25px/1.2 Limelight,serif}
+.build dd{margin:0;max-width:66ch}
+/* ending */
+.end{margin-top:clamp(90px,12vw,160px);padding-bottom:40px}
+.end .card{max-width:900px;margin:0 auto;padding:clamp(34px,6vw,70px) clamp(22px,5vw,64px);text-align:center}
+.end .card img{height:46px;width:auto;margin:0 auto 20px}
+.end h2{margin:0 auto 28px;max-width:20ch;font-size:clamp(32px,4.8vw,56px)}
+.end .btns{justify-content:center}
+.small{margin-top:64px;padding-top:22px;border-top:1px solid var(--line);color:var(--dim);font-size:15px;line-height:1.55}
+.small a{text-underline-offset:4px}
+/* the game needs a keyboard and mouse: on a phone the play buttons give way to a line saying so */
+.phone-only{display:none}
+@media (hover:none) and (pointer:coarse){.play{display:none!important}.phone-only{display:block}}
+.phone-only{color:var(--green)}
+.rv{opacity:0;transition:opacity .9s}.rv.in{opacity:1}
+@media (max-width:860px){
+  .split,.case{grid-template-columns:minmax(0,1fr)}
+  .meta,.lines{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scenes figure{grid-column:1/-1}.trio{grid-template-columns:minmax(0,1fr)}
+  .build div{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:620px){
+  body{font-size:18px}
+  .lines{grid-template-columns:minmax(0,1fr)}
+  .reel{height:56vh;min-height:320px}.title{margin-top:-110px}
+  .pin{width:26px;height:26px;margin:-13px;font-size:14px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transition:none}.pin{transition:none}}
+</style>
+<meta property="og:url" content="https://harrisongreener.co.uk/projects/brief/">
+<meta property="og:site_name" content="Harrison Greener">
+<meta property="og:locale" content="en_GB">
+<meta property="og:image" content="https://harrisongreener.co.uk/projects/brief/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Who Killed the Brief?: Brighton’s Clock Tower at night, beside the Regent cinema">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Who Killed the Brief? · How I made it">
+<meta name="twitter:description" content="I killed a brief. You play the detective who has to find me. A silly pun, played out on the real streets of Brighton.">
+<meta name="twitter:image" content="https://harrisongreener.co.uk/projects/brief/img/og.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CreativeWork","@id":"https://harrisongreener.co.uk/projects/brief/#work","name":"Who Killed the Brief?","headline":"Who Killed the Brief? · How I made it","description":"Case study: a silly 1930s detective game set on real map data of Brighton, built with AI tools, three.js and ElevenLabs by Harrison Greener.","url":"https://harrisongreener.co.uk/projects/brief/","image":"https://harrisongreener.co.uk/projects/brief/img/og.jpg","inLanguage":"en-GB","author":{"@type":"Person","@id":"https://harrisongreener.co.uk/#me","name":"Harrison Greener","url":"https://harrisongreener.co.uk/"},"creator":{"@id":"https://harrisongreener.co.uk/#me"},"isPartOf":{"@type":"WebSite","@id":"https://harrisongreener.co.uk/#site","name":"Harrison Greener","url":"https://harrisongreener.co.uk/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Harrison Greener","item":"https://harrisongreener.co.uk/"},{"@type":"ListItem","position":2,"name":"Who Killed the Brief?","item":"https://harrisongreener.co.uk/projects/brief/"}]}]}</script>
+<script>
+/* Visitor stats (GoatCounter, no cookies). Only counts on the live domain; add #toggle-goatcounter to a URL to stop counting your own visits */
+(function(){var on=location.hostname==='harrisongreener.co.uk';
+window.gc=function(p,t){try{if(on&&window.goatcounter&&goatcounter.count)goatcounter.count({path:p,title:t||p,event:true})}catch(e){}};
+if(!on)return;var s=document.createElement('script');s.async=true;s.src='https://gc.zgo.at/count.js';s.setAttribute('data-goatcounter','https://harrygreener.goatcounter.com/count');document.head.appendChild(s);
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var u;try{u=new URL(a.href,location.href)}catch(x){return}
+if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol==='mailto:')gc('contact/email');else if(/^https?:$/.test(u.protocol)&&u.hostname!==location.hostname)gc('out/'+u.hostname+u.pathname.replace(/\/$/,''))},true)})();
+</script>
+<link rel="stylesheet" href="../../assets/ui.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="../../" aria-label="Harrison Greener, home"><img src="../../brand/greener-solid-white.svg" alt="Greener" width="110" height="28"></a>
+  <nav><a data-back href="../../">← Wallet</a><a class="btn play" href="../../brief/" target="_blank" rel="noopener">Play the game</a></nav>
+</div></header>
+
+<div class="reel"><img src="img/clock-tower.webp" alt="The Clock Tower in Brighton at night, with the Regent cinema lit up beside it" width="1800" height="1012" fetchpriority="high"></div>
+<div class="wrap">
+  <div class="card title">
+    <h1>Who Killed the&nbsp;Brief?</h1>
+    <p>A client brief lies dead in the rain. The designer who killed it is somewhere in Brighton. You're the detective, and the designer is me.</p>
+    <div class="btns play"><a class="btn go" href="../../brief/" target="_blank" rel="noopener">Play the game</a><a class="btn" href="#why">How I made it</a></div>
+    <p class="phone-only">The game needs a keyboard and mouse, so play it on a computer.</p>
+  </div>
+  <dl class="meta">
+    <div><dt>What</dt><dd>A first-person detective game in the browser</dd></div>
+    <div><dt>My role</dt><dd>Idea, story, art direction and build</dd></div>
+    <div><dt>Made with</dt><dd>AI tools, three.js, ElevenLabs and OpenStreetMap</dd></div>
+    <div><dt>How serious</dt><dd>Not at all</dd></div>
+  </dl>
+</div>
+
+<main>
+<section id="why"><div class="wrap split">
+  <div class="rv">
+    <h2>It's all one silly pun</h2>
+    <p>I'm a designer, and I killed a brief. As in, I did a really good job of it. The whole game takes that literally.</p>
+    <p>The brief turns up dead at the Clock Tower, forty pages long with every box ticked. You play the detective who has to find out who did it. The trouble is that Brighton's agencies would like to keep a designer like that to themselves, so they do their best to keep me hidden.</p>
+    <p>But I'm a freelancer, so they shouldn't be hiding me from anybody. Follow the clues far enough and you track me down, and then you can hire me for work.</p>
+    <p>It isn't a serious game. I made it for a bit of fun, and to see how far I could get by experimenting with AI tools.</p>
+  </div>
+  <figure class="rv"><div class="shot"><img src="img/clock-tower-hud.webp" alt="The game's screen: a hand-drawn list of objectives, a compass, a minimap and the Clock Tower crime scene behind police tape" loading="lazy" width="1600" height="900"></div><figcaption>The crime scene, with the case notes and minimap on.</figcaption></figure>
+</div></section>
+
+<section id="map"><div class="wrap">
+  <div class="rv"><h2>You're walking round the real Brighton</h2>
+  <div class="prose"><p>Brighton is my home city, so I wanted the real one. The streets, parks, coastline and 5,275 building outlines come from OpenStreetMap, and the game builds the town from them when it loads. This is that same map, with the trail of the case marked on it.</p></div></div>
+  <div class="case rv">
+    <div class="map" aria-hidden="true"><img src="img/map.svg" alt="" loading="lazy" width="1090" height="950"><span class="pin" style="left:29.2%;top:13.5%">1</span><span class="pin" style="left:26.8%;top:33.1%">2</span><span class="pin" style="left:75.4%;top:80.0%">3</span><span class="pin" style="left:51.7%;top:26.4%">4</span><span class="pin" style="left:68.8%;top:27.8%">5</span><span class="pin" style="left:54.8%;top:62.1%">6</span><span class="pin" style="left:38.1%;top:9.3%">7</span><span class="pin" style="left:22.2%;top:23.1%">8</span></div>
+    <ol class="stops">
+      <li><i>1</i><b>The Clock Tower</b><span>The brief is found dead. Vera the flower seller saw something.</span></li>
+      <li><i>2</i><b>The Quiet Man</b><span>A West Street pub, two pints of bitter and a punch-up.</span></li>
+      <li><i>3</i><b>The Palace Pier</b><span>Cod and chips, extra vinegar.</span></li>
+      <li><i>4</i><b>Meeting House Lane</b><span>A green door in the Lanes, and nobody home.</span></li>
+      <li><i>5</i><b>The Royal Pavilion</b><span>A revolving wall, and the tunnel behind it.</span></li>
+      <li><i>6</i><b>Madame Zara</b><span>A fortune teller under the seafront arches.</span></li>
+      <li><i>7</i><b>The Regent</b><span>A dance hall on the roof of a picture house.</span></li>
+      <li><i>8</i><b>Churchill Square</b><span>A building site at midnight, and me at the top of it.</span></li>
+    </ol>
+  </div>
+</div></section>
+
+<section id="look"><div class="wrap">
+  <div class="rv"><h2>Brighton, inked by lamplight</h2>
+  <div class="prose"><p>The look is an old cartoon reel that you can walk around inside. Light falls in flat bands, everything gets an ink outline, and film grain and rain go over the top. One green is saved for clues, my scarf and the ink I sign my name in.</p>
+  <p>The map gives you a building's outline but not its face. So the places people know were built one by one: the Clock Tower, the Pavilion, the Palace Pier, the Theatre Royal, the Regent and the arches.</p></div></div>
+  <div class="scenes">
+    <figure class="full rv"><div class="shot"><img src="img/pier.webp" alt="The entrance to the Palace Pier at night, its sign lit by bulbs under a full moon" loading="lazy" width="1800" height="1012"></div><figcaption>The Palace Pier.</figcaption></figure>
+    <figure class="rv"><div class="shot"><img src="img/pavilion.webp" alt="The domes and minarets of the Royal Pavilion across its gardens" loading="lazy" width="1400" height="788"></div><figcaption>The Royal Pavilion and its gardens.</figcaption></figure>
+    <figure class="rv"><div class="shot"><img src="img/theatre.webp" alt="The red towers and lit canopy of the Theatre Royal" loading="lazy" width="1400" height="788"></div><figcaption>The Theatre Royal on New Road.</figcaption></figure>
+    <figure class="rv"><div class="shot"><img src="img/zara.webp" alt="Madame Zara’s red door in the arches under the promenade" loading="lazy" width="1400" height="788"></div><figcaption>Madame Zara’s, in the seafront arches.</figcaption></figure>
+    <figure class="rv"><div class="shot"><img src="img/lanes.webp" alt="A narrow lane with bunting, shop signs and a green front door" loading="lazy" width="1400" height="788"></div><figcaption>Down in the Lanes.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="sound"><div class="wrap">
+  <div class="rv"><h2>A town that talks back</h2>
+  <div class="prose"><p>I used ElevenLabs for the voices and Foley. There are 168 spoken lines, and each voice comes from where its speaker is standing, so it fades as you walk away.</p></div></div>
+  <ul class="lines rv">
+    <li><button class="line" type="button" data-v="intro1" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M3 1l11 7-11 7z"/><path class="st" d="M2 2h12v12H2z"/></svg><span>Brighton. December. The rain came in off the Channel like it owed somebody money.<small>The detective, opening the case</small></span></button></li>
+    <li><button class="line" type="button" data-v="f_h2" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M3 1l11 7-11 7z"/><path class="st" d="M2 2h12v12H2z"/></svg><span>The designer's off limits. Best in Brighton, and he works for me. Nobody else gets a look in.<small>The man in the bowler hat, hiding me</small></span></button></li>
+  </ul>
+</div></section>
+
+<section id="missed"><div class="wrap">
+  <div class="rv"><h2>Little things you might miss</h2>
+  <div class="prose"><p>People mutter things as you walk by, and it's easy to run straight past them. The game is set in the 1930s, so nobody in it knows what's coming. If you know Brighton, you do.</p></div></div>
+  <div class="split egg">
+    <figure class="rv"><div class="shot"><img src="img/west-pier.webp" alt="The West Pier in the game, whole and lit up out at sea" loading="lazy" width="1000" height="563"></div><figcaption>The West Pier, still in one piece.</figcaption></figure>
+    <ul class="lines one rv">
+      <li><button class="line" type="button" data-v="q_west" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M3 1l11 7-11 7z"/><path class="st" d="M2 2h12v12H2z"/></svg><span>Lovely, the West Pier. Be a crying shame if anyone ever let it burn down.<small>By the West Pier</small></span></button><p class="note">Two fires finished it off in 2003. All that’s left today is the iron skeleton in the sea.</p></li>
+      <li><button class="line" type="button" data-v="q_west3" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M3 1l11 7-11 7z"/><path class="st" d="M2 2h12v12H2z"/></svg><span>Mark my words, one day they'll stick a great doughnut on a pole down there and charge you to go up it.<small>A little further along</small></span></button><p class="note">That’s the Brighton i360, which opened right beside the old pier in 2016. People really do call it the doughnut on a stick.</p></li>
+    </ul>
+  </div>
+  <ul class="lines rv">
+    <li><button class="line" type="button" data-v="q_albion" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M3 1l11 7-11 7z"/><path class="st" d="M2 2h12v12H2z"/></svg><span>The Albion. Grand old place. Mind you, I'd keep a bucket of water by the bed.<small>Outside the Royal Albion</small></span></button><p class="note">The hotel caught fire in 1998, and again in 2023.</p></li>
+    <li><button class="line" type="button" data-v="q_clock" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M3 1l11 7-11 7z"/><path class="st" d="M2 2h12v12H2z"/></svg><span>The ball on top's meant to drop every hour. They stopped it. Too noisy for the neighbours.<small>At the Clock Tower</small></span></button><p class="note">True. The golden ball was stopped after a few years because of complaints about the noise.</p></li>
+    <li><button class="line" type="button" data-v="q_pav2" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M3 1l11 7-11 7z"/><path class="st" d="M2 2h12v12H2z"/></svg><span>They say the Prince had a tunnel dug to his stables, so nobody'd see him go riding. Or see him go anywhere.<small>By the Royal Pavilion</small></span></button><p class="note">The tunnel is real. In the game, you end up in it.</p></li>
+    <li><button class="line" type="button" data-v="q_hove3" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pl" d="M3 1l11 7-11 7z"/><path class="st" d="M2 2h12v12H2z"/></svg><span>Hove's just Brighton with its little finger out.<small>Heading west along the front</small></span></button><p class="note">Hove is next door, and would like you to know that it isn’t Brighton.</p></li>
+  </ul>
+  <div class="prose rv signs"><h3>And a few for the designers</h3><p>The signs are worth reading too. Somebody has gone missing, there's a boxing match I'd pay to see, and the builders at Churchill Square are Lorem Ipsum Ltd and Kerning &amp; Sons (“we close the gaps”).</p></div>
+  <div class="trio">
+    <figure class="rv"><div class="shot"><img src="img/posters.webp" alt="Two posters: Boxing, Kid Kerning v. Big Bold; and Missing, one creative brief, answers to FINAL_V3" loading="lazy" width="800" height="573"></div><figcaption>Fly-posters, all over town.</figcaption></figure>
+    <figure class="rv"><div class="shot"><img src="img/signs.webp" alt="A cinema showing The Maltese Brief, with a Baseline Bakery van parked outside" loading="lazy" width="800" height="767"></div><figcaption>Now showing: The Maltese Brief.</figcaption></figure>
+    <figure class="rv"><div class="shot"><img src="img/pantone.webp" alt="A painted wall advert: Pantone Tea, always the perfect shade" loading="lazy" width="1000" height="563"></div><figcaption>Painted on a wall by the Clock Tower.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="build"><div class="wrap">
+  <div class="rv"><h2>How it was built</h2>
+  <div class="prose"><p>I built it with AI tools, in a lot of small versions. The first went online on 10 December 2026. A week and nearly fifty updates later it had five chapters.</p></div></div>
+  <dl class="build rv">
+    <div><dt>The town</dt><dd>three.js draws the whole game in the browser, so there's nothing to install. Every plot along a street gets its own style of front, so a terrace reads as separate houses rather than one long wall.</dd></div>
+    <div><dt>The people</dt><dd>The first cast were cartoon figures. I swapped them for properly rigged people with motion-captured walks, then spent a surprising amount of time on hats, collars and a hand that could hold a torch.</dd></div>
+    <div><dt>The detective work</dt><dd>You question witnesses and call each answer Truth, Doubt or Lie, and your evidence goes into a notebook. The minimap knows every street and footpath, so it can draw the actual walk to your next lead.</dd></div>
+    <div><dt>Keeping it running</dt><dd>It's a heavy page. The game checks your graphics chip and picks a quality level to suit, skips whatever the fog has already hidden, and only loads a voice line when somebody is about to say it.</dd></div>
+  </dl>
+</div></section>
+</main>
+
+<footer class="end"><div class="wrap">
+  <div class="card rv">
+    <img src="../../brief/brand/greener-g-green.svg" alt="" width="45" height="46">
+    <h2>Do you want to hire yourself a designer who will build your brief?</h2>
+    <div class="btns"><a class="btn go" href="../../work-with-me/">Work with me</a><a class="btn play" href="../../brief/" target="_blank" rel="noopener">Play the game</a></div>
+    <p class="phone-only" style="margin:26px 0 0">The game's waiting for you on a computer.</p>
+  </div>
+  <div class="small">
+    <p><a data-back href="../../">← Back to the wallet</a></p>
+    <p>Map data © OpenStreetMap contributors. Music: “Trouble Makers” by Matthew Pablo and “Coffee Black” by GrimFrenzy (CC BY 3.0), “Moil” by Ruskerdax (CC0), and Shane Ivers, silvermansound.com (CC BY 4.0). Extra sound effects from OpenGameArt.org contributors (CC0). Surface textures from Poly Haven and people from Quaternius (both CC0).</p>
+  </div>
+</div></footer>
+
+<script>
+(() => {
+  const els = document.querySelectorAll('.rv');
+  if (!('IntersectionObserver' in window)) { els.forEach((e) => e.classList.add('in')); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  els.forEach((e) => io.observe(e));
+})();
+(() => {   // point at a stop and its pin lights up on the map
+  const pins = document.querySelectorAll('.pin');
+  document.querySelectorAll('.stops li').forEach((li, i) => {
+    li.addEventListener('pointerenter', () => pins[i].classList.add('on'));
+    li.addEventListener('pointerleave', () => pins[i].classList.remove('on'));
+  });
+})();
+(() => {   // the game's own recordings, one at a time
+  const a = new Audio(); let cur = null;
+  const stop = () => { a.pause(); if (cur) { cur.classList.remove('on'); cur.setAttribute('aria-pressed', 'false'); } cur = null; };
+  a.addEventListener('ended', stop); a.addEventListener('error', stop);
+  document.querySelectorAll('.line').forEach((b) => b.addEventListener('click', () => {
+    const same = cur === b; stop(); if (same) return;
+    cur = b; b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+    a.src = '../../brief/voice/' + b.dataset.v + '.mp3'; a.play().catch(() => { if (cur === b) stop(); });
+  }));
+})();
+(() => {   // Back goes to wherever you came from: the projects in the menu, or the desk
+  let r = null; try { r = JSON.parse(sessionStorage.getItem('wcv-return') || 'null'); } catch (e) {}
+  const same = document.referrer && new URL(document.referrer).origin === location.origin;
+  document.querySelectorAll('a[data-back]').forEach((a) => {
+    if (r && r.menu) a.textContent = '← All projects';
+    a.addEventListener('click', (e) => { if (same && history.length > 1) { e.preventDefault(); history.back(); } });
+  });
+})();
+</script>
+</body>
+</html>
