@@ -162,6 +162,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol==='mailto:')gc('contact/email');else if(/^https?:$/.test(u.protocol)&&u.hostname!==location.hostname)gc('out/'+u.hostname+u.pathname.replace(/\/$/,''))},true)})();
 </script>
 <link rel="stylesheet" href="../../assets/ui.css">
+<script src="../../assets/loader.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap">

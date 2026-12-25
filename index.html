@@ -52,11 +52,6 @@ html,body{height:100%}
 body{background:var(--table);color:var(--ink);font-family:var(--display);overflow:hidden;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 #stage{position:fixed;inset:0}
-/* A still of the desk in its opening position, shown until the live one has drawn. Sized to line up with the 3D camera (see 'wide' in Start) */
-#still{position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none;background:var(--table);transition:opacity .4s}
-#still.gone{opacity:0}
-#still img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:min(100vh,78vw);width:auto;max-width:none}
-#still.ph img{height:auto;width:100vw}
 #stage canvas{display:block;touch-action:none;outline:none}
 .vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(31,31,31,.14) 100%)}
 
@@ -108,10 +103,6 @@ body.logo-over .brand .logo:hover path{stroke:var(--ink)}
 .note{font-family:var(--mono);font-size:11px;color:var(--ink-soft);margin:0}
 .sheet .actions{display:flex;gap:8px;flex-wrap:wrap}
 
-.veil{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:var(--table);transition:opacity .6s}
-.veil.gone,.has-still .veil{opacity:0;pointer-events:none}
-.has-still .veil{transition:none}
-.veil p{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);text-align:center;max-width:40ch;line-height:1.6}
 
 @media (max-width:720px){
   .hint{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 96px);font-size:11px}
@@ -125,7 +116,7 @@ body.logo-over .brand .logo:hover path{stroke:var(--ink)}
   .inventory .chip{flex:none}
   .controls{justify-content:flex-end}
 }
-@media (prefers-reduced-motion:reduce){ .sheet,.hint,.veil{transition:none} }
+@media (prefers-reduced-motion:reduce){ .sheet,.hint{transition:none} }
 .tag{position:fixed;left:0;top:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .18s ease}
 .tag.on{opacity:1}
 .tag-line{position:absolute;left:-.5px;bottom:0;width:1px;background:#1F1F1F;transform-origin:bottom;transform:scaleY(0);transition:transform .22s cubic-bezier(.2,.7,.2,1)}
@@ -649,19 +640,10 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.menu,.menu-under,[data-rv],[data-rv]>*{transition:none!important}.menu,.menu-under{transform:none;opacity:0}.menu.open,.menu-under.open{opacity:1}}
 </style>
 <link rel="stylesheet" href="assets/ui.css">
+<script src="assets/loader.js"></script>
 
 <div id="stage" role="region" aria-label="Interactive 3D wallet. Use the buttons below to open it and pull out each item."></div>
-<script>
-/* The still goes up before anything else loads. Not for reduced motion, which opens on a different view, a phone on its side or a tall window, where it would not line up */
-(function () {
-  var coarse = matchMedia('(pointer:coarse)').matches, ph = coarse && Math.min(screen.width, screen.height) < 820;   // same test as PHONE below
-  if (ph ? innerWidth > innerHeight * 0.85 : innerWidth < innerHeight * 0.95 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var d = document.createElement('div'), i = new Image(); d.id = 'still'; d.setAttribute('aria-hidden', 'true'); var sq = !ph && innerWidth < innerHeight * 1.28;   // narrow window: the camera starts further back
-  if (ph || sq) d.className = 'ph';
-  i.alt = ''; i.fetchPriority = 'high'; i.src = ph ? 'assets/desk-phone.webp' : sq ? 'assets/desk-square.webp' : 'assets/desk.webp'; d.appendChild(i); document.getElementById('stage').after(d);
-  document.documentElement.classList.add('has-still');   // keeps the plain cover off it
-})();
-</script>
+<script>Loader.show();</script>
 <script>
 /* No WebGL (very old device, or graphics turned off)? Show a plain way in instead of a blank desk */
 (function () {
@@ -677,7 +659,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
     d.innerHTML = '<h2>Harrison Greener, designer</h2><p>This portfolio is a 3D wallet, but your browser can\'t show 3D right now. Here\'s everything inside it.</p>' +
       '<p><a href="cv/Harrison-Greener-CV.pdf">Download my CV (PDF)</a> · <a href="work-with-me/">Hire me as a freelancer</a> · <a href="interactive-websites/">Interactive and 3D websites</a> · <a href="freelance-web-designer-manchester/">Web designer in Manchester</a> · <a href="freelance-web-designer-brighton/">Web designer in Brighton</a> · <a href="making-of/">How I made the wallet</a> · <a href="mailto:harrygreener@hotmail.co.uk">Email me</a></p><ul>' +
       P.map(function (x) { return '<li><a href="projects/' + x[0] + '/">' + x[1] + '</a></li>'; }).join('') + '</ul>';
-    document.body.appendChild(d);
+    document.body.appendChild(d); Loader.done(true);
   });
   var st = document.createElement('style');
   st.textContent = '.nogl{position:fixed;inset:0;z-index:50;overflow:auto;background:#F2F2F0;color:#1F1F1F;font:400 18px/1.55 Archivo,Arial,sans-serif;padding:max(48px,8vh) 24px}.nogl>*{max-width:640px;margin-left:auto;margin-right:auto}.nogl h2{font-size:clamp(32px,6vw,52px);line-height:1;margin-bottom:16px}.nogl a{color:#2F4A2A;font-weight:700}.nogl ul{padding-left:20px;columns:2}.nogl li{margin:6px 0}';
@@ -859,7 +841,6 @@ body.menu-on .quick{opacity:0;pointer-events:none}
     </form>
   </section>
 </div>
-<div class="veil" id="veil"><p id="veilText"></p></div>
 
 <script>
 /* Visitor stats (GoatCounter, no cookies). Only counts on the live domain; add #toggle-goatcounter to a URL to stop counting your own visits */
@@ -877,9 +858,9 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 </script>
 
 <script>
-  // If the 3D library never arrives, say so instead of leaving a blank veil.
+  // If the 3D library never arrives, say so instead of loading for ever.
   window.__walletReady = false;
-  setTimeout(() => { if (!window.__walletReady) { const t = document.getElementById('veilText'); document.documentElement.classList.remove('has-still'); if (t) t.textContent = 'The 3D view could not load. Check your connection and refresh the page.'; } }, 15000);
+  setTimeout(() => { if (!window.__walletReady) Loader.fail('The 3D desk could not load. Check your connection and refresh the page.'); }, 15000);
 </script>
 
 <div class="desk-note" id="deskNote" role="dialog" aria-modal="true" aria-labelledby="deskNoteT" hidden>
@@ -3067,7 +3048,7 @@ document.getElementById('pdBack').addEventListener('click', () => closeDetail())
 document.getElementById('pdNext').addEventListener('click', () => { const n = BIZ[(BIZ.indexOf(pdCur) + 1) % BIZ.length]; detail.scrollTo({ top: 0 }); openDetail(n); });
 function openDetail(cfg) {
   gc('project/' + cfg.id, 'Project: ' + cfg.id);
-  if (CASE_STUDIES[cfg.id]) { rememberReturn(); location.href = CASE_STUDIES[cfg.id]; return; }   // projects with a full case study open it instead
+  if (CASE_STUDIES[cfg.id]) { rememberReturn(); Loader.wait(); location.href = CASE_STUDIES[cfg.id]; return; }   // projects with a full case study open it instead
   pdCur = cfg; loadProjectFonts();
   const nx = BIZ[(BIZ.indexOf(cfg) + 1) % BIZ.length];
   document.getElementById('pdNext').innerHTML = `<small>Next project</small>${esc(nx.title)} →`;
@@ -3563,6 +3544,7 @@ window.__walletReady = true;
   const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
   if (!r || !r.menu || !nav || nav.type !== 'back_forward') return;
   setMenu(true);
+  Loader.done(true);   // straight back to the menu, which covers the desk
   const go = () => menu.scrollTo({ top: r.top, behavior: 'auto' });
   requestAnimationFrame(go); setTimeout(go, 400); setTimeout(go, 1300);
 })();
@@ -3571,9 +3553,8 @@ window.__wallet = { openLaptop, closeLaptop, state: () => ({ laptopP, laptopTarg
 shadersReady.finally(() => {
   requestAnimationFrame(() => {
     frame();
-    const still = document.getElementById('still'); if (still) requestAnimationFrame(() => { still.classList.add('gone'); setTimeout(() => still.remove(), 700); });
+    requestAnimationFrame(() => Loader.done());
     ITEMS.forEach((cfg, i) => setTimeout(loadArt, 60 + i * 40, cfg));   // the cards are inside a closed wallet, so their art can follow the desk
   });
   if (laptopProp) setTimeout(() => (window.requestIdleCallback || setTimeout)(laptopProp.obj.userData.loadStill), 6000); });
-setTimeout(() => $('#veil').classList.add('gone'), 150);
 </script>
