@@ -1,0 +1,16 @@
+{
+  // Emails messages from the contact forms to Harry. Runs on Cloudflare's free plan.
+  "name": "portfolio-enquiry",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "SITES": "https://harrisongreener.co.uk,https://www.harrisongreener.co.uk",
+    "TO": "harrygreener@hotmail.co.uk",
+    "FROM": "Portfolio enquiry <enquiries@harrisongreener.co.uk>"
+  },
+  // RESEND_API_KEY is a secret. It is saved in Cloudflare and must never go in this file.
+  "durable_objects": { "bindings": [{ "name": "LIMITS", "class_name": "Limits" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limits"] }]
+}

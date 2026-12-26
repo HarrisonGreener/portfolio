@@ -1,6 +1,8 @@
-/* Email links and contact forms. Opens the visitor's email app, and always offers Gmail, Outlook or
-   copying too, because mailto: does nothing on a computer with no email app set up. Nothing is stored. */
+/* Email links and contact forms. The forms send straight to Harry through a small Cloudflare Worker (see worker/).
+   If that fails, they open the visitor's email app, and always offer Gmail, Outlook or copying too, because
+   mailto: does nothing on a computer with no email app set up. */
 (function () {
+  var SEND = 'https://portfolio-enquiry.harrygreener01.workers.dev';
   var TO = 'harrygreener@hotmail.co.uk', panel, now = { subject: '', body: '' };
   var enc = encodeURIComponent, crlf = function (t) { return t.replace(/\r?\n/g, '\r\n'); };   // mail apps expect CRLF
 
@@ -46,6 +48,27 @@
   window.emailHarry = function (subject, body) {   // used by the contact forms
     show(subject, body);
     location.href = 'mailto:' + TO + '?subject=' + enc(subject) + '&body=' + enc(crlf(body));
+  };
+
+  // Sends a contact form. d is { name, email, subject, message }, say(text) shows progress. Falls back to emailHarry.
+  window.sendHarry = function (form, d, say) {
+    if (form.dataset.sending) return Promise.resolve(false);
+    form.dataset.sending = '1';
+    if (panel) panel.hidden = true;
+    var btn = form.querySelector('[type=submit]'), stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 12000);
+    btn.disabled = true;
+    say('Sending…');
+    return fetch(SEND, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: stop.signal,
+      body: JSON.stringify({ name: d.name, email: d.email, subject: d.subject, message: d.message, page: location.pathname, honey: (form.elements._honey || {}).value || '' })
+    }).then(function (r) { return r.ok; }, function () { return false; }).then(function (ok) {
+      clearTimeout(timer);
+      btn.disabled = false;
+      delete form.dataset.sending;
+      if (ok) { form.reset(); say('Sent. I\'ll reply to ' + d.email + '.'); }
+      else { emailHarry(d.subject, d.message); say('That didn\'t send. Your email app should open instead, or use the Gmail, Outlook or Copy buttons.'); }
+      return ok;
+    });
   };
 
   document.addEventListener('click', function (e) {   // plain "Email me" links

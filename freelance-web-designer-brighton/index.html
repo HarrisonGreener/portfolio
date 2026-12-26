@@ -142,7 +142,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 </script>
 <link rel="stylesheet" href="../assets/ui.css">
 <script src="../assets/loader.js" defer></script>
-<script src="../assets/contact.js" defer></script>
+<script src="../assets/contact.js?v=2" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -252,11 +252,12 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
   <div class="ask">
     <div>
       <h2>Tell me about <span class="gs">your project</span></h2>
-      <p class="lead">Fill this in and it opens an email to me with everything filled in, ready to send. I'll get back to you with questions and a quote.</p>
+      <p class="lead">Fill this in and it comes straight to my inbox. I'll get back to you with questions and a quote.</p>
       <p class="direct">Got a site already? <a href="../free-website-review/">I can review it for free</a>.</p>
       <p class="direct">Rather just email? <a href="mailto:harrygreener@hotmail.co.uk">harrygreener@hotmail.co.uk</a></p>
     </div>
     <form id="workForm" novalidate>
+      <input name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
       <div class="row">
         <label class="fld"><span>Your name</span><input name="name" autocomplete="name" required></label>
         <label class="fld"><span>Your email</span><input name="email" type="email" autocomplete="email" required></label>
@@ -275,8 +276,8 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
         <select name="when"><option value="">Choose one (optional)</option><option>As soon as possible</option><option>Within a month</option><option>In the next few months</option><option>No fixed deadline</option></select>
       </label>
       <label class="fld"><span>Tell me about the project</span><textarea name="about" required placeholder="What it is, who it's for, and anything you already have."></textarea></label>
-      <button class="btn send" type="submit">Open my email to send ↗</button>
-      <p class="note" id="formNote" aria-live="polite">Nothing is stored on this site. It just writes the email for you.</p>
+      <button class="btn send" type="submit">Send</button>
+      <p class="note" id="formNote" aria-live="polite">I only use your details to reply.</p>
     </form>
   </div>
 </div></section>
@@ -291,6 +292,7 @@ document.getElementById('workForm').addEventListener('submit', (e) => {
   const v = (n) => (f.elements[n].value || '').trim();
   const needs = [...f.querySelectorAll('input[name="need"]:checked')].map((i) => i.value);
   if (!v('name') || !v('email') || !v('about')) { note.textContent = 'Please add your name, email and a few words about the project.'; return; }
+  if (!f.elements.email.validity.valid) { note.textContent = 'Please check your email address.'; return; }
   const body = [
     'Hi Harry,', '', v('about'), '',
     needs.length ? 'What I need: ' + needs.join(', ') : '',
@@ -300,8 +302,7 @@ document.getElementById('workForm').addEventListener('submit', (e) => {
   ].filter((l, i, a) => l || (a[i - 1] && a[i - 1] !== '')).join('\n');
   const subject = 'Project enquiry' + (needs.length ? ': ' + needs.join(', ') : '') + ' from ' + v('name');
   window.gc?.('contact/work-form-brighton', 'Sent the work form (Brighton)');
-  emailHarry(subject, body);
-  note.textContent = 'Your email app should open now. If it doesn\'t, use the Gmail, Outlook or Copy buttons. It isn\'t sent until you press send there.';
+  sendHarry(f, { name: v('name'), email: v('email'), subject, message: body }, (t) => { note.textContent = t; });
 });
 (() => {   // Back goes to wherever you came from: the projects in the menu, or the desk
   let r = null; try { r = JSON.parse(sessionStorage.getItem('wcv-return') || 'null'); } catch (e) {}
