@@ -281,6 +281,9 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 .mp-top{position:relative;z-index:2;padding:28px 0 0 calc(max(16px,env(safe-area-inset-left,0px)) + 8px)}   /* the logo sits in the same top-left spot as on the desk */
 .mp-top+.mp-head{padding-top:0}
 .mp-logo{width:clamp(150px,18vw,220px);height:auto;color:var(--ink);display:block;overflow:visible;cursor:var(--hand-point);transition:color .3s ease}
+/* Narrow phones: the logo gives way so it always clears the Work with me button by about 14px (same size on the desk and in the menu) */
+@media (max-width:400px){.brand .logo,.mp-logo{width:clamp(96px,calc(100vw - 238px),150px);position:relative;top:clamp(0px,calc((388px - 100vw) * .128),7px)}}   /* and stays level with the button as it shrinks */
+@media (max-width:350px){.quick .q-hire{font-size:13px;padding:11px 11px}}
 .mp-logo path{transition:transform .5s cubic-bezier(.3,1.6,.5,1),fill .3s ease}
 .mp-logo .lg-g{transform-box:fill-box;transform-origin:70% 90%}
 .mp-logo:hover path{fill:var(--green)}   /* same as the desk logo: turns green and the G breaks away (on the paths, since the reveal sets the svg's own transition) */
