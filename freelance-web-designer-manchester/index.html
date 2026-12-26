@@ -46,6 +46,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .kick{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 18px}
 .kick i{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(115,149,111,.25)}
 h1{font-family:'Greener Sans',Archivo,sans-serif;font-weight:400;font-size:clamp(54px,10vw,132px);line-height:.92;margin:0;max-width:11ch}
+@media (max-width:440px){h1{font-size:12.2vw}}   /* so the city name fits a phone */
 h1 em{font-style:normal;color:var(--green)}
 .lede{font-size:clamp(19px,2.1vw,25px);line-height:1.4;max-width:40ch;margin:26px 0 0;font-weight:500}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin:32px 0 0}
@@ -102,7 +103,7 @@ h2 .gs{letter-spacing:0;color:var(--green)}
 .area-list li{font-size:14.5px;font-weight:700;padding:7px 13px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
 .faq{display:grid;gap:10px;max-width:860px}
 .faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
-.faq summary{font-weight:800;font-size:18px;cursor:var(--hand)}
+.faq summary{padding:8px 0;font-weight:800;font-size:18px;cursor:var(--hand)}
 .faq details p{margin:10px 0 0;color:var(--soft);font-size:16px;line-height:1.55}
 .ask{background:var(--ink);color:var(--paper);border-radius:22px;padding:clamp(26px,5vw,56px);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px)}
 @media (max-width:860px){.ask{grid-template-columns:1fr}}
@@ -128,8 +129,8 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
 .foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .foot a{color:inherit}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://harrisongreener.co.uk/freelance-web-designer-manchester/#service", "name": "Harrison Greener \u00b7 Freelance design and web development", "url": "https://harrisongreener.co.uk/freelance-web-designer-manchester/", "image": "https://harrisongreener.co.uk/work-with-me/og.jpg", "description": "Freelance web designer and developer in Manchester. Websites, branding, logos, apps and print for businesses across Greater Manchester and the North West. Get a quote.", "founder": {"@id": "https://harrisongreener.co.uk/#me", "@type": "Person", "name": "Harrison Greener"}, "email": "harrygreener@hotmail.co.uk", "priceRange": "Quote on request", "address": {"@type": "PostalAddress", "addressLocality": "Manchester", "addressRegion": "Greater Manchester", "addressCountry": "GB"}, "areaServed": [{"@type": "Place", "name": "Manchester"}, {"@type": "Place", "name": "Salford"}, {"@type": "Place", "name": "Stockport"}, {"@type": "Place", "name": "Trafford"}, {"@type": "Place", "name": "Bolton"}, {"@type": "Place", "name": "Bury"}, {"@type": "Place", "name": "Oldham"}, {"@type": "Place", "name": "Rochdale"}, {"@type": "Place", "name": "Wigan"}, {"@type": "Place", "name": "Tameside"}, {"@type": "Place", "name": "Liverpool"}, {"@type": "Place", "name": "Warrington"}, {"@type": "Place", "name": "Preston"}, {"@type": "Place", "name": "Chester"}, {"@type": "Place", "name": "Lancashire"}, {"@type": "Place", "name": "Cheshire"}], "serviceType": ["Web design", "Web development", "Graphic design", "Brand identity design", "Logo design", "UX/UI design", "App design", "Print design"]}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How much does a website cost?", "acceptedAnswer": {"@type": "Answer", "text": "Every project is different, so I quote for each one. Tell me what you need using the form on this page and I'll reply with a plan and a fixed price."}}, {"@type": "Question", "name": "Do you only work with businesses in Manchester?", "acceptedAnswer": {"@type": "Answer", "text": "No. I work with plenty of businesses around Manchester, but everything can happen online, so I take on work from across the UK and abroad."}}, {"@type": "Question", "name": "Can you design my logo and build my website?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. I do branding, logos, web design and web development, so you can get your brand and website from one person."}}, {"@type": "Question", "name": "Will my website show up on Google?", "acceptedAnswer": {"@type": "Answer", "text": "Every site I build is fast, works on phones, and is set up with the basics Google looks for, such as page titles, descriptions, structured data and a sitemap."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://harrisongreener.co.uk/freelance-web-designer-manchester/#service", "name": "Harrison Greener \u00b7 Freelance design and web development", "url": "https://harrisongreener.co.uk/freelance-web-designer-manchester/", "image": "https://harrisongreener.co.uk/work-with-me/og.jpg", "description": "Freelance web designer and developer in Manchester. Websites, branding, logos, apps and print for businesses across Greater Manchester and the North West. Get a quote.", "founder": {"@id": "https://harrisongreener.co.uk/#me", "@type": "Person", "name": "Harrison Greener"}, "email": "harrygreener@hotmail.co.uk", "priceRange": "££", "address": {"@type": "PostalAddress", "addressLocality": "Manchester", "addressRegion": "Greater Manchester", "addressCountry": "GB"}, "areaServed": [{"@type": "Place", "name": "Manchester"}, {"@type": "Place", "name": "Salford"}, {"@type": "Place", "name": "Stockport"}, {"@type": "Place", "name": "Trafford"}, {"@type": "Place", "name": "Bolton"}, {"@type": "Place", "name": "Bury"}, {"@type": "Place", "name": "Oldham"}, {"@type": "Place", "name": "Rochdale"}, {"@type": "Place", "name": "Wigan"}, {"@type": "Place", "name": "Tameside"}, {"@type": "Place", "name": "Liverpool"}, {"@type": "Place", "name": "Warrington"}, {"@type": "Place", "name": "Preston"}, {"@type": "Place", "name": "Chester"}, {"@type": "Place", "name": "Lancashire"}, {"@type": "Place", "name": "Cheshire"}], "serviceType": ["Web design", "Web development", "Graphic design", "Brand identity design", "Logo design", "UX/UI design", "App design", "Print design"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How much does a website cost?", "acceptedAnswer": {"@type": "Answer", "text": "Websites start at £1,200 for up to five pages, and a new brand and website together start at £1,500. You get a fixed quote before anything begins, so the price does not creep up."}}, {"@type": "Question", "name": "Do you only work with businesses in Manchester?", "acceptedAnswer": {"@type": "Answer", "text": "No. I work with businesses in and around Manchester, and remotely across the UK and abroad."}}, {"@type": "Question", "name": "Can you design my logo and build my website?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. I do branding, logos, web design and web development, so you can get your brand and website from one person."}}, {"@type": "Question", "name": "Will my website show up on Google?", "acceptedAnswer": {"@type": "Answer", "text": "Every site I build is fast, works on phones, and is set up with the basics Google looks for, such as page titles, descriptions, structured data and a sitemap."}}]}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Harrison Greener", "item": "https://harrisongreener.co.uk/"}, {"@type": "ListItem", "position": 2, "name": "Work with me", "item": "https://harrisongreener.co.uk/work-with-me/"}, {"@type": "ListItem", "position": 3, "name": "Manchester", "item": "https://harrisongreener.co.uk/freelance-web-designer-manchester/"}]}</script>
 <script>
 /* Visitor stats (GoatCounter, no cookies). Only counts on the live domain; add #toggle-goatcounter to a URL to stop counting your own visits */
@@ -158,13 +159,13 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
     <div><b>Freelancing</b>Since 2024</div>
     <div><b>Based</b>Manchester</div>
     <div><b>Works</b>Remotely, worldwide</div>
-    <div><b>Pricing</b>A quote for every project</div>
+    <div><b>Pricing</b><a href="../work-with-me/#packages">Brands from £500, websites from £1,200</a></div>
   </div>
 </div></section>
 
 <section id="local"><div class="wrap">
   <div class="sec-head"><span class="no">00</span><h2>A local designer <span class="gs">who builds</span></h2></div>
-  <div class="prose-l"><p>I'm based in Manchester, where I'm studying Digital Media and Communications at Manchester Metropolitan University, and I've been freelancing as a web designer since 2024. Most designers hand a design over to someone else to build. I do both, so the site you approve is the site that goes live.</p><p>I’m a good fit for trades, shops, cafés, startups and agencies in and around the city: anyone who needs a website that looks the part and is easy to find on Google, or a brand that holds together from the shop sign to the Instagram grid. I also run my own limited company, <a href="../projects/quotable/">Quotable</a>, so I know what a small business needs from its website: it has to bring in work.</p></div>
+  <div class="prose-l"><p>I'm based in Manchester, where I'm studying Digital Media and Communications at Manchester Metropolitan University, and I've been freelancing as a web designer since 2024. Part of my course is business and marketing: we build businesses from scratch, with the brand, the pitch deck and the plan to launch them. Most designers hand a design over to someone else to build. I do both, so the site you approve is the site that goes live.</p><p>I’m a good fit for trades, shops, cafés, startups and agencies in and around the city: anyone who needs a website that looks the part and is easy to find on Google, or a brand that holds together from the shop sign to the Instagram grid. I also run my own limited company, <a href="../projects/quotable/">Quotable</a>, so I know what a small business needs from its website: it has to bring in work.</p></div>
 </div></section>
 
 <section id="services"><div class="wrap">
@@ -172,28 +173,28 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
   <div class="services">
     <article class="svc">
       <span class="ic" aria-hidden="true">B</span>
-      <h3>Branding</h3>
+      <h3><a href="../branding/">Branding</a></h3>
       <p>A name, a logo and a look that hold together everywhere they appear, with a guide so anyone can use them properly.</p>
-      <ul><li>Logos</li><li>Brand identity</li><li>Brand guidelines</li><li>Custom type</li></ul>
+      <ul><li><a href="../logo-design/">Logos</a></li><li>Brand identity</li><li>Brand guidelines</li><li>Custom type</li></ul>
       <p class="see">See it in <a href="../projects/pat/brand.html">the Pat brand book</a>, <a href="../projects/quotable/brand.html">Quotable</a> and <a href="../projects/greener-sans/">Greener Sans</a></p>
     </article>
     <article class="svc">
       <span class="ic" aria-hidden="true">W</span>
-      <h3>Websites</h3>
+      <h3><a href="../small-business-web-design/">Websites</a></h3>
       <p>Fast, good-looking sites that are easy to find on Google. I design them and code them, so nothing gets lost between the two.</p>
       <ul><li>Small business sites</li><li>Landing pages</li><li>Portfolios</li><li>Interactive and 3D</li></ul>
       <p class="see">See it in <a href="../projects/quotable/">Quotable</a> and <a href="../making-of/">this site</a></p>
     </article>
     <article class="svc">
       <span class="ic" aria-hidden="true">A</span>
-      <h3>Apps &amp; UX/UI</h3>
+      <h3><a href="../app-ux-ui-design/">Apps &amp; UX/UI</a></h3>
       <p>Product thinking, screens and working prototypes you can click through, test and show investors.</p>
       <ul><li>App design</li><li>UX/UI</li><li>Clickable prototypes</li><li>Pitch decks</li></ul>
       <p class="see">See it in <a href="../projects/stack/">Stack</a>, <a href="../projects/folio/">Folio</a> and <a href="../projects/rolla/">Rolla</a></p>
     </article>
     <article class="svc">
       <span class="ic" aria-hidden="true">P</span>
-      <h3>Print &amp; posters</h3>
+      <h3><a href="../poster-design/">Print &amp; posters</a></h3>
       <p>Things you can hold: posters, flyers, business cards and packaging, set up properly for the printer.</p>
       <ul><li>Posters</li><li>Flyers</li><li>Business cards</li><li>Packaging</li></ul>
       <p class="see">See it in <a href="../projects/posters/">Twelve Posters</a> and <a href="../making-of/">the wallet CV</a></p>
@@ -210,18 +211,23 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
   </div>
 </div></section>
 
+<section id="agency"><div class="wrap">
+  <div class="sec-head"><span class="no">03</span><h2>Looking for a web design <span class="gs">agency in Manchester?</span></h2></div>
+  <div class="prose-l"><p>Manchester has plenty of agencies, and a big project with a big team may well need one. For most small businesses, I think one good person is the better choice. Whoever answers your first message also draws the logo, codes the site and prepares the print, so your idea isn't passed from desk to desk.</p><p>I cover what you would go to a small agency for: branding, websites, apps, print, Google setup and running your social media. <a href="../freelancer-or-agency/">See how I compare with an agency</a>, or if you run one, <a href="../freelance-designer-for-agencies/">bring me in to help</a>.</p></div>
+</div></section>
+
 <section id="who"><div class="wrap">
-  <div class="sec-head"><span class="no">03</span><h2>Who I <span class="gs">can help</span></h2></div>
+  <div class="sec-head"><span class="no">04</span><h2>Who I <span class="gs">can help</span></h2></div>
   <div class="who">
     <div><b>Small businesses</b><p>Trades, shops and local companies that need a proper website or a brand that looks the part.</p></div>
     <div><b>Startups</b><p>New products that need a name, a brand, a site and an app prototype, fast.</p></div>
-    <div><b>Agencies</b><p>Studios that need an extra pair of hands on design or front-end work.</p></div>
+    <div><b><a href="../freelance-designer-for-agencies/">Agencies</a></b><p>Studios that need an extra pair of hands on design or front-end work.</p></div>
     <div><b>Employers</b><p>I'm also open to full-time roles. <a href="../cv/Harrison-Greener-CV.pdf">Grab my CV</a>.</p></div>
   </div>
 </div></section>
 
 <section id="how"><div class="wrap">
-  <div class="sec-head"><span class="no">04</span><h2>How it <span class="gs">works</span></h2></div>
+  <div class="sec-head"><span class="no">05</span><h2>How it <span class="gs">works</span></h2></div>
   <div class="steps">
     <div><span class="gs">1</span><b>Tell me about it</b><p>Use the form below. A few lines is plenty to start.</p></div>
     <div><span class="gs">2</span><b>Quote and plan</b><p>I reply with questions, a plan and a fixed quote for your project.</p></div>
@@ -231,14 +237,14 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 </div></section>
 
 <section id="where"><div class="wrap">
-  <div class="sec-head"><span class="no">05</span><h2>Areas I <span class="gs">cover</span></h2></div>
+  <div class="sec-head"><span class="no">06</span><h2>Areas I <span class="gs">cover</span></h2></div>
   <div class="prose-l"><p>I work with businesses right across Greater Manchester and the wider North West. The work happens online, so you'll get the same service in Wigan as in the city centre.</p></div>
   <ul class="area-list"><li>Manchester</li><li>Salford</li><li>Stockport</li><li>Trafford</li><li>Bolton</li><li>Bury</li><li>Oldham</li><li>Rochdale</li><li>Wigan</li><li>Tameside</li><li>Liverpool</li><li>Warrington</li><li>Preston</li><li>Chester</li><li>Lancashire</li><li>Cheshire</li></ul>
 </div></section>
 
 <section id="faq"><div class="wrap">
-  <div class="sec-head"><span class="no">06</span><h2>Good <span class="gs">questions</span></h2></div>
-  <div class="faq"><details><summary>How much does a website cost?</summary><p>Every project is different, so I quote for each one. Tell me what you need using the form on this page and I'll reply with a plan and a fixed price.</p></details><details><summary>Do you only work with businesses in Manchester?</summary><p>No. I work with plenty of businesses around Manchester, but everything can happen online, so I take on work from across the UK and abroad.</p></details><details><summary>Can you design my logo and build my website?</summary><p>Yes. I do branding, logos, web design and web development, so you can get your brand and website from one person.</p></details><details><summary>Will my website show up on Google?</summary><p>Every site I build is fast, works on phones, and is set up with the basics Google looks for, such as page titles, descriptions, structured data and a sitemap.</p></details></div>
+  <div class="sec-head"><span class="no">07</span><h2>Good <span class="gs">questions</span></h2></div>
+  <div class="faq"><details><summary>How much does a website cost?</summary><p>Websites start at £1,200 for up to five pages, and a new brand and website together start at £1,500. You get a fixed quote before anything begins, so the price does not creep up.</p></details><details><summary>Do you only work with businesses in Manchester?</summary><p>No. I work with businesses in and around Manchester, and remotely across the UK and abroad.</p></details><details><summary>Can you design my logo and build my website?</summary><p>Yes. I do branding, logos, web design and web development, so you can get your brand and website from one person.</p></details><details><summary>Will my website show up on Google?</summary><p>Every site I build is fast, works on phones, and is set up with the basics Google looks for, such as page titles, descriptions, structured data and a sitemap.</p></details></div>
 </div></section>
 
 <section id="start"><div class="wrap">
@@ -246,6 +252,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
     <div>
       <h2>Tell me about <span class="gs">your project</span></h2>
       <p class="lead">Fill this in and it opens an email to me with everything filled in, ready to send. I'll get back to you with questions and a quote.</p>
+      <p class="direct">Already have a website? <a href="../free-website-review/">Get a free review</a>.</p>
       <p class="direct">Rather just email? <a href="mailto:harrygreener@hotmail.co.uk">harrygreener@hotmail.co.uk</a></p>
     </div>
     <form id="workForm" novalidate>

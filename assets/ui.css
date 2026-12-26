@@ -8,6 +8,7 @@
   font-family:Archivo,Arial,sans-serif;font-weight:800;font-stretch:118%;font-size:15px;line-height:1;letter-spacing:-.005em;text-transform:none;
   border:0;border-radius:999px;padding:13px 20px;box-sizing:border-box}
 .back,.top a.b,.mw-chip,.chip,.picks label{font-size:14px;padding:12px 18px}
+@media (max-width:900px){.top .back{padding-top:15px;padding-bottom:15px}.btn.pick{padding-top:15px;padding-bottom:15px}}   /* big enough for a thumb */
 
 /* the same hover everywhere: a small lift and tilt with a bounce, a press on click */
 .back,.btn,.dlb,.mp-btn,.top a.b,.bar button,.mf-hire a,.mw-chip,.chip{transition:background .25s ease,color .25s ease,box-shadow .25s ease,transform .3s cubic-bezier(.3,1.6,.5,1)}

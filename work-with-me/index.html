@@ -97,6 +97,22 @@ h2 .gs{letter-spacing:0;color:var(--green)}
 .pkg.hot ul{border-color:rgba(242,242,240,.2)}
 .pkg.hot .pick{background:var(--green);color:var(--ink)}
 .tag{position:absolute;top:-12px;left:22px;background:var(--green);color:var(--ink);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:5px 11px;border-radius:999px}
+.bp{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(24px,4vw,48px)}
+.bp-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px clamp(24px,4vw,52px);align-items:end}
+.bp h3{font-size:clamp(34px,4.4vw,52px);font-stretch:112%;font-weight:800;letter-spacing:-.035em;line-height:.98;margin:0}
+.bp-line{font-size:clamp(19px,1.9vw,23px);line-height:1.35;font-weight:600;margin:16px 0 0;text-wrap:balance}
+.bp-for{margin:0;color:var(--soft);font-size:18px;line-height:1.55}
+.bp-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 32px;margin:clamp(32px,4vw,48px) 0 0;padding:clamp(26px,3vw,34px) 0 0;border-top:1px solid var(--line)}
+.bp-in dt{font-size:19px;font-weight:800;line-height:1.2}
+.bp-in dd{margin:6px 0 0;font-size:15.5px;line-height:1.5;color:var(--soft)}
+.bp-buy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:20px 32px;align-items:end;margin:clamp(28px,3vw,38px) 0 0;padding:clamp(24px,3vw,30px) 0 0;border-top:1px solid var(--line)}
+.bp-buy p{margin:0;font-size:15.5px;line-height:1.45;color:var(--soft)}
+.bp-buy p b{display:block;color:var(--ink);font-size:17px}
+.bp-buy strong{display:block;font:400 48px/1 'Greener Sans',Archivo,sans-serif;color:var(--ink);margin-bottom:8px}
+.bp-buy strong i{font:800 .62em/1 Archivo,Arial,sans-serif;vertical-align:.38em;margin-right:3px}
+.bp-end{margin:22px 0 0;font-size:15.5px;line-height:1.55;color:var(--soft);max-width:70ch}
+@media (max-width:900px){.bp-top{grid-template-columns:minmax(0,1fr)}.bp-in{grid-template-columns:1fr 1fr}.bp-buy{grid-template-columns:1fr 1fr}.bp-buy .btn{justify-self:start}}
+@media (max-width:560px){.bp-in,.bp-buy{grid-template-columns:minmax(0,1fr)}}
 .extras-h{font-size:22px;font-stretch:112%;font-weight:800;letter-spacing:-.02em;margin:56px 0 6px}
 .extras-p{margin:0 0 20px;color:var(--soft);font-size:16.5px}
 .extras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin:0;padding:0;list-style:none}
@@ -108,8 +124,9 @@ h2 .gs{letter-spacing:0;color:var(--green)}
 .extras span{grid-column:1/-1;font-size:14.5px;color:var(--soft);line-height:1.45}
 .terms{margin:34px 0 0;padding:20px 22px;background:var(--card);border:1px solid var(--line);border-radius:14px;font-size:15.5px;line-height:1.55;color:var(--soft)}
 .terms b{color:var(--ink)}
-.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-@media (max-width:860px){.why{grid-template-columns:1fr}}
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media (max-width:1000px){.why{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.why{grid-template-columns:1fr}}
 .why div{border-top:2px solid var(--green);padding-top:16px}
 .why b{display:block;font-size:22px;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-bottom:8px}
 .why p{margin:0;color:var(--soft);font-size:16.5px;line-height:1.5}
@@ -157,7 +174,7 @@ fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
 .foot .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .foot a{color:inherit}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://harrisongreener.co.uk/work-with-me/#service", "name": "Harrison Greener · Freelance design and web development", "url": "https://harrisongreener.co.uk/work-with-me/", "image": "https://harrisongreener.co.uk/work-with-me/og.jpg", "description": "Freelance web designer, developer and graphic designer based in Manchester and Brighton, working remotely across the UK and worldwide.", "founder": {"@id": "https://harrisongreener.co.uk/#me", "@type": "Person", "name": "Harrison Greener"}, "email": "harrygreener@hotmail.co.uk", "priceRange": "££", "address": {"@type": "PostalAddress", "addressLocality": "Manchester", "addressRegion": "Greater Manchester", "addressCountry": "GB"}, "areaServed": [{"@type": "Place", "name": "Manchester"}, {"@type": "Place", "name": "Salford"}, {"@type": "Place", "name": "Stockport"}, {"@type": "Place", "name": "Trafford"}, {"@type": "Place", "name": "Bolton"}, {"@type": "Place", "name": "Bury"}, {"@type": "Place", "name": "Oldham"}, {"@type": "Place", "name": "Rochdale"}, {"@type": "Place", "name": "Wigan"}, {"@type": "Place", "name": "Tameside"}, {"@type": "Place", "name": "Liverpool"}, {"@type": "Place", "name": "Warrington"}, {"@type": "Place", "name": "Preston"}, {"@type": "Place", "name": "Chester"}, {"@type": "Place", "name": "Lancashire"}, {"@type": "Place", "name": "Cheshire"}, {"@type": "Place", "name": "Brighton"}, {"@type": "Place", "name": "Hove"}, {"@type": "Place", "name": "Worthing"}, {"@type": "Place", "name": "Shoreham-by-Sea"}, {"@type": "Place", "name": "Lewes"}, {"@type": "Place", "name": "Eastbourne"}, {"@type": "Place", "name": "Burgess Hill"}, {"@type": "Place", "name": "Haywards Heath"}, {"@type": "Place", "name": "Crawley"}, {"@type": "Place", "name": "East Sussex"}, {"@type": "Place", "name": "West Sussex"}, {"@type": "Place", "name": "United Kingdom"}, {"@type": "Place", "name": "Worldwide"}], "serviceType": ["Web design", "Web development", "Graphic design", "Brand identity design", "Logo design", "UX/UI design", "App design", "Print design"], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Packages", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Brand starter", "description": "Logo, colour palette and fonts"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 500, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Website", "description": "Up to 5-page website, designed and coded, mobile-friendly with Google basics"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 1200, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Brand + website", "description": "Brand starter and website together"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 1500, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Custom & interactive", "description": "Interactive and 3D websites, animated pitches and web apps"}, "areaServed": "GB", "description": "Priced on a full quote"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Full brand guidelines", "description": "Complete brand guidelines document"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 400, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Poster design", "description": "Print-ready poster design"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 150, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "App and UX/UI design", "description": "App screens and a clickable prototype"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 1500, "priceCurrency": "GBP"}, "areaServed": "GB"}]}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "@id": "https://harrisongreener.co.uk/work-with-me/#service", "name": "Harrison Greener · Freelance design and web development", "url": "https://harrisongreener.co.uk/work-with-me/", "image": "https://harrisongreener.co.uk/work-with-me/og.jpg", "description": "Freelance web designer, developer and graphic designer based in Manchester and Brighton, working remotely across the UK and worldwide.", "founder": {"@id": "https://harrisongreener.co.uk/#me", "@type": "Person", "name": "Harrison Greener", "alternateName": "Harry Greener"}, "email": "harrygreener@hotmail.co.uk", "priceRange": "££", "address": {"@type": "PostalAddress", "addressLocality": "Manchester", "addressRegion": "Greater Manchester", "addressCountry": "GB"}, "areaServed": [{"@type": "Place", "name": "Manchester"}, {"@type": "Place", "name": "Salford"}, {"@type": "Place", "name": "Stockport"}, {"@type": "Place", "name": "Trafford"}, {"@type": "Place", "name": "Bolton"}, {"@type": "Place", "name": "Bury"}, {"@type": "Place", "name": "Oldham"}, {"@type": "Place", "name": "Rochdale"}, {"@type": "Place", "name": "Wigan"}, {"@type": "Place", "name": "Tameside"}, {"@type": "Place", "name": "Liverpool"}, {"@type": "Place", "name": "Warrington"}, {"@type": "Place", "name": "Preston"}, {"@type": "Place", "name": "Chester"}, {"@type": "Place", "name": "Lancashire"}, {"@type": "Place", "name": "Cheshire"}, {"@type": "Place", "name": "Brighton"}, {"@type": "Place", "name": "Hove"}, {"@type": "Place", "name": "Worthing"}, {"@type": "Place", "name": "Shoreham-by-Sea"}, {"@type": "Place", "name": "Lewes"}, {"@type": "Place", "name": "Eastbourne"}, {"@type": "Place", "name": "Burgess Hill"}, {"@type": "Place", "name": "Haywards Heath"}, {"@type": "Place", "name": "Crawley"}, {"@type": "Place", "name": "East Sussex"}, {"@type": "Place", "name": "West Sussex"}, {"@type": "Place", "name": "United Kingdom"}, {"@type": "Place", "name": "Worldwide"}], "serviceType": ["Web design", "Web development", "Graphic design", "Brand identity design", "Logo design", "UX/UI design", "App design", "Print design"], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Packages", "itemListElement": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Brand starter", "description": "Logo, colour palette and fonts"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 500, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Website", "description": "Up to 5-page website, designed and coded, mobile-friendly with Google basics"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 1200, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Brand + website", "description": "Brand starter and website together"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 1500, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Custom & interactive", "description": "Interactive and 3D websites, animated pitches and web apps"}, "areaServed": "GB", "description": "Priced on a full quote"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "The Blueprint", "description": "A guide to improving a business's brand, website, SEO and social media, with customer personas and redesigned pages"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 850, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Full brand guidelines", "description": "Complete brand guidelines document"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 400, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "Poster design", "description": "Print-ready poster design"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 150, "priceCurrency": "GBP"}, "areaServed": "GB"}, {"@type": "Offer", "itemOffered": {"@type": "Service", "name": "App and UX/UI design", "description": "App screens and a clickable prototype"}, "priceSpecification": {"@type": "PriceSpecification", "minPrice": 1500, "priceCurrency": "GBP"}, "areaServed": "GB"}]}}</script>
 <script>
 /* Visitor stats (GoatCounter, no cookies). Only counts on the live domain; add #toggle-goatcounter to a URL to stop counting your own visits */
 (function(){var on=location.hostname==='harrisongreener.co.uk';
@@ -194,28 +211,28 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
   <div class="services">
     <article class="svc">
       <span class="ic" aria-hidden="true">B</span>
-      <h3>Branding</h3>
+      <h3><a href="../branding/">Branding</a></h3>
       <p>A name, a logo and a look that hold together everywhere they appear, with a guide so anyone can use them properly.</p>
-      <ul><li>Logos</li><li>Brand identity</li><li>Brand guidelines</li><li>Custom type</li></ul>
+      <ul><li><a href="../logo-design/">Logos</a></li><li>Brand identity</li><li>Brand guidelines</li><li>Custom type</li></ul>
       <p class="see">See it in <a href="../projects/pat/brand.html">the Pat brand book</a>, <a href="../projects/quotable/brand.html">Quotable</a> and <a href="../projects/greener-sans/">Greener Sans</a></p>
     </article>
     <article class="svc">
       <span class="ic" aria-hidden="true">W</span>
-      <h3>Websites</h3>
+      <h3><a href="../small-business-web-design/">Websites</a></h3>
       <p>Fast, good-looking sites that are easy to find on Google. I design them and code them, so nothing gets lost between the two.</p>
       <ul><li>Small business sites</li><li>Landing pages</li><li>Portfolios</li><li>Interactive and 3D</li></ul>
       <p class="see">See it in <a href="../projects/myface/">MyFace</a>, <a href="../projects/quotable/">Quotable</a> and <a href="../making-of/">this site</a>. More on <a href="../interactive-websites/">interactive websites</a></p>
     </article>
     <article class="svc">
       <span class="ic" aria-hidden="true">A</span>
-      <h3>Apps &amp; UX/UI</h3>
+      <h3><a href="../app-ux-ui-design/">Apps &amp; UX/UI</a></h3>
       <p>Product thinking, screens and working prototypes you can click through, test and show investors.</p>
       <ul><li>App design</li><li>UX/UI</li><li>Clickable prototypes</li><li>Pitch decks</li></ul>
       <p class="see">See it in <a href="../projects/stack/">Stack</a>, <a href="../projects/folio/">Folio</a> and <a href="../projects/rolla/">Rolla</a></p>
     </article>
     <article class="svc">
       <span class="ic" aria-hidden="true">P</span>
-      <h3>Print &amp; posters</h3>
+      <h3><a href="../poster-design/">Print &amp; posters</a></h3>
       <p>Things you can hold: posters, flyers, business cards and packaging, set up properly for the printer.</p>
       <ul><li>Posters</li><li>Flyers</li><li>Business cards</li><li>Packaging</li></ul>
       <p class="see">See it in <a href="../projects/posters/">Twelve Posters</a> and <a href="../making-of/">the wallet CV</a></p>
@@ -261,17 +278,43 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
       <a class="btn pick" href="#start" data-package="Custom &amp; interactive" data-need="Custom and interactive">Ask about this</a>
     </article>
   </div>
+  <article class="bp" id="blueprint">
+    <div class="bp-top">
+      <div>
+        <h3><a href="../blueprint/">The Blueprint</a></h3>
+        <p class="bp-line">See what your business could look like before you pay to rebuild it.</p>
+      </div>
+      <p class="bp-for">For businesses that are doing well, but whose website and brand haven't kept up. I look at yours the way a customer would, then put everything in one guide: what to fix, why it matters and what it could look like.</p>
+    </div>
+    <dl class="bp-in">
+      <div><dt>Your business</dt><dd>Your unique selling points, your unfair advantage, and how you compare with the competition.</dd></div>
+      <div><dt>Your customers</dt><dd>Who's most likely to buy, written up as personas: what they want, what worries them and what they need to see.</dd></div>
+      <div><dt>Your brand handbook</dt><dd>How to use your logo, colours, fonts and photos, and how you should sound in writing.</dd></div>
+      <div><dt>Your website</dt><dd>Your main pages redesigned and shown beside today's, with the reason for each change.</dd></div>
+      <div><dt>Getting found on Google</dt><dd>The searches to aim for, what's holding you back now, and the pages that would bring people in.</dd></div>
+      <div><dt>Social media</dt><dd>What to post, how often, and a matching look for it all. Vans and uniforms too, if you have them.</dd></div>
+    </dl>
+    <div class="bp-buy">
+      <p><strong><i>£</i>850</strong><b>You have a brand handbook</b>I'll work from the one you've got.</p>
+      <p><strong><i>£</i>1,150</strong><b>You need a brand handbook</b>I'll make you one, and tidy up your logo with new files.</p>
+      <a class="btn" href="#start" data-package="The Blueprint" data-need="Branding,A website">Ask about this</a>
+    </div>
+    <p class="bp-end">The guide is yours to keep. Use it yourself, give it to whoever looks after your website, or ask me to build it. Building the website is priced separately. <a href="../blueprint/">See how the Blueprint works</a>.</p>
+  </article>
   <h3 class="extras-h">Everything else</h3>
   <p class="extras-p">Smaller jobs, one-offs and add-ons.</p>
-  <ul class="extras"><li><b>Full brand guidelines</b><em>+£400</em><span>The complete brand book: story, logo versions, clear space and misuse rules, colour balance and type. Add it to a Brand starter for £900 in total, or get one for a logo you already have. Every brand in my portfolio has one.</span></li><li><b>Logo refresh</b><em>from £300</em><span>Tidy up or modernise a logo you already have, with new files in every format.</span></li><li><b>Poster design</b><em>from £150</em><span>Event, gig, promo or art posters, set up for print. <a href="../projects/posters/">See Twelve Posters</a>.</span></li><li><b>Flyers and leaflets</b><em>from £100</em><span>Single or double-sided, print-ready, with copy help if you need it.</span></li><li><b>Business cards</b><em>from £75</em><span>Designed and set up, ready to send to your printer.</span></li><li><b>Social media graphics</b><em>from £150</em><span>A set of post and story templates in your brand that you can edit yourself.</span></li><li><b>Custom graphics and illustration</b><em>from £100</em><span>Icons, illustrations, cartoon portraits and one-off graphics.</span></li><li><b>Adverts</b><em>from £150</em><span>Print and digital ads, sized for wherever they’re running.</span></li><li><b>Packaging and labels</b><em>from £250</em><span>Labels, boxes and bags, with the printer’s templates handled.</span></li><li><b>Pitch decks</b><em>from £300</em><span>Investor or sales decks that look as good as the idea.</span></li><li><b>App and UX/UI design</b><em>from £1,500</em><span>App screens and a clickable prototype you can test and show off. <a href="../projects/folio/">See Folio</a>.</span></li><li><b>Landing page</b><em>from £600</em><span>One focused page for a launch, product or campaign.</span></li><li><b>Google and SEO setup</b><em>from £200</em><span>Search Console, Google Business Profile, page titles and descriptions, so people can find you.</span></li><li><b>Website updates</b><em>from £50</em><span>Changes, fixes and new sections on a site you already have.</span></li><li><b>Custom lettering</b><em>from £600</em><span>Hand-drawn lettering for a logo, headline or product name.</span></li><li><b>Custom typeface</b><em>from £2,000</em><span>A full working font made just for your brand, with every letter and number. <a href="../projects/greener-sans/">See Greener Sans</a>.</span></li></ul>
+  <ul class="extras">      <li><b><a href="../free-website-review/">Website review</a></b><em>free</em><span>The main things I would fix on your site, with no obligation.</span></li>
+<li><b><a href="../brand-guidelines/">Full brand guidelines</a></b><em>+£400</em><span>The complete brand book: story, logo versions, clear space and misuse rules, colour balance and type. Add it to a Brand starter for £900 in total, or get one for a logo you already have. Every brand in my portfolio has one.</span></li><li><b><a href="../logo-design/">Logo refresh</a></b><em>from £300</em><span>Tidy up or modernise a logo you already have, with new files in every format.</span></li><li><b><a href="../poster-design/">Poster design</a></b><em>from £150</em><span>Event, gig, promo or art posters, set up for print. <a href="../projects/posters/">See Twelve Posters</a>.</span></li><li><b><a href="../flyer-leaflet-design/">Flyers and leaflets</a></b><em>from £100</em><span>Single or double-sided, print-ready, with copy help if you need it.</span></li><li><b><a href="../business-card-design/">Business cards</a></b><em>from £75</em><span>Designed and set up, ready to send to your printer.</span></li>      <li><b><a href="../social-media-management/">Social media management</a></b><em>quoted</em><span>I plan, design, write and publish your posts each month.</span></li>
+<li><b><a href="../social-media-graphics/">Social media graphics</a></b><em>from £150</em><span>A set of post and story templates in your brand that you can edit yourself.</span></li><li><b><a href="../illustration-graphics/">Custom graphics and illustration</a></b><em>from £100</em><span>Icons, illustrations, cartoon portraits and one-off graphics.</span></li><li><b><a href="../social-media-graphics/">Adverts</a></b><em>from £150</em><span>Print and digital ads, sized for wherever they’re running.</span></li><li><b><a href="../packaging-label-design/">Packaging and labels</a></b><em>from £250</em><span>Labels, boxes and bags, with the printer’s templates handled.</span></li><li><b><a href="../pitch-deck-design/">Pitch decks</a></b><em>from £300</em><span>Investor or sales decks that look as good as the idea.</span></li><li><b><a href="../app-ux-ui-design/">App and UX/UI design</a></b><em>from £1,500</em><span>App screens and a clickable prototype you can test and show off. <a href="../projects/folio/">See Folio</a>.</span></li><li><b><a href="../landing-page-design/">Landing page</a></b><em>from £600</em><span>One focused page for a launch, product or campaign.</span></li><li><b><a href="../seo-setup/">Google and SEO setup</a></b><em>from £200</em><span>Search Console, Google Business Profile, page titles and descriptions, so people can find you.</span></li><li><b><a href="../website-updates/">Website updates</a></b><em>from £50</em><span>Changes, fixes and new sections on a site you already have.</span></li><li><b><a href="../custom-lettering-typefaces/">Custom lettering</a></b><em>from £600</em><span>Hand-drawn lettering for a logo, headline or product name.</span></li><li><b><a href="../custom-lettering-typefaces/">Custom typeface</a></b><em>from £2,000</em><span>A full working font made just for your brand, with every letter and number. <a href="../projects/greener-sans/">See Greener Sans</a>.</span></li></ul>
   <p class="terms"><b>How pricing works.</b> Prices are starting points. Every project gets a fixed quote before anything starts, so there are no surprises. Larger projects are 50% upfront and 50% on completion, with two rounds of revisions included. You own the final files once the last invoice is paid. I’m not VAT registered, so there’s no VAT to add on top.</p>
 </div></section>
 
 <section id="why"><div class="wrap">
   <div class="sec-head"><span class="no">03</span><h2>Why <span class="gs">me</span></h2></div>
   <div class="why">
-    <div><b>One person, idea to launch</b><p>I design it and I build it, so there's no hand-off between a designer and a developer, and nothing gets lost in translation.</p></div>
+    <div><b>One person, idea to launch</b><p>I design it and I build it, so there's no hand-off between a designer and a developer, and nothing gets lost in translation. <a href="../freelancer-or-agency/">Freelancer or agency?</a></p></div>
     <div><b>Quick first drafts</b><p>You see real ideas early, so we can steer together instead of waiting weeks for a big reveal.</p></div>
+    <div><b>I know the business side</b><p>I run my own limited company, and my degree has us build businesses from the idea to launch, including the brand and the pitch deck.</p></div>
     <div><b>It can be physical too</b><p>I trained as a carpenter before I picked up a mouse. Printed pieces, 3D-printed parts and real objects are all on the table.</p></div>
   </div>
 </div></section>
@@ -281,7 +324,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
   <div class="who">
     <div><b>Small businesses</b><p>Trades, shops and local companies that need a proper website or a brand that looks the part.</p></div>
     <div><b>Startups</b><p>New products that need a name, a brand, a site and an app prototype, fast.</p></div>
-    <div><b>Agencies</b><p>Studios that need an extra pair of hands on design or front-end work.</p></div>
+    <div><b><a href="../freelance-designer-for-agencies/">Agencies</a></b><p>Studios that need an extra pair of hands on design or front-end work.</p></div>
     <div><b>Employers</b><p>I'm also open to full-time roles. <a href="../cv/Harrison-Greener-CV.pdf">Grab my CV</a>.</p></div>
   </div>
 </div></section>
@@ -310,6 +353,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
     <div>
       <h2>Tell me about <span class="gs">your project</span></h2>
       <p class="lead">Fill this in and it opens an email to me with everything filled in, ready to send. I'll get back to you with questions and a quote.</p>
+      <p class="direct">Already have a website? <a href="../free-website-review/">Ask for a free review</a>.</p>
       <p class="direct">Rather just email? <a href="mailto:harrygreener@hotmail.co.uk">harrygreener@hotmail.co.uk</a></p>
     </div>
     <form id="workForm" novalidate>
@@ -329,7 +373,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
           <label><input type="checkbox" name="need" value="Something else">Something else</label>
         </div>
       </fieldset>
-      <label class="fld"><span>Package (optional)</span><select name="package"><option value="">Choose one (optional)</option><option>Brand starter</option><option>Website</option><option>Brand + website</option><option>Custom & interactive</option><option>Full brand guidelines</option><option>Something from the list</option><option>Not sure yet</option></select></label>
+      <label class="fld"><span>Package (optional)</span><select name="package"><option value="">Choose one (optional)</option><option>Brand starter</option><option>Website</option><option>Brand + website</option><option>Custom & interactive</option><option>The Blueprint</option><option>Full brand guidelines</option><option>Something from the list</option><option>Not sure yet</option></select></label>
       <label class="fld"><span>When do you need it?</span>
         <select name="when"><option value="">Choose one (optional)</option><option>As soon as possible</option><option>Within a month</option><option>In the next few months</option><option>No fixed deadline</option></select>
       </label>
@@ -351,6 +395,15 @@ document.querySelectorAll('a[data-package]').forEach((a) => a.addEventListener('
   (a.dataset.need || '').split(',').forEach((n) => { const box = f.querySelector('input[name="need"][value="' + n + '"]'); if (box) box.checked = true; });
   window.gc?.('packages/' + name.toLowerCase().replace(/[^a-z]+/g, '-'), 'Asked about ' + name);
 }));
+(() => {   // coming from a service page: tick the right box and start the message
+  const from = {"small-business-web-design":["a website","A website"],"landing-page-design":["a landing page","A website"],"website-updates":["updates to my website","A website"],"seo-setup":["SEO and Google setup","A website"],"logo-design":["a logo","Branding"],"branding":["branding","Branding"],"brand-guidelines":["brand guidelines","Branding"],"custom-lettering-typefaces":["custom lettering or a typeface","Something else"],"poster-design":["a poster","Print or posters"],"flyer-leaflet-design":["flyers or leaflets","Print or posters"],"business-card-design":["business cards","Print or posters"],"packaging-label-design":["packaging or labels","Print or posters"],"illustration-graphics":["an illustration or graphic","Graphics or illustration"],"social-media-graphics":["social media graphics","Graphics or illustration"],"pitch-deck-design":["a pitch deck","Graphics or illustration"],"app-ux-ui-design":["an app","An app or UX/UI"],"blueprint":["the Blueprint","A website"],"free-website-review":["","A website","I'd like a free website review. My website is: "],"social-media-management":["help running my social media","Something else"],"freelancer-or-agency":["a project","Something else"],"freelance-designer-for-agencies":["freelance work for an agency","Something else"]};
+  let slug = ''; try { const u = new URL(document.referrer); if (u.origin === location.origin) slug = u.pathname.split('/').filter(Boolean).pop(); } catch (e) {}
+  const hit = Object.hasOwn(from, slug) && from[slug], f = document.getElementById('workForm');
+  if (!hit || f.elements.about.value) return;
+  f.querySelector('input[name="need"][value="' + hit[1] + '"]').checked = true;
+  if (slug === 'blueprint') { f.elements.package.value = 'The Blueprint'; f.querySelector('input[name="need"][value="Branding"]').checked = true; }
+  f.elements.about.value = hit[2] || "I'd like to ask about " + hit[0] + '. ';
+})();
 document.getElementById('workForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target, note = document.getElementById('formNote');
