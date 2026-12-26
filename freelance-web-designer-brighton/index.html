@@ -142,6 +142,7 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 </script>
 <link rel="stylesheet" href="../assets/ui.css">
 <script src="../assets/loader.js" defer></script>
+<script src="../assets/contact.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -299,8 +300,8 @@ document.getElementById('workForm').addEventListener('submit', (e) => {
   ].filter((l, i, a) => l || (a[i - 1] && a[i - 1] !== '')).join('\n');
   const subject = 'Project enquiry' + (needs.length ? ': ' + needs.join(', ') : '') + ' from ' + v('name');
   window.gc?.('contact/work-form-brighton', 'Sent the work form (Brighton)');
-  location.href = 'mailto:harrygreener@hotmail.co.uk?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-  note.textContent = 'Your email app should open now. If it doesn\'t, email harrygreener@hotmail.co.uk.';
+  emailHarry(subject, body);
+  note.textContent = 'Your email app should open now. If it doesn\'t, use the Gmail, Outlook or Copy buttons. It isn\'t sent until you press send there.';
 });
 (() => {   // Back goes to wherever you came from: the projects in the menu, or the desk
   let r = null; try { r = JSON.parse(sessionStorage.getItem('wcv-return') || 'null'); } catch (e) {}

@@ -646,6 +646,7 @@ body.menu-on .quick{opacity:0;pointer-events:none}
 </style>
 <link rel="stylesheet" href="assets/ui.css">
 <script src="assets/loader.js"></script>
+<script src="assets/contact.js" defer></script>
 
 <div id="stage" role="region" aria-label="Interactive 3D wallet. Use the buttons below to open it and pull out each item."></div>
 <script>Loader.show();</script>
@@ -2521,8 +2522,8 @@ document.getElementById('puForm').addEventListener('submit', (e) => {
   const thread = document.getElementById('puThread'); thread.appendChild(bubble); thread.scrollTop = thread.scrollHeight;
   const body = `${msg}\n\n${name}\n${from}`;
   gc('contact/form', 'Sent the contact form');
-  location.href = `mailto:harrygreener@hotmail.co.uk?subject=${encodeURIComponent('Hello from ' + name)}&body=${encodeURIComponent(body)}`;
-  document.getElementById('puNote').textContent = 'Your email app should be open with this ready. Just press send.';
+  emailHarry('Hello from ' + name, body);
+  document.getElementById('puNote').textContent = 'Not sent yet: press send in your email app, or use the buttons below.';
   e.target.elements.message.value = '';
 });
 

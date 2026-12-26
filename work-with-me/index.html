@@ -42,6 +42,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .top img{height:22px;width:auto;display:block}
 .back{font-weight:700;font-size:15px;text-decoration:none;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:999px;transition:transform .2s ease}
 .back:hover{transform:translateX(-3px)}
+.top-acts{display:flex;align-items:center;gap:8px}
+.contact{font-weight:800;font-size:15px;white-space:nowrap;text-decoration:none;background:var(--green);color:var(--ink);padding:10px 16px;border-radius:999px;transition:transform .2s ease}
+.contact:hover{transform:translateY(-2px)}
+@media (max-width:560px){.top .back{display:block;font-size:0;line-height:18px;padding:10px 14px}.top .back::before{content:"←";display:block;font-size:17px;line-height:18px}.contact{line-height:18px}}
 .hero{padding:clamp(56px,9vw,110px) 0 clamp(40px,6vw,70px)}
 .kick{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 18px}
 .kick i{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(115,149,111,.25)}
@@ -185,11 +189,12 @@ if(/\.(pdf|zip)$/i.test(u.pathname))gc('download'+u.pathname);else if(u.protocol
 </script>
 <link rel="stylesheet" href="../assets/ui.css">
 <script src="../assets/loader.js" defer></script>
+<script src="../assets/contact.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
   <a href="../" aria-label="Harrison Greener, home"><img src="../brand/greener-solid-black.svg" alt="Greener" width="120" height="31"></a>
-  <a data-back class="back" href="../">← Back to the wallet</a>
+  <div class="top-acts"><a data-back class="back" href="../">← Back to the wallet</a><a class="contact" href="#start">Contact me</a></div>
 </div></header>
 
 <main>
@@ -420,8 +425,8 @@ document.getElementById('workForm').addEventListener('submit', (e) => {
   ].filter((l, i, a) => l || (a[i - 1] && a[i - 1] !== '')).join('\n');
   const subject = 'Project enquiry' + (needs.length ? ': ' + needs.join(', ') : '') + ' from ' + v('name');
   window.gc?.('contact/work-form', 'Sent the work-with-me form');
-  location.href = 'mailto:harrygreener@hotmail.co.uk?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-  note.textContent = 'Your email app should open now. If it doesn\'t, email harrygreener@hotmail.co.uk.';
+  emailHarry(subject, body);
+  note.textContent = 'Your email app should open now. If it doesn\'t, use the Gmail, Outlook or Copy buttons. It isn\'t sent until you press send there.';
 });
 (() => {   // Back goes to wherever you came from: the projects in the menu, or the desk
   let r = null; try { r = JSON.parse(sessionStorage.getItem('wcv-return') || 'null'); } catch (e) {}
