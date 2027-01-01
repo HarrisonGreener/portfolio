@@ -47,18 +47,38 @@ function sorry(error) {
 
 // ---- What's there
 
-let files = [], kind = '', sentFrom = '', busy = false, stamp = '';
+let files = [], next = '', kind = '', sentFrom = '', busy = false, stamp = '';
 const pictures = new Map();
 const senders = { phone: 'From your phone', laptop: 'From your laptop', pc: 'From your home PC' };
 
 async function refresh(quiet) {
   try {
-    const got = (await ask('list')).files;
-    const now = JSON.stringify(got);
-    if (now !== stamp) { stamp = now; files = got; draw(); loadPictures(); }
+    const got = await ask('list'), now = JSON.stringify(got.files);
+    if (now !== stamp) {
+      // What was scrolled back to stays, under the newest.
+      const ids = new Set(got.files.map((f) => f.id)), last = got.files.at(-1);
+      const older = got.next && last ? files.filter((f) => !ids.has(f.id) && f.when <= last.when) : [];
+      if (!older.length) next = got.next;
+      stamp = now; files = [...got.files, ...older]; draw(); loadPictures();
+    }
     if (!busy && (!quiet || $('status').className)) say('Ready', 'Linked to your computers');
   } catch (error) { if (!busy && pass) sorry(error); }
 }
+
+/** Older files, as the end of the list comes near. */
+let fetching = false;
+async function more() {
+  if (!next || fetching || !pass) return;
+  fetching = true;
+  try {
+    const got = await ask('list', { next }), ids = new Set(files.map((f) => f.id));
+    next = got.next; files.push(...got.files.filter((f) => !ids.has(f.id)));
+    draw(); loadPictures();
+  } catch { next = ''; }
+  fetching = false;
+}
+const near = new IntersectionObserver(([end]) => { if (end.isIntersecting) more(); }, { rootMargin: '500px' });
+near.observe($('end'));
 
 const size = (n) => n < 1024 ? `${n} bytes` : n < 1048576 ? `${Math.round(n / 1024)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(1)} GB`;
 function ago(when) {
@@ -88,25 +108,40 @@ function draw() {
     row.onclick = () => open(f);
     return item;
   }));
-  $('none').hidden = shown.length > 0;
+  $('none').hidden = shown.length > 0 || !!next;
+  // Looked at afresh, in case the end still shows.
+  near.unobserve($('end')); near.observe($('end'));
   $('none').textContent = sentFrom ? `Nothing ${senders[sentFrom].toLowerCase().replace('pc', 'PC')} yet` : 'Nothing here yet';
 }
 function show(pic, src) {
   if (!src) return;
-  const img = new Image(); img.alt = ''; img.src = src; pic.replaceChildren(img);
+  const img = new Image(); img.alt = ''; img.src = src; pic.replaceChildren(img); pic.classList.add('has');
 }
+let getting = false;
 async function loadPictures() {
-  const want = files.filter((f) => f.picture && !pictures.has(f.id)).map((f) => f.id);
-  for (let i = 0; i < want.length; i += 12) {
-    try {
-      const got = (await ask('pictures', { ids: want.slice(i, i + 12) })).pictures;
-      for (const id in got) {
-        pictures.set(id, got[id]);
-        document.querySelectorAll('.pic').forEach((p) => p.dataset.id === id && show(p, got[id]));
-      }
-    } catch { return; }
-  }
+  if (getting) return;
+  getting = true;
+  try { while (await somePictures()); } catch { /* next time */ }
+  getting = false;
 }
+/** Gets a few that are missing. False once there are none. */
+async function somePictures() {
+  const want = files.filter((f) => f.picture && !pictures.has(f.id)).map((f) => f.id).slice(0, 12);
+  if (!want.length) return false;
+  const got = (await ask('pictures', { ids: want })).pictures;
+  for (const id of want) {
+    pictures.set(id, got[id] || '');
+    if (got[id]) document.querySelectorAll('.pic').forEach((p) => p.dataset.id === id && show(p, got[id]));
+  }
+  return true;
+}
+/** A list, or a grid of pictures. */
+function view(grid) {
+  $('files').classList.toggle('grid', grid); $('view').setAttribute('aria-pressed', grid);
+  localStorage.setItem('view', grid ? 'grid' : '');
+}
+$('view').onclick = () => view(!$('files').classList.contains('grid'));
+view(localStorage.getItem('view') === 'grid');
 $('devices').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   sentFrom = sentFrom === b.dataset.from ? '' : b.dataset.from;
@@ -131,34 +166,122 @@ function named(file, n) {
   const d = new Date(file.lastModified || Date.now()), p = (v) => String(v).padStart(2, '0');
   return `Photo ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}${n ? ` ${n + 1}` : ''}.${plain[1].toLowerCase()}`;
 }
-// What's chosen waits for the button.
-let chosen = [];
+// What's chosen waits for the button. It goes as it is, unless `how` asks for photos to be
+// compressed or made another type: `copies` holds those, once they're made.
+let chosen = [], how = '', copies = null, making = null;
 const many = (n) => n === 1 ? '1 file' : `${n} files`;
+const total = (list) => size(list.reduce((n, f) => n + f.size, 0));
+const photo = (f) => /^image\/(jpeg|png|heic|heif|webp|avif|bmp|tiff|x-adobe-dng)$/.test(f.type);
+const hints = { small: 'Smaller', jpg: 'Full size', png: 'Full size' };
 function offer() {
+  if (busy) return;
   $('send').hidden = chosen.length > 0; $('ready').hidden = !chosen.length;
-  $('go').querySelector('span').textContent = `Share ${many(chosen.length)}`;
+  $('hows').hidden = !chosen.some(photo);
+  $('go').querySelector('span').textContent = `Hold to share ${many(chosen.length)}`;
+  for (const b of $('hows').children) {
+    const its = b.dataset.how, on = its === how;
+    b.setAttribute('aria-pressed', on);
+    b.querySelector('small').textContent = !its ? total(chosen) : !on ? hints[its] : copies ? total(copies) : 'One moment';
+  }
+}
+function choose(list) { chosen = list; how = ''; copies = making = null; offer(); }
+
+/** `file` with its photo compressed, as the computer's Shrink does it, or as a JPG or PNG. */
+async function changed(file, to) {
+  const type = to === 'png' ? 'image/png' : 'image/jpeg';
+  if (!photo(file) || (to !== 'small' && file.type === type)) return file;
+  const from = URL.createObjectURL(file), img = new Image(), paper = document.createElement('canvas');
+  try {
+    img.src = from; await img.decode();
+    const wide = img.naturalWidth, high = img.naturalHeight;
+    const at = (by) => {
+      paper.width = Math.round(wide * by); paper.height = Math.round(high * by);
+      const draw = paper.getContext('2d');
+      if (type === 'image/jpeg') { draw.fillStyle = '#fff'; draw.fillRect(0, 0, paper.width, paper.height); }
+      draw.drawImage(img, 0, 0, paper.width, paper.height);
+      return new Promise((ok) => paper.toBlob(ok, type, to === 'small' ? 0.78 : 0.92));
+    };
+    let made = await at(to === 'small' ? Math.min(1, 2560 / Math.max(wide, high)) : 1);
+    // Some iPhones can't draw more than 16 million dots at once.
+    if (!made && wide * high > 16e6) made = await at(Math.sqrt(16e6 / (wide * high)));
+    if (!made) throw new Error('failed');
+    if (to === 'small' && made.size >= file.size) return file;
+    return new File([made], `${file.name.replace(/\.\w+$/, '')}.${to === 'png' ? 'png' : 'jpg'}`, { type, lastModified: file.lastModified });
+  } finally { URL.revokeObjectURL(from); paper.width = paper.height = 0; }
+}
+/** Makes the copies, one at a time: a phone has little room for big pictures. */
+function make() {
+  const mine = {}, list = chosen, to = how;
+  making = mine;
+  mine.over = (async () => {
+    const made = []; let stuck = 0;
+    for (const f of list) {
+      made.push(await changed(f, to).catch(() => { stuck++; return f; }));
+      if (making !== mine) return;
+    }
+    copies = made;
+    if (stuck) say('Couldn’t change it', stuck === 1 ? 'One photo will go as it is' : `${stuck} photos will go as they are`, 'wait');
+    offer();
+  })();
+}
+$('hows').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b || busy || b.dataset.how === how) return;
+  how = b.dataset.how; copies = making = null;
+  if (how) make();
+  offer();
+};
+
+/** Sends `file` straight to its own address at Google. False if the phone can't reach that. */
+const straight = (file, where, moved) => new Promise((ok, no) => {
+  const x = new XMLHttpRequest(); let some = false;
+  x.open('PUT', where);
+  x.upload.onprogress = (e) => { some ||= e.loaded > 0; moved(Math.min(e.loaded, file.size)); };
+  x.onload = () => x.status === 200 || x.status === 201 ? ok(true) : no(new Error(x.status === 403 ? 'full' : 'failed'));
+  x.onerror = () => some ? no(new Error(navigator.onLine ? 'failed' : 'offline')) : ok(false);
+  x.send(file);
+});
+async function inParts(file, upload, chunk, moved) {
+  for (let from = 0; from < file.size; from += chunk) {
+    const piece = file.slice(from, from + chunk);
+    const r = await ask('part', { upload, from, data: await asText(piece) });
+    moved(from + piece.size);
+    if (r.done) return;
+  }
 }
 async function send() {
-  const list = chosen, go = $('go'), label = go.querySelector('span');
-  busy = true; go.disabled = true; go.classList.add('busy'); $('not').hidden = true;
+  const go = $('go'), label = go.querySelector('span');
+  busy = true; $('hows').hidden = true; go.disabled = true; go.classList.add('busy'); $('not').hidden = true;
+  go.style.setProperty('--done', 0);
+  if (how && !copies) { label.textContent = 'One moment'; say('One moment', 'Keep this open', 'wait'); await making.over; }
+  const list = copies || chosen;
   const all = list.reduce((n, f) => n + f.size, 0) || 1;
-  let sent = 0, done = 0, failed = null;
-  const bar = () => go.style.setProperty('--done', sent / all);
-  bar();
+  const moved = list.map(() => 0), went = new Set(), names = list.map(named);
+  let failed = null, noted = null;
+  const bar = () => go.style.setProperty('--done', moved.reduce((a, b) => a + b, 0) / all);
+  const count = () => { label.textContent = list.length > 1 ? `Sending ${Math.min(went.size + 1, list.length)} of ${list.length}` : 'Sending'; };
+  bar(); count(); say('Sending', 'Keep this open', 'wait');
   try {
-    for (const [n, file] of list.entries()) {
-      label.textContent = list.length > 1 ? `Sending ${n + 1} of ${list.length}` : 'Sending';
-      say('Sending', 'Keep this open', 'wait');
-      const { upload, chunk } = await ask('start', { name: named(file, n), type: file.type, size: file.size });
-      for (let from = 0; from < file.size; from += chunk) {
-        const piece = file.slice(from, from + chunk);
-        const r = await ask('part', { upload, from, data: await asText(piece) });
-        sent += piece.size; bar();
-        if (r.done) break;
-      }
-      done++;
+    for (let first = 0; first < list.length; first += 20) {
+      const some = list.slice(first, first + 20);
+      const { uploads, chunk } = await ask('begin', { files: some.map((f, i) => ({ name: names[first + i], type: f.type, size: f.size })) });
+      noted ||= ask('sent', { names }).catch(() => {});
+      // Three at a time.
+      const left = [...some.keys()];
+      await Promise.all([0, 1, 2].map(async () => {
+        while (left.length) {
+          const i = left.shift(), n = first + i, { upload, where, error } = uploads[i];
+          const move = (so) => { moved[n] = so; bar(); };
+          try {
+            if (error) throw new Error(error);
+            if (!await straight(some[i], where, move)) await inParts(some[i], upload, chunk, move);
+            move(some[i].size); went.add(n); count();
+          } catch (e) { failed ||= e; move(0); }
+        }
+      }));
+      if (failed) break;
     }
   } catch (error) { failed = error; }
+  const done = went.size;
   if (failed) {
     sorry(failed);
     if (done) $('under').textContent += `. ${done} of ${list.length} were sent`;
@@ -169,18 +292,33 @@ async function send() {
     $('mark').classList.add('turn'); navigator.vibrate?.(12);
     say('Sent', list.length === 1 ? 'It’s on its way to your computers' : `${list.length} files are on their way`);
   }
-  const kept = [$('title').textContent, $('under').textContent, $('status').className];
-  const wait = failed ? null : new Promise((ok) => setTimeout(ok, 2000));
-  await refresh(true); say(...kept); await wait;
+  // The list catches up by itself, without holding up the button.
+  const after = Promise.resolve(noted).then(() => refresh(true));
+  await (failed ? after : new Promise((ok) => setTimeout(ok, 1800)));
   // What didn't go stays, for another try.
-  chosen = list.slice(done); $('pick').value = '';
+  const stay = (f, n) => !went.has(n);
+  chosen = chosen.filter(stay); copies = copies && copies.filter(stay);
+  if (!chosen.length) { how = ''; copies = null; }
+  $('pick').value = '';
   busy = false; go.disabled = false; $('not').hidden = false;
   go.classList.remove('busy', 'sent'); $('mark').classList.remove('turn');
   offer();
 }
-$('pick').onchange = () => { chosen = [...$('pick').files]; offer(); };
-$('go').onclick = send;
-$('not').onclick = () => { chosen = []; $('pick').value = ''; offer(); };
+$('pick').onchange = () => choose([...$('pick').files]);
+// Held for a moment, so that nothing goes by a slip of the thumb: it fills, then sends.
+const HOLD = 650;
+let held = 0;
+function letGo() { clearTimeout(held); held = 0; $('go').classList.remove('held'); }
+$('go').onpointerdown = (e) => {
+  if (e.button || busy) return;
+  $('go').classList.add('held');
+  held = setTimeout(() => { letGo(); send(); }, HOLD);
+};
+for (const end of ['pointerup', 'pointercancel', 'pointerleave']) $('go').addEventListener(end, letGo);
+$('go').oncontextmenu = (e) => e.preventDefault();
+// A keyboard or a screen reader can't hold it.
+$('go').onclick = (e) => { if (!e.detail && !busy) send(); };
+$('not').onclick = () => { $('pick').value = ''; choose([]); };
 
 // ---- Opening one
 
@@ -189,6 +327,7 @@ function open(f) {
   opened = f; ready = null;
   $('name').textContent = f.name; $('about').textContent = about(f);
   const src = pictures.get(f.id); $('big').hidden = !src; if (src) $('big').src = src;
+  if (src) ask('pictures', { ids: [f.id], big: true }).then((got) => { if (opened === f && got.pictures[f.id]) $('big').src = got.pictures[f.id]; }).catch(() => {});
   $('save').disabled = false; $('save').textContent = 'Save to phone';
   $('sheet').showModal();
 }
@@ -230,10 +369,10 @@ async function hand(file) {
 /** This phone isn't known, or no longer: nothing that was showing is kept. */
 function lock() {
   pass = ''; localStorage.removeItem('pass');
-  files = []; stamp = ''; pictures.clear(); draw();
+  files = []; next = stamp = ''; pictures.clear(); draw();
   if ($('sheet').open) $('sheet').close();
   opened = ready = null; $('big').removeAttribute('src');
-  $('linked').hidden = true; $('locked').hidden = false;
+  $('linked').hidden = $('view').hidden = true; $('locked').hidden = false;
   say('Nearly there', 'One code and you’re in', 'wait');
   entry('Enter your code', 'Just this once');
 }
@@ -266,7 +405,7 @@ $('digits').oninput = async () => {
 // ---- Begin
 
 function begin() {
-  $('locked').hidden = true; $('linked').hidden = false;
+  $('locked').hidden = true; $('linked').hidden = $('view').hidden = false;
   say('One moment', '', 'wait'); refresh();
 }
 if (!link) {

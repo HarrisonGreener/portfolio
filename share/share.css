@@ -1,5 +1,5 @@
 @font-face{font-family:Archivo;src:url(Archivo.ttf);font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:dark;--back:#1c1f1d;--raise:#282c29;--line:rgba(255,255,255,.1);--soft:#a9b1ac;--green:#8fe3a0;--wait:#ffd479;--bad:#ff8f7a}
+:root{color-scheme:dark;--back:#1c1f1d;--raise:#282c29;--line:rgba(255,255,255,.1);--soft:#a9b1ac;--green:#8fe3a0;--light:#c8f4d0;--wait:#ffd479;--bad:#ff8f7a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:var(--back)}
@@ -10,8 +10,10 @@ body{margin:0 auto;max-width:560px;min-height:100dvh;padding:calc(env(safe-area-
 .logo svg{flex:none;width:1.9em;height:1.9em;margin-right:.5em;overflow:visible}
 .logo i{flex:none;width:1.5px;height:2.5em;margin:0 .95em;background:currentColor;opacity:.24}
 .logo span{font-size:1.45em;font-weight:500;font-stretch:115%;line-height:1}
-header{padding:4px 2px 22px}
-#status{margin:20px 0 0;min-width:0}
+header{position:relative;padding:4px 2px 22px}
+#view{position:absolute;right:0;bottom:20px;display:grid;place-items:center;width:48px;height:48px}
+#view path{fill:#fff}#view .lines,#view[aria-pressed=true] .tiles{display:none}#view[aria-pressed=true] .lines{display:block}
+#status{margin:20px 60px 0 0;min-width:0}
 #status b{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.15}
 #status i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--green)}
 #status.wait i{background:var(--wait)}#status.bad i{background:var(--bad)}
@@ -20,10 +22,17 @@ small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 .send input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .send:active{opacity:.85}.send:focus-within{outline:3px solid #fff;outline-offset:3px}
 .send.busy{background:var(--raise);color:#fff}
-.send.busy::before{content:"";position:absolute;inset:0;background:rgba(143,227,160,.28);transform-origin:left;transform:scaleX(var(--done,0));transition:transform .3s}
+.send.busy::before{content:"";position:absolute;inset:0;background:#4f6b4d;transform-origin:left;transform:scaleX(var(--done,0));transition:transform .3s}
+/* Where a thumb is, whatever the list does. */
+#bar{position:fixed;z-index:1;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;padding:26px 18px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(transparent,var(--back) 24px)}
+#linked{padding-bottom:110px}#linked:has(#hows:not([hidden])){padding-bottom:176px}
+#go::after{content:"";position:absolute;inset:0;background:var(--light);transform-origin:left;transform:scaleX(0);transition:transform .2s ease-out}
+#go.held::after{transform:none;transition:transform .65s linear}
+#go svg,#go span{z-index:1}
+#go{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #ready{display:flex;gap:8px}
 #go{flex:1;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .18s}
-#go:active{transform:scale(.97);opacity:1}#go:disabled{cursor:default;transform:none}
+#go:active{transform:scale(.98);opacity:1}#go:disabled{cursor:default;transform:none}
 #go svg{display:none;position:relative;margin-right:9px}
 #ready svg path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #not{flex:none;display:grid;place-items:center;width:76px;border-radius:18px}
@@ -39,7 +48,10 @@ nav{display:flex;gap:6px;margin:20px 0 10px}
 button{font:inherit;color:#fff;background:var(--raise);border:0;border-radius:14px;cursor:pointer}
 button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
 nav button{flex:1;min-width:0;height:44px;padding:0;border-radius:22px;font-size:14px}
-#devices{margin:20px 0 0}#kinds{margin-top:8px}
+#devices{margin:0}#kinds{margin-top:8px}
+#hows{margin:0 0 8px}
+#hows button{height:56px;border-radius:14px;line-height:1.25}#hows small{font-size:12.5px;white-space:nowrap;font-weight:500}
+#hows button[aria-pressed=true] small{color:#d3ded6}
 #devices button{display:flex;align-items:center;justify-content:center;gap:7px;height:50px;border-radius:14px}
 nav button[aria-pressed=true]{background:#3d5743}
 ul{list-style:none;margin:0;padding:0}
@@ -49,6 +61,15 @@ li+li{border-top:1px solid var(--line)}
 .pic{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:9px;background:var(--raise) center/cover;color:var(--soft);font-size:11px;font-weight:700;text-transform:uppercase}
 .pic img{width:100%;height:100%;object-fit:cover;border-radius:9px}
 .text{flex:1;min-width:0}
+#end{display:block;height:1px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding-top:4px}
+.grid li+li{border:0}
+.grid button{position:relative;flex-direction:column;gap:0;aspect-ratio:1;min-height:0;padding:0;overflow:hidden;background:var(--raise)}
+.grid .pic{width:100%;flex:1;height:auto;min-height:0;border-radius:0;font-size:15px}
+.grid .pic.has{position:absolute;inset:0;height:100%}.grid .pic img{border-radius:0}
+.grid .text{flex:none;width:100%;padding:0 8px 9px;text-align:center}.grid strong{font-size:12.5px}.grid small,.grid .from{display:none}
+/* Still there for a screen reader. */
+.grid .has+.text{position:absolute;opacity:0}
 .from{flex:none}
 li strong{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #none{color:var(--soft);text-align:center;padding:26px 20px;margin:0;font-size:15px}

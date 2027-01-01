@@ -6,7 +6,7 @@
 <title>Greener Share</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; form-action 'none'; base-uri 'none'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Share">
@@ -22,11 +22,10 @@
 <header>
   <div class="logo"><img src="greener.svg" alt="Greener"><i></i><svg id="mark" aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#F2F2F0" d="M36 0A36 36 0 0 0 36 72H72V36A36 36 0 0 0 36 0Z"/><path fill="#73956F" d="M114 150A36 36 0 0 0 114 78H78V114A36 36 0 0 0 114 150Z"/></svg><span>Share</span></div>
   <p id="status" role="status"><b><i></i><span id="title">Ready</span></b><small id="under"></small></p>
+  <button id="view" aria-label="Gallery" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="tiles" d="M2 2h6.5v6.5H2zM11.5 2H18v6.5h-6.5zM2 11.5h6.5V18H2zM11.5 11.5H18V18h-6.5z"/><path class="lines" d="M2 3h16v2.6H2zM2 8.7h16v2.6H2zM2 14.4h16V17H2z"/></svg></button>
 </header>
 
 <main id="linked" hidden>
-  <label class="send" id="send"><input id="pick" type="file" multiple><span>Choose photos or files</span></label>
-  <div id="ready" hidden><button id="go" class="send"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path pathLength="1" d="M4 11.5L9 16.5L18 5.5"/></svg><span></span></button><button id="not" aria-label="Don’t share"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15"/></svg></button></div>
   <nav id="devices" aria-label="Sent from">
     <button aria-pressed="false" data-from="phone"><img src="phone.svg" width="24" height="24" alt="">Phone</button><button aria-pressed="false" data-from="laptop"><img src="laptop.svg" width="24" height="24" alt="">Laptop</button><button aria-pressed="false" data-from="pc"><img src="pc.svg" width="24" height="24" alt="">PC</button>
   </nav>
@@ -35,6 +34,14 @@
   </nav>
   <ul id="files"></ul>
   <p id="none" hidden>Nothing here yet</p>
+  <i id="end"></i>
+  <div id="bar">
+    <nav id="hows" aria-label="How to send photos" hidden>
+      <button aria-pressed="true" data-how="">Original<small></small></button><button aria-pressed="false" data-how="small">Compress<small></small></button><button aria-pressed="false" data-how="jpg">JPG<small></small></button><button aria-pressed="false" data-how="png">PNG<small></small></button>
+    </nav>
+    <label class="send" id="send"><input id="pick" type="file" multiple><span>Choose photos or files</span></label>
+    <div id="ready" hidden><button id="go" class="send"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path pathLength="1" d="M4 11.5L9 16.5L18 5.5"/></svg><span></span></button><button id="not" aria-label="Don’t share"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15"/></svg></button></div>
+  </div>
 </main>
 
 <main id="locked" hidden>
