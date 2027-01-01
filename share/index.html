@@ -40,7 +40,7 @@
       <button aria-pressed="true" data-how="">Original<small></small></button><button aria-pressed="false" data-how="small">Compress<small></small></button><button aria-pressed="false" data-how="jpg">JPG<small></small></button><button aria-pressed="false" data-how="png">PNG<small></small></button>
     </nav>
     <label class="send" id="send"><input id="pick" type="file" multiple><span>Choose photos or files</span></label>
-    <div id="ready" hidden><button id="go" class="send"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path pathLength="1" d="M4 11.5L9 16.5L18 5.5"/></svg><span></span></button><button id="not" aria-label="Don’t share"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15"/></svg></button></div>
+    <div id="ready" hidden><button id="go" class="send"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path pathLength="1" d="M4 11.5L9 16.5L18 5.5"/></svg><span></span></button><button id="hide" aria-label="Private: never shown to the naming helper" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6.5a4 4 0 0 1 8 0V9M4 9h12v8.5H4z"/></svg></button><button id="not" aria-label="Don’t share"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15"/></svg></button></div>
   </div>
 </main>
 
@@ -66,8 +66,11 @@
 
 <dialog id="sheet">
   <img id="big" alt="" hidden>
-  <h2 id="name"></h2><p id="about"></p>
+  <h2 id="name"></h2><input id="rename" aria-label="New name" maxlength="120" autocomplete="off" hidden><p id="about"></p>
+  <p id="before" hidden></p>
   <button id="save" class="main">Save to phone</button>
+  <div class="two"><button id="call">Rename</button><button id="bin">Delete</button></div>
+  <button id="undo" hidden>Put its old name back</button>
   <button id="close">Close</button>
 </dialog>
 <script src="share.js"></script>

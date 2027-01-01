@@ -18,6 +18,7 @@ const words = {
   gone: ['It has gone', 'That file was moved or deleted'],
   google: ['Can’t save it', 'This kind only opens on a computer'],
   offline: ['Offline', 'Check your internet'],
+  name: ['Sorry', 'That name won’t work'],
   failed: ['Sorry', 'That didn’t work. Try again'],
 };
 
@@ -88,7 +89,8 @@ function ago(when) {
   if (m < 1440) { const h = Math.floor(m / 60); return h === 1 ? '1 hour ago' : `${h} hours ago`; }
   const d = Math.floor(m / 1440); return d === 1 ? 'Yesterday' : `${d} days ago`;
 }
-const about = (f) => `${ago(f.when)}${f.size ? ` · ${size(f.size)}` : ''}`;
+const usual = ['', undefined, 'Photos', 'Videos', 'Music', 'Documents', 'Other'];
+const about = (f) => `${ago(f.when)}${f.size ? ` · ${size(f.size)}` : ''}${usual.includes(f.in) ? '' : ` · ${f.in}`}`;
 
 function draw() {
   const shown = files.filter((f) => (!sentFrom || f.from === sentFrom) && (!kind || f.kind === kind || (kind === 'Other' && f.kind === 'Music')));
@@ -168,7 +170,7 @@ function named(file, n) {
 }
 // What's chosen waits for the button. It goes as it is, unless `how` asks for photos to be
 // compressed or made another type: `copies` holds those, once they're made.
-let chosen = [], how = '', copies = null, making = null;
+let chosen = [], hide = false, how = '', copies = null, making = null;
 const many = (n) => n === 1 ? '1 file' : `${n} files`;
 const total = (list) => size(list.reduce((n, f) => n + f.size, 0));
 const photo = (f) => /^image\/(jpeg|png|heic|heif|webp|avif|bmp|tiff|x-adobe-dng)$/.test(f.type);
@@ -176,15 +178,15 @@ const hints = { small: 'Smaller', jpg: 'Full size', png: 'Full size' };
 function offer() {
   if (busy) return;
   $('send').hidden = chosen.length > 0; $('ready').hidden = !chosen.length;
-  $('hows').hidden = !chosen.some(photo);
-  $('go').querySelector('span').textContent = `Hold to share ${many(chosen.length)}`;
+  $('hows').hidden = !chosen.some(photo); $('hide').setAttribute('aria-pressed', hide);
+  $('go').querySelector('span').textContent = chosen.length === 1 ? 'Hold to share' : `Hold to share ${chosen.length}`;
   for (const b of $('hows').children) {
     const its = b.dataset.how, on = its === how;
     b.setAttribute('aria-pressed', on);
     b.querySelector('small').textContent = !its ? total(chosen) : !on ? hints[its] : copies ? total(copies) : 'One moment';
   }
 }
-function choose(list) { chosen = list; how = ''; copies = making = null; offer(); }
+function choose(list) { chosen = list; hide = false; how = ''; copies = making = null; offer(); }
 
 /** `file` with its photo compressed, as the computer's Shrink does it, or as a JPG or PNG. */
 async function changed(file, to) {
@@ -250,7 +252,8 @@ async function inParts(file, upload, chunk, moved) {
 }
 async function send() {
   const go = $('go'), label = go.querySelector('span');
-  busy = true; $('hows').hidden = true; go.disabled = true; go.classList.add('busy'); $('not').hidden = true;
+  busy = true; $('hows').hidden = true; go.disabled = true; go.classList.add('busy'); $('not').hidden = $('hide').hidden = true;
+  const hidden = hide;
   go.style.setProperty('--done', 0);
   if (how && !copies) { label.textContent = 'One moment'; say('One moment', 'Keep this open', 'wait'); await making.over; }
   const list = copies || chosen;
@@ -263,7 +266,7 @@ async function send() {
   try {
     for (let first = 0; first < list.length; first += 20) {
       const some = list.slice(first, first + 20);
-      const { uploads, chunk } = await ask('begin', { files: some.map((f, i) => ({ name: names[first + i], type: f.type, size: f.size })) });
+      const { uploads, chunk } = await ask('begin', { secret: hidden, files: some.map((f, i) => ({ name: names[first + i], type: f.type, size: f.size })) });
       noted ||= ask('sent', { names }).catch(() => {});
       // Three at a time.
       const left = [...some.keys()];
@@ -290,34 +293,50 @@ async function send() {
     await new Promise((ok) => setTimeout(ok, 300));
     label.textContent = 'Sent'; go.classList.remove('busy'); go.classList.add('sent');
     $('mark').classList.add('turn'); navigator.vibrate?.(12);
-    say('Sent', list.length === 1 ? 'It’s on its way to your computers' : `${list.length} files are on their way`);
+    say('Sent', hidden ? 'Kept in Private' : list.length === 1 ? 'It’s on its way to your computers' : `${list.length} files are on their way`);
   }
   // The list catches up by itself, without holding up the button.
   const after = Promise.resolve(noted).then(() => refresh(true));
+  if (done && !hidden) after.then(tidy);
   await (failed ? after : new Promise((ok) => setTimeout(ok, 1800)));
   // What didn't go stays, for another try.
   const stay = (f, n) => !went.has(n);
   chosen = chosen.filter(stay); copies = copies && copies.filter(stay);
-  if (!chosen.length) { how = ''; copies = null; }
+  if (!chosen.length) { how = ''; copies = null; hide = false; }
   $('pick').value = '';
-  busy = false; go.disabled = false; $('not').hidden = false;
+  busy = false; go.disabled = false; $('not').hidden = $('hide').hidden = false;
   go.classList.remove('busy', 'sent'); $('mark').classList.remove('turn');
   offer();
 }
+/** Has what was sent named and sorted, and says what became of it. */
+async function tidy() {
+  try {
+    const { done } = await ask('tidy');
+    if (!done.length) return;
+    await refresh(true);
+    if (!busy) say(done.length === 1 ? 'Sorted' : `${done.length} sorted`, `${done.at(-1).name} · ${done.at(-1).folder}`);
+  } catch { /* the clock does it later */ }
+}
+$('hide').onclick = () => { hide = !hide; offer(); say(hide ? 'Private' : 'Ready', hide ? 'It keeps its name, and stays in Private' : 'It gets named and sorted for you'); };
 $('pick').onchange = () => choose([...$('pick').files]);
 // Held for a moment, so that nothing goes by a slip of the thumb: it fills, then sends.
 const HOLD = 650;
-let held = 0;
-function letGo() { clearTimeout(held); held = 0; $('go').classList.remove('held'); }
-$('go').onpointerdown = (e) => {
-  if (e.button || busy) return;
-  $('go').classList.add('held');
-  held = setTimeout(() => { letGo(); send(); }, HOLD);
-};
-for (const end of ['pointerup', 'pointercancel', 'pointerleave']) $('go').addEventListener(end, letGo);
-$('go').oncontextmenu = (e) => e.preventDefault();
-// A keyboard or a screen reader can't hold it.
-$('go').onclick = (e) => { if (!e.detail && !busy) send(); };
+/** Has a button do its work only once it's been held until its fill is full. */
+function holding(button, work) {
+  let held = 0;
+  const letGo = () => { clearTimeout(held); held = 0; button.classList.remove('held'); };
+  button.onpointerdown = (e) => {
+    if (e.button || busy || button.disabled) return;
+    letGo(); button.classList.add('held');
+    held = setTimeout(() => { letGo(); work(); }, HOLD);
+  };
+  for (const end of ['pointerup', 'pointercancel', 'pointerleave']) button.addEventListener(end, letGo);
+  $('sheet').addEventListener('close', letGo);
+  button.oncontextmenu = (e) => e.preventDefault();
+  // A keyboard or a screen reader can't hold it.
+  button.onclick = (e) => { if (!e.detail && !busy) work(); };
+}
+holding($('go'), () => send());
 $('not').onclick = () => { $('pick').value = ''; choose([]); };
 
 // ---- Opening one
@@ -326,11 +345,47 @@ let opened = null, ready = null;
 function open(f) {
   opened = f; ready = null;
   $('name').textContent = f.name; $('about').textContent = about(f);
+  $('before').textContent = `Was ${f.was}`; $('before').hidden = $('undo').hidden = !f.was;
+  naming(false); $('bin').disabled = false; $('bin').textContent = 'Hold to delete';
+  $('undo').disabled = false; $('undo').textContent = 'Put its old name back';
   const src = pictures.get(f.id); $('big').hidden = !src; if (src) $('big').src = src;
   if (src) ask('pictures', { ids: [f.id], big: true }).then((got) => { if (opened === f && got.pictures[f.id]) $('big').src = got.pictures[f.id]; }).catch(() => {});
   $('save').disabled = false; $('save').textContent = 'Save to phone';
   $('sheet').showModal();
 }
+function naming(on) {
+  $('name').hidden = on; $('rename').hidden = !on; $('call').disabled = false;
+  $('call').textContent = on ? 'Keep this name' : 'Rename';
+}
+$('call').onclick = async () => {
+  const f = opened, box = $('rename');
+  if (box.hidden) { naming(true); box.value = f.name.replace(/\.[^.\s]{1,8}$/, ''); box.focus(); box.select(); return; }
+  if (!box.value.trim()) return;
+  $('call').disabled = true; $('call').textContent = 'One moment';
+  try {
+    await ask('rename', { id: f.id, name: box.value }); await refresh(true);
+    if (opened === f) $('sheet').close();
+  } catch (error) { if (opened === f) { $('call').disabled = false; $('call').textContent = (words[error.message] || words.failed)[1]; } }
+};
+$('rename').onkeydown = (e) => { if (e.key === 'Enter') $('call').click(); };
+holding($('bin'), async () => {
+  const f = opened, b = $('bin');
+  b.disabled = true; b.textContent = 'One moment';
+  try {
+    await ask('remove', { id: f.id });
+    files = files.filter((one) => one.id !== f.id); stamp = ''; draw();
+    if (opened === f) $('sheet').close();
+    say('Deleted', 'In your Drive’s bin for 30 days');
+  } catch (error) { if (opened === f) { b.disabled = false; b.textContent = (words[error.message] || words.failed)[1]; } }
+});
+$('undo').onclick = async () => {
+  const f = opened;
+  $('undo').disabled = true; $('undo').textContent = 'One moment';
+  try {
+    await ask('undo', { id: f.id }); await refresh(true);
+    if (opened === f) $('sheet').close();
+  } catch (error) { if (opened === f) $('undo').textContent = (words[error.message] || words.failed)[1]; }
+};
 $('close').onclick = () => $('sheet').close();
 $('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').close(); };
 $('save').onclick = async () => {
