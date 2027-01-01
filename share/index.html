@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Greener Share</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Share">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c1f1d">
+<!-- No manifest on purpose: without one, an iPhone keeps the whole address, code included, when
+     the page is added to the Home Screen, so the phone stays linked. -->
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="share.css">
+</head>
+<body>
+<header>
+  <img src="mark.svg" width="56" height="56" alt="Greener Share">
+  <p id="status" role="status"><b><i></i><span id="title">Ready</span></b><small id="under"></small></p>
+</header>
+
+<main id="linked" hidden>
+  <label class="send" id="send"><input id="pick" type="file" multiple><span>Send photos or files</span></label>
+  <nav id="devices" aria-label="Sent from">
+    <button aria-pressed="false" data-from="phone"><img src="phone.svg" width="24" height="24" alt="">Phone</button><button aria-pressed="false" data-from="laptop"><img src="laptop.svg" width="24" height="24" alt="">Laptop</button><button aria-pressed="false" data-from="pc"><img src="pc.svg" width="24" height="24" alt="">PC</button>
+  </nav>
+  <nav id="kinds" aria-label="Show">
+    <button aria-pressed="true" data-kind="">All</button><button aria-pressed="false" data-kind="Photos">Photos</button><button aria-pressed="false" data-kind="Videos">Videos</button><button aria-pressed="false" data-kind="Documents">Files</button><button aria-pressed="false" data-kind="Other">Other</button>
+  </nav>
+  <ul id="files"></ul>
+  <p id="none" hidden>Nothing here yet</p>
+</main>
+
+<main id="locked" hidden>
+  <h1 id="ask">Enter your code</h1>
+  <p id="hint"></p>
+  <form id="lock"><input id="digits" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-labelledby="ask"></form>
+  <div id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</main>
+
+<main id="install" hidden>
+  <h1>Add it to your phone</h1>
+  <p>Tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. Open it from there to finish.</p>
+</main>
+
+<main id="unlinked" hidden>
+  <a href="/" aria-label="Harrison Greener, home"><img src="/brand/greener-solid-black.svg" alt="Greener"></a>
+  <h1>Hello<br>there.</h1>
+  <p class="note">You’ve found a little tool.</p>
+  <p>I made it for sending files between my own devices. The work I do for other people is this way.</p>
+  <a class="b" href="/">See my work</a>
+</main>
+
+<dialog id="sheet">
+  <img id="big" alt="" hidden>
+  <h2 id="name"></h2><p id="about"></p>
+  <button id="save" class="main">Save to phone</button>
+  <button id="close">Close</button>
+</dialog>
+<script src="share.js"></script>
+</body>
+</html>

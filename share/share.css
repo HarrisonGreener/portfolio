@@ -1,0 +1,67 @@
+@font-face{font-family:Archivo;src:url(Archivo.ttf);font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:dark;--back:#1c1f1d;--raise:#282c29;--line:rgba(255,255,255,.1);--soft:#a9b1ac;--green:#8fe3a0;--wait:#ffd479;--bad:#ff8f7a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--back)}
+body{margin:0 auto;max-width:560px;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 24px);color:#fff;font:500 16px/1.35 Archivo,system-ui,sans-serif}
+header{display:flex;align-items:center;gap:22px;padding:4px 2px 22px}
+header img{display:block;flex:none}
+#status{margin:0;min-width:0}
+#status b{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.15}
+#status i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--green)}
+#status.wait i{background:var(--wait)}#status.bad i{background:var(--bad)}
+small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+.send{position:relative;display:grid;place-items:center;height:76px;border-radius:18px;background:var(--green);color:#10130f;font-size:18px;font-weight:700;overflow:hidden}
+.send input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.send:active{opacity:.85}.send:focus-within{outline:3px solid #fff;outline-offset:3px}
+.send.busy{background:var(--raise);color:#fff}
+.send.busy::before{content:"";position:absolute;inset:0;background:rgba(143,227,160,.28);transform-origin:left;transform:scaleX(var(--done,0));transition:transform .3s}
+.send span{position:relative;pointer-events:none}
+nav{display:flex;gap:6px;margin:20px 0 10px}
+button{font:inherit;color:#fff;background:var(--raise);border:0;border-radius:14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+nav button{flex:1;min-width:0;height:44px;padding:0;border-radius:22px;font-size:14px}
+#devices{margin:20px 0 0}#kinds{margin-top:8px}
+#devices button{display:flex;align-items:center;justify-content:center;gap:7px;height:50px;border-radius:14px}
+nav button[aria-pressed=true]{background:#3d5743}
+ul{list-style:none;margin:0;padding:0}
+li button{display:flex;align-items:center;gap:13px;width:100%;min-height:66px;padding:8px 6px;background:none;text-align:left;border-radius:12px}
+li button:active{background:var(--raise)}
+li+li{border-top:1px solid var(--line)}
+.pic{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:9px;background:var(--raise) center/cover;color:var(--soft);font-size:11px;font-weight:700;text-transform:uppercase}
+.pic img{width:100%;height:100%;object-fit:cover;border-radius:9px}
+.text{flex:1;min-width:0}
+.from{flex:none}
+li strong{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#none{color:var(--soft);text-align:center;padding:26px 20px;margin:0;font-size:15px}
+#unlinked,#locked,#install{position:relative;padding-top:12vh;text-align:center;color:var(--soft)}
+#hint{min-height:1.4em}
+#lock{margin:0}
+#digits{position:absolute;inset:0;width:100%;height:100%;min-height:300px;opacity:0;font-size:16px;cursor:pointer}
+#dots{display:flex;justify-content:center;gap:14px;margin:26px 0 90px}
+#dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--soft)}
+#dots i.on{background:var(--green);border-color:var(--green)}
+#digits:disabled~*{opacity:.5}
+#unlinked b,#install b{color:#fff}
+/* What anyone without the link sees: part of the website, as its page for a wrong address is. */
+@font-face{font-family:Hibble;src:url(/projects/hibble/fonts/Hibble-Regular.woff)}
+html.visitor{color-scheme:light;background:#73956f}
+.visitor body{max-width:none;min-height:100vh;display:grid;place-items:center;padding:24px;color:#1f1f1f;font:400 18px/1.5 Archivo,Arial,sans-serif}
+.visitor header{display:none}
+#unlinked{width:100%;max-width:560px;padding:0;text-align:left;color:inherit}
+#unlinked img{display:block;height:28px;width:auto;margin-bottom:48px}
+#unlinked h1{margin:0;color:inherit;font-size:clamp(64px,14vw,140px);line-height:.9;letter-spacing:-.04em}
+#unlinked p{margin:18px 0 0;font-size:19px}
+#unlinked .note{font-family:Hibble,cursive;font-size:clamp(28px,5vw,40px);line-height:1.2;transform:rotate(-2deg)}
+#unlinked .b{display:inline-block;margin-top:28px;padding:13px 22px;border-radius:999px;background:#1f1f1f;color:#f2f2f0;font-weight:700;text-decoration:none}
+#unlinked a:focus-visible{outline:3px solid #1f1f1f;outline-offset:3px}
+h1{margin:0 0 10px;color:#fff;font-size:28px;font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+dialog{width:min(100%,560px);max-width:none;margin:auto auto 0;padding:22px 20px calc(env(safe-area-inset-bottom) + 20px);border:0;border-radius:24px 24px 0 0;background:#232724;color:#fff}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog img{display:block;max-width:100%;max-height:38vh;margin:0 auto 16px;border-radius:12px}
+h2{margin:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+#about{margin:4px 0 18px;color:var(--soft);font-size:15px}
+dialog button{display:block;width:100%;height:54px;margin-top:10px}
+dialog .main{background:var(--green);color:#10130f;font-weight:700}
+dialog button:disabled{opacity:.6}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
