@@ -278,7 +278,7 @@ function logIn() {
     <h1>Log in</h1>
     <form>
       <input id="who" aria-label="Your name" placeholder="Your name" autocomplete="username" autocapitalize="words" maxlength="100" required>
-      <input id="secret" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password" maxlength="200" required>
+      <div class="secret"><input id="secret" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" required><button type="button" id="peek" aria-label="Show the password">Show</button></div>
       <p role="alert"></p>
       <button class="main">Log in</button>
     </form>
@@ -286,14 +286,19 @@ function logIn() {
     <a class="b" href="../share/#code">Just send files, with a code</a>
   </main>`);
   say('Hello', 'Only on your own devices', 'wait');
-  const form = document.querySelector('#login form'), why = form.querySelector('p'), button = form.querySelector('button');
+  const form = document.querySelector('#login form'), why = form.querySelector('p'), button = form.querySelector('.main');
+  $('peek').onclick = () => {
+    const hidden = $('secret').type === 'password';
+    $('secret').type = hidden ? 'text' : 'password'; $('peek').textContent = hidden ? 'Hide' : 'Show';
+    $('peek').setAttribute('aria-label', `${hidden ? 'Hide' : 'Show'} the password`); $('secret').focus();
+  };
   $('who').focus();
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (button.disabled) return;
     button.disabled = true; button.textContent = 'One moment'; why.textContent = '';
     try {
-      const got = await ask('login', { name: $('who').value, password: $('secret').value });
+      const got = await ask('login', { name: $('who').value, password: $('secret').value.replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[.\s]+$/, '') });
       localStorage.setItem('link', `#${SCRIPT}.${got.key}`); localStorage.setItem('pass', got.pass);
       location.replace(location.pathname);
       return;
@@ -363,7 +368,7 @@ function start() {
     document.documentElement.classList.add('visitor');
     document.querySelector('meta[name=theme-color]').content = '#73956f';
     document.title = 'A little tool · Harrison Greener';
-  } else if (navigator.standalone === false) {
+  } else if (navigator.standalone === false && !pass) {
     // An iPhone keeps what Safari knows apart from its Home Screen: the code is asked for there.
     $('install').hidden = false;
     say('Scanned', 'One more step', 'wait');
