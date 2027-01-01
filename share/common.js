@@ -282,8 +282,8 @@ function logIn() {
       <p role="alert"></p>
       <button class="main">Log in</button>
     </form>
-    <p>Not your computer? Don’t type your password here.</p>
-    <a class="b" href="../share/#code">Use a code from your phone</a>
+    <p>Not yours? Don’t type your password here.</p>
+    <a class="b" href="../share/#code">Just send files, with a code</a>
   </main>`);
   say('Hello', 'Only on your own devices', 'wait');
   const form = document.querySelector('#login form'), why = form.querySelector('p'), button = form.querySelector('button');

@@ -132,3 +132,5 @@ body:has(#locked:not([hidden])) #account{display:none}
 #lent{display:block;margin:12px 0 0;text-align:center;font-size:46px;font-weight:800;font-stretch:112%;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 #change{margin:0}#fresh{margin-top:10px;background:var(--back)}
 @media(min-width:900px){dialog{margin:auto;width:440px;border-radius:24px}}
+#mine-too{margin:26px 0;padding:26px 22px;border-radius:20px;background:#212522;text-align:center}#mine-too h2{margin:0 0 6px;font-size:20px}#mine-too p{margin:0 auto 18px;max-width:34ch;color:var(--soft);font-size:15px}
+#mine-too .b{display:inline-block;padding:14px 20px;border-radius:14px;background:var(--green);color:#10130f;font-weight:700;text-decoration:none}

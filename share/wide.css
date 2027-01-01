@@ -30,3 +30,10 @@
   #other{position:fixed;right:auto;bottom:26px;left:calc(max(32px,50% - 558px) + 56px);display:flex;align-items:center;gap:10px;width:164px;height:48px;padding:0 14px;border-radius:12px;color:#fff;text-decoration:none}
   #other .wide{display:block}
 }
+/* A big iPad: clear of the clock, and worded for fingers. */
+@media(min-width:900px) and (pointer:coarse){
+  :root{--clock:max(0px,calc(env(safe-area-inset-top) - 10px))}
+  html:not(.visitor) header{padding-top:calc(30px + var(--clock))}#devices{top:calc(190px + var(--clock))}
+  #bar{padding-top:calc(24px + var(--clock))}#view{top:calc(24px + var(--clock))}
+  #send{border-style:solid}#send .wide{display:none}#send span:not(.wide){display:block}
+}

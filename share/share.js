@@ -269,7 +269,8 @@ function begin() {
   $('locked').hidden = true; $('linked').hidden = false;
   if (guest) {
     for (const part of ['devices', 'kinds', 'files', 'none']) $(part).hidden = true;
-    say('Ready', 'This computer can send files, not see them'); offer(); return;
+    if (!$('mine-too')) $('linked').insertAdjacentHTML('afterbegin', `<section id="mine-too"><h2>Send only</h2><p>You used a one-time code, so this ${{ ipad: 'iPad', phone: 'phone' }[here] || 'computer'} can send files but not see them.</p><a class="b" href="#login">Is it yours? Log in to see your files</a></section>`);
+    say('Ready', 'Sending only'); offer(); return;
   }
   document.querySelectorAll('.inside').forEach((e) => { e.hidden = false; });
   if (lastTime()) draw();
