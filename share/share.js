@@ -83,6 +83,8 @@ $('kinds').onclick = (e) => {
 const asText = (blob) => new Promise((ok, no) => {
   const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Error('failed')); r.readAsDataURL(blob);
 });
+// What this is. An iPad says it's a Mac, but a Mac has no touch screen. A computer isn't noted: which one it is can't be told.
+const here = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ipad' : matchMedia('(pointer:coarse)').matches ? 'phone' : '';
 /** An iPhone calls every photo from the camera image.jpg. */
 function named(file, n) {
   const plain = /^image\.(\w+)$/i.exec(file.name); if (!plain) return file.name;
@@ -188,7 +190,7 @@ async function send() {
     for (let first = 0; first < list.length; first += 20) {
       const some = list.slice(first, first + 20);
       const { uploads, chunk } = await ask('begin', { secret: hidden, files: some.map((f, i) => ({ name: names[first + i], type: f.type, size: f.size })) });
-      if (!guest) noted ||= ask('sent', { names }).catch(() => {});
+      if (!guest && here) noted ||= ask('sent', { names, from: here }).catch(() => {});
       // Three at a time.
       const left = [...some.keys()];
       await Promise.all([0, 1, 2].map(async () => {

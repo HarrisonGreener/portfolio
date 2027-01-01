@@ -75,7 +75,7 @@ function sorry(error) {
 // ---- Files
 
 const pictures = new Map();
-const senders = { phone: 'From your phone', laptop: 'From your laptop', pc: 'From your home PC' };
+const senders = { phone: 'From your phone', ipad: 'From your iPad', laptop: 'From your laptop', pc: 'From your home PC' };
 const size = (n) => n < 1024 ? `${n} bytes` : n < 1048576 ? `${Math.round(n / 1024)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(1)} GB`;
 function ago(when) {
   const m = (Date.now() - new Date(when)) / 60000;
