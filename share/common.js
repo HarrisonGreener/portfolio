@@ -12,6 +12,25 @@ else link = code.exec(localStorage.getItem('link') || '');
 // An iPhone's Home Screen keeps the address, so it stays in it there. Elsewhere it's put out of sight.
 if (link) history.replaceState(null, '', 'standalone' in navigator ? link[0] : location.pathname);
 
+// As an app on your phone. Both pages belong to it, so going from one to the other stays inside
+// it, without Safari's bars. On an iPhone the app opens with the link, so that it's known at once.
+if (link && navigator.standalone === false) {
+  const at = location.origin, name = document.querySelector('meta[name=apple-mobile-web-app-title]').content;
+  document.querySelector('link[rel=manifest]').href = `data:application/manifest+json,${encodeURIComponent(JSON.stringify({
+    name, short_name: name, display: 'standalone', scope: `${at}/`, start_url: at + location.pathname + link[0],
+    background_color: '#1c1f1d', theme_color: '#1c1f1d', icons: [{ src: `${at + location.pathname}icon-512.png`, sizes: '512x512', type: 'image/png' }],
+  }))}`;
+}
+// Some iPhones say there's nothing at the top when the clock and the island are right over the page.
+function island() {
+  const probe = document.createElement('i');
+  probe.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top)'; document.body.append(probe);
+  const told = probe.offsetHeight; probe.remove();
+  const over = navigator.standalone && !told && screen.height >= 812 && innerHeight > innerWidth && screen.height - innerHeight < 30;
+  document.documentElement.style.setProperty('--island', over ? '59px' : '0px');
+}
+island(); addEventListener('resize', island);
+
 const words = {
   code: ['Code changed', 'Scan the new one on your computer'],
   full: ['No room', 'Your storage is full'],
@@ -21,21 +40,26 @@ const words = {
   google: ['Can’t save it', 'This kind only opens on a computer'],
   offline: ['Offline', 'Check your internet'],
   name: ['Sorry', 'That name won’t work'],
+  locked: ['Time’s up', 'Get a new code'],
   failed: ['Sorry', 'That didn’t work. Try again'],
 };
 
+// Where the private script is. It answers only to your password, your 6 digits, or a code from your phone.
+const SCRIPT = 'AKfycbwQAL6TpPhFPkgGF6qntgY6-TMIvYJiLK-Vy73Mwoh3jzdFp_pmErKllrO-rIbumCQH7A';
 let pass = localStorage.getItem('pass') || '';
+// On someone else's computer: lets it send, and is forgotten when the page is closed.
+let guest = '';
 async function ask(what, more = {}) {
   let r;
   try {
     // Plain text, so that the phone needn't ask Google's permission first.
-    r = await fetch(local ? '/api' : `https://script.google.com/macros/s/${link[1]}/exec`, {
-      method: 'POST', body: JSON.stringify({ key: link[2], pass, do: what, ...more }),
+    r = await fetch(local ? '/api' : `https://script.google.com/macros/s/${link ? link[1] : SCRIPT}/exec`, {
+      method: 'POST', body: JSON.stringify({ ...(guest ? { guest } : link ? { key: link[2], pass } : {}), do: what, ...more }),
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     });
   } catch { throw new Error(navigator.onLine ? 'failed' : 'offline'); }
   const answer = await r.json().catch(() => ({ error: 'failed' }));
-  if (answer.error === 'locked' && pass) { lock(); }
+  if (answer.error === 'locked') { if (guest) { guest = ''; visiting('Time’s up', 'Get a new code from your phone'); } else if (pass) lock(); }
   if (answer.error) throw Object.assign(new Error(answer.error), answer);
   return answer;
 }
@@ -60,6 +84,20 @@ function ago(when) {
   if (m < 1440) { const h = Math.floor(m / 60); return h === 1 ? '1 hour ago' : `${h} hours ago`; }
   const d = Math.floor(m / 1440); return d === 1 ? 'Yesterday' : `${d} days ago`;
 }
+// What was showing last time is there at once, while the newest is on its way.
+const LAST = `last${location.pathname}`;
+function keepLast(more = {}) {
+  const pics = files.slice(0, 15).map((f) => [f.id, pictures.get(f.id)]).filter(([, src]) => src);
+  try { localStorage.setItem(LAST, JSON.stringify({ files: files.slice(0, 40), pics, ...more })); } catch { localStorage.removeItem(LAST); }
+}
+function lastTime() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(LAST));
+    for (const [id, src] of kept.pics) pictures.set(id, src);
+    files = kept.files; return kept;
+  } catch { return null; }
+}
+function forget() { for (const name of Object.keys(localStorage)) if (name.startsWith('last/')) localStorage.removeItem(name); }
 function show(pic, src) {
   if (!src) return;
   const img = new Image(); img.alt = ''; img.src = src; pic.replaceChildren(img); pic.classList.add('has');
@@ -186,10 +224,11 @@ async function hand(file) {
 
 /** This phone isn't known, or no longer: nothing that was showing is kept. */
 function lock() {
-  pass = ''; localStorage.removeItem('pass');
+  pass = ''; localStorage.removeItem('pass'); forget();
   files = []; next = stamp = ''; pictures.clear(); draw();
   if ($('sheet').open) $('sheet').close();
   opened = ready = null; $('big').removeAttribute('src');
+  if ($('me')?.open) $('me').close();
   $('linked').hidden = true; document.querySelectorAll('.inside').forEach((e) => { e.hidden = true; }); $('locked').hidden = false;
   say('Nearly there', 'One code and you’re in', 'wait');
   entry('Enter your code', 'Just this once');
@@ -200,12 +239,13 @@ function entry(title, hint = '') {
 }
 function dots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < $('digits').value.length)); }
 function refused(error) {
+  if (error.message === 'nocode') return entry('That code has run out', 'Get a new one from your phone');
   if (error.message === 'digits') return entry('That’s not it', error.left === 1 ? '1 try left' : `${error.left} tries left`);
   if (error.message === 'wait') {
     say('Locked', 'Too many wrong tries', 'bad');
     return entry('Locked for now', error.minutes === 1 ? 'Try again in 1 minute' : `Try again in ${error.minutes} minutes`);
   }
-  sorry(error); entry(error.message === 'code' ? 'Scan the new code' : 'Enter your code');
+  sorry(error); entry(error.message === 'code' ? 'Scan the new code' : link ? 'Enter your code' : 'Code from your phone');
 }
 $('lock').onsubmit = (e) => e.preventDefault();
 $('digits').oninput = async () => {
@@ -213,17 +253,111 @@ $('digits').oninput = async () => {
   if (box.value.length < 6) return;
   box.disabled = true;
   try {
-    pass = (await ask('unlock', { digits: box.value })).pass;
-    localStorage.setItem('pass', pass);
+    if (link) {
+      pass = (await ask('unlock', { digits: box.value })).pass;
+      localStorage.setItem('pass', pass);
+    } else guest = (await ask('visit', { code: box.value })).guest;
     box.value = ''; box.blur();
     begin();
   } catch (error) { refused(error); }
 };
 
+// ---- Someone else's computer
+
+function visiting(title = 'Code from your phone', hint = 'Tap the person in Share, then Use another computer') {
+  $('linked').hidden = true; $('locked').hidden = false;
+  say('Another computer', 'It can send, and nothing else', 'wait');
+  entry(title, hint);
+}
+
+// ---- Logging in
+
+function logIn() {
+  document.body.insertAdjacentHTML('beforeend', `<main id="login">
+    <h1>Log in</h1>
+    <form>
+      <input id="who" aria-label="Your name" placeholder="Your name" autocomplete="username" autocapitalize="words" maxlength="100" required>
+      <input id="secret" type="password" aria-label="Password" placeholder="Password" autocomplete="current-password" maxlength="200" required>
+      <p role="alert"></p>
+      <button class="main">Log in</button>
+    </form>
+    <p>Not your computer? Don’t type your password here.</p>
+    <a class="b" href="../share/#code">Use a code from your phone</a>
+  </main>`);
+  say('Hello', 'Only on your own devices', 'wait');
+  const form = document.querySelector('#login form'), why = form.querySelector('p'), button = form.querySelector('button');
+  $('who').focus();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true; button.textContent = 'One moment'; why.textContent = '';
+    try {
+      const got = await ask('login', { name: $('who').value, password: $('secret').value });
+      localStorage.setItem('link', `#${SCRIPT}.${got.key}`); localStorage.setItem('pass', got.pass);
+      location.replace(location.pathname);
+      return;
+    } catch (error) {
+      why.textContent = error.message === 'login' ? 'That’s not it. Check both and try again'
+        : error.message === 'wait' ? `Too many wrong tries. Try again in ${error.minutes === 1 ? '1 minute' : `${error.minutes} minutes`}`
+        : error.message === 'nologin' ? 'No password has been set yet' : (words[error.message] || words.failed)[1];
+    }
+    button.disabled = false; button.textContent = 'Log in';
+  };
+}
+
+// ---- Your account: codes for other computers, the password, and logging out
+
+function account() {
+  document.querySelector('header').insertAdjacentHTML('beforeend', '<button id="account" aria-label="Your account"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1a4.5 4.5 0 0 0 0 9h4.5V5.500A4.500 4.500 0 0 0 11 1ZM10 12a8 8 0 0 0-8 8v1h17v-9Z"/></svg></button>');
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="me" aria-labelledby="mine">
+    <h2 id="mine">Your account</h2><p id="told" role="status"></p>
+    <output id="lent" hidden></output>
+    <button id="lend" class="main">Use another computer</button>
+    <form id="change"><input id="fresh" type="password" aria-label="New password" placeholder="New password, 12 letters or more" autocomplete="new-password" maxlength="200" hidden><button id="passes">Change password</button></form>
+    <button id="others">Log out my other devices</button>
+    <button id="out">Log out</button>
+    <button id="shut">Close</button>
+  </dialog>`);
+  const told = (text) => { $('told').textContent = text; };
+  const trying = async (button, work) => {
+    button.disabled = true; told('One moment');
+    try { await work(); } catch (error) { told(error.message === 'short' ? 'Make it 12 letters or more' : (words[error.message] || words.failed)[1]); }
+    button.disabled = false;
+  };
+  const tidied = () => { told(''); $('lent').hidden = true; $('lent').textContent = ''; $('fresh').hidden = true; $('fresh').value = ''; $('passes').textContent = 'Change password'; $('lend').textContent = 'Use another computer'; $('others').textContent = 'Log out my other devices'; };
+  $('account').onclick = () => { tidied(); $('me').showModal(); };
+  $('me').addEventListener('close', tidied);
+  $('shut').onclick = () => $('me').close();
+  $('me').onclick = (e) => { if (e.target === $('me')) $('me').close(); };
+  $('lend').onclick = () => trying($('lend'), async () => {
+    const { code } = await ask('lend');
+    $('lent').textContent = `${code.slice(0, 3)} ${code.slice(3)}`; $('lent').hidden = false; $('lend').textContent = 'New code';
+    told('On that computer, open harrisongreener.co.uk/share/#code and type this. It works once, in the next 10 minutes, and can only send files.');
+  });
+  $('change').onsubmit = (e) => {
+    e.preventDefault();
+    const box = $('fresh');
+    if (box.hidden) { box.hidden = false; $('passes').textContent = 'Keep this password'; told('Capitals don’t matter'); box.focus(); return; }
+    trying($('passes'), async () => { await ask('password', { name: 'Harrison Greener', password: box.value }); tidied(); told('Password changed'); });
+  };
+  $('others').onclick = () => {
+    if ($('others').textContent !== 'Tap again to log them out') { $('others').textContent = 'Tap again to log them out'; return; }
+    trying($('others'), async () => { await ask('leave', { others: true }); tidied(); told('Done. Only this one is logged in'); });
+  };
+  $('out').onclick = () => trying($('out'), async () => {
+    await ask('leave');
+    localStorage.removeItem('link'); localStorage.removeItem('pass'); forget();
+    history.replaceState(null, '', location.pathname); location.reload();
+  });
+}
+
 // ---- Begin
 
 function start() {
-  if (!link) {
+  if (!link && location.hash === '#code') visiting();
+  else if (!link && (location.hash === '#login' || navigator.standalone)) logIn();
+  else if (!link) {
+    $('unlinked').insertAdjacentHTML('beforeend', '<a class="in" href="#login">Log in</a>');
     $('unlinked').hidden = false;
     document.documentElement.classList.add('visitor');
     document.querySelector('meta[name=theme-color]').content = '#73956f';
@@ -233,6 +367,7 @@ function start() {
     $('install').hidden = false;
     say('Scanned', 'One more step', 'wait');
   } else {
+    account();
     if (pass) begin(); else lock();
     setInterval(() => { if (pass && !document.hidden && !busy) refresh(true); }, 15000);
     document.addEventListener('visibilitychange', () => { if (pass && !document.hidden && !busy) refresh(true); });

@@ -11,7 +11,7 @@ async function refresh(quiet) {
       const ids = new Set(got.files.map((f) => f.id)), last = got.files.at(-1);
       const older = got.next && last ? files.filter((f) => !ids.has(f.id) && f.when <= last.when) : [];
       if (!older.length) next = got.next;
-      stamp = now; files = [...got.files, ...older]; draw(); loadPictures();
+      stamp = now; files = [...got.files, ...older]; draw(); loadPictures().then(() => { if (pass) keepLast(); });
     }
     if (!busy && (!quiet || $('status').className)) say('Ready', 'Linked to your computers');
   } catch (error) { if (!busy && pass) sorry(error); }
@@ -188,7 +188,7 @@ async function send() {
     for (let first = 0; first < list.length; first += 20) {
       const some = list.slice(first, first + 20);
       const { uploads, chunk } = await ask('begin', { secret: hidden, files: some.map((f, i) => ({ name: names[first + i], type: f.type, size: f.size })) });
-      noted ||= ask('sent', { names }).catch(() => {});
+      if (!guest) noted ||= ask('sent', { names }).catch(() => {});
       // Three at a time.
       const left = [...some.keys()];
       await Promise.all([0, 1, 2].map(async () => {
@@ -217,8 +217,8 @@ async function send() {
     say('Sent', hidden ? 'Kept in Private' : list.length === 1 ? 'It’s on its way to your computers' : `${list.length} files are on their way`);
   }
   // The list catches up by itself, without holding up the button.
-  const after = Promise.resolve(noted).then(() => refresh(true));
-  if (done && !hidden) after.then(tidy);
+  const after = guest ? Promise.resolve() : Promise.resolve(noted).then(() => refresh(true));
+  if (done && !hidden && !guest) after.then(tidy);
   await (failed ? after : new Promise((ok) => setTimeout(ok, 1800)));
   // What didn't go stays, for another try.
   const stay = (f, n) => !went.has(n);
@@ -246,7 +246,13 @@ $('not').onclick = () => { $('pick').value = ''; choose([]); };
 // ---- Begin
 
 function begin() {
-  $('locked').hidden = true; $('linked').hidden = false; document.querySelectorAll('.inside').forEach((e) => { e.hidden = false; });
+  $('locked').hidden = true; $('linked').hidden = false;
+  if (guest) {
+    for (const part of ['devices', 'kinds', 'files', 'none']) $(part).hidden = true;
+    say('Ready', 'This computer can send files, not see them'); offer(); return;
+  }
+  document.querySelectorAll('.inside').forEach((e) => { e.hidden = false; });
+  if (lastTime()) draw();
   say('One moment', '', 'wait'); refresh();
 }
 start();

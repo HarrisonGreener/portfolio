@@ -1,0 +1,17 @@
+{
+ "name": "Share",
+ "short_name": "Share",
+ "display": "standalone",
+ "scope": "/",
+ "start_url": "/share/",
+ "id": "/share/",
+ "background_color": "#1c1f1d",
+ "theme_color": "#1c1f1d",
+ "icons": [
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

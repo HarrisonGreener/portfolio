@@ -2,8 +2,12 @@
 :root{color-scheme:dark;--back:#1c1f1d;--raise:#282c29;--line:rgba(255,255,255,.1);--soft:#a9b1ac;--green:#8fe3a0;--light:#c8f4d0;--wait:#ffd479;--bad:#ff8f7a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html{background:var(--back)}
-body{margin:0 auto;max-width:560px;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 24px);color:#fff;font:500 16px/1.35 Archivo,system-ui,sans-serif}
+html{background:var(--back);--top:max(env(safe-area-inset-top),var(--island,0px))}
+/* Going between Share and Sorted fades, as one app. */
+@view-transition{navigation:auto}
+/* Nothing runs up behind the clock. */
+body::before{content:"";position:fixed;z-index:3;top:0;left:0;right:0;height:var(--top);background:var(--back)}.visitor body::before{display:none}
+body{margin:0 auto;max-width:560px;min-height:100dvh;padding:calc(var(--top) + 14px) 18px calc(env(safe-area-inset-bottom) + 24px);color:#fff;font:500 16px/1.35 Archivo,system-ui,sans-serif}
 /* The Greener logo, a thin line, the tool's own mark and its name: as on Greener Home. */
 .logo{display:flex;align-items:center;font-size:17px;color:#f2f2f0;text-decoration:none}
 .logo img{display:block;flex:none;height:1.62em;width:auto}
@@ -112,3 +116,18 @@ dialog button{display:block;width:100%;height:54px;margin-top:10px}
 dialog .main{background:var(--green);color:#10130f;font-weight:700}
 dialog button:disabled{opacity:.6}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Logging in, and your account. */
+#account{position:absolute;right:0;top:6px;display:grid;place-items:center;width:44px;height:44px}#account path{fill:#f2f2f0}
+body:has(#locked:not([hidden])) #account{display:none}
+#login{max-width:400px;margin:0 auto;padding-top:9vh;text-align:center;color:var(--soft)}
+#login form{display:grid;gap:10px;margin:22px 0 40px}#login form p{margin:0;min-height:1.35em;color:var(--bad);font-size:15px}
+#login input,#fresh{width:100%;height:56px;padding:0 18px;border:0;border-radius:16px;background:var(--raise);color:#fff;font:500 17px Archivo,system-ui,sans-serif}
+#login input::placeholder,#fresh::placeholder{color:var(--soft)}
+#login input:focus-visible,#fresh:focus-visible{outline:2px solid var(--green)}
+#login .main{height:56px;border-radius:16px;background:var(--green);color:#10130f;font-weight:700}#login .main:disabled{opacity:.6}
+#login .b{display:inline-block;padding:12px 18px;color:#fff;font-weight:600}
+#unlinked .in{display:inline-block;margin:28px 0 0 10px;padding:13px 14px;color:inherit;font-weight:700}
+#told{margin:6px 0 0;min-height:1.35em;color:var(--soft);font-size:15px;overflow-wrap:anywhere}
+#lent{display:block;margin:12px 0 0;text-align:center;font-size:46px;font-weight:800;font-stretch:112%;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+#change{margin:0}#fresh{margin-top:10px;background:var(--back)}
+@media(min-width:900px){dialog{margin:auto;width:440px;border-radius:24px}}

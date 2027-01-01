@@ -20,11 +20,13 @@ async function refresh(quiet) {
       const same = stamp.startsWith(view), ids = new Set(got.files.map((f) => f.id)), last = got.files.at(-1);
       const older = same && got.next && last && !sought ? files.filter((f) => !ids.has(f.id) && f.when < last.when) : [];
       if (!older.length) next = got.next;
-      stamp = now; files = [...got.files, ...older]; draw(); loadPictures(); count();
+      stamp = now; files = [...got.files, ...older]; draw(); loadPictures().then(keep); count().then(keep);
     }
     if (!quiet || $('status').className) say('Ready');
   } catch (error) { if (pass && view === JSON.stringify(wanted())) { sorry(error); $('files').classList.remove('wait'); } }
 }
+/** Keeps the front page for next time. */
+function keep() { if (pass && !place && !sought && heads.places.length) keepLast({ heads }); }
 async function count() {
   try { heads = await ask('places'); rails(); } catch { /* next time */ }
 }
@@ -155,6 +157,7 @@ $('words').onkeydown = (e) => { if (e.key === 'Enter') e.target.blur(); };
 
 function begin() {
   $('locked').hidden = true; $('linked').hidden = false;
+  const kept = lastTime(); if (kept?.heads) ({ heads } = kept);
   rails(); draw(true); say('Ready');
   // What came from a computer may still need its name and place.
   refresh().then(() => ask('tidy')).then(({ done }) => {

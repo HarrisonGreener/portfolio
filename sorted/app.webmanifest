@@ -1,0 +1,17 @@
+{
+ "name": "Sorted",
+ "short_name": "Sorted",
+ "display": "standalone",
+ "scope": "/",
+ "start_url": "/sorted/",
+ "id": "/sorted/",
+ "background_color": "#1c1f1d",
+ "theme_color": "#1c1f1d",
+ "icons": [
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

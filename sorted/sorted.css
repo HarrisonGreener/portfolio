@@ -46,8 +46,9 @@ header{padding-bottom:18px}
   #albums nav button{flex-basis:calc((100% - 40px)/6)}
   #bar{position:sticky;grid-row:1;top:0;bottom:auto;max-width:none;margin:0;padding:24px 0 18px;background:linear-gradient(var(--back) 85%,transparent)}
   #find{height:48px;border-radius:13px}
-  #other{position:fixed;bottom:26px;width:220px;height:48px;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 14px;left:max(32px,calc(50% - 558px))}#other span{display:block}
+  #other{position:fixed;bottom:26px;width:164px;height:48px;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 14px;left:calc(max(32px,50% - 558px) + 56px)}#other span{display:block}
   #files .row:hover{background:#212522}.tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
   #files>section:first-child h2{margin-top:4px}
+  #account{position:fixed;top:auto;bottom:26px;right:auto;left:max(32px,calc(50% - 558px));width:48px;height:48px;border-radius:12px}
   dialog{margin:auto;border-radius:24px;width:440px}
 }
