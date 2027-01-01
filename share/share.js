@@ -84,7 +84,7 @@ const asText = (blob) => new Promise((ok, no) => {
   const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Error('failed')); r.readAsDataURL(blob);
 });
 // What this is. An iPad says it's a Mac, but a Mac has no touch screen. A computer isn't noted: which one it is can't be told.
-const here = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ipad' : matchMedia('(pointer:coarse)').matches ? 'phone' : '';
+const here = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ipad' : !matchMedia('(pointer:coarse)').matches ? '' : Math.min(screen.width, screen.height) >= 700 ? 'ipad' : 'phone';
 /** An iPhone calls every photo from the camera image.jpg. */
 function named(file, n) {
   const plain = /^image\.(\w+)$/i.exec(file.name); if (!plain) return file.name;
@@ -182,15 +182,14 @@ async function send() {
   const list = copies || chosen;
   const all = list.reduce((n, f) => n + f.size, 0) || 1;
   const moved = list.map(() => 0), went = new Set(), names = list.map(named);
-  let failed = null, noted = null;
+  let failed = null;
   const bar = () => go.style.setProperty('--done', moved.reduce((a, b) => a + b, 0) / all);
   const count = () => { label.textContent = list.length > 1 ? `Sending ${Math.min(went.size + 1, list.length)} of ${list.length}` : 'Sending'; };
   bar(); count(); say('Sending', 'Keep this open', 'wait');
   try {
     for (let first = 0; first < list.length; first += 20) {
       const some = list.slice(first, first + 20);
-      const { uploads, chunk } = await ask('begin', { secret: hidden, files: some.map((f, i) => ({ name: names[first + i], type: f.type, size: f.size })) });
-      if (!guest && here) noted ||= ask('sent', { names, from: here }).catch(() => {});
+      const { uploads, chunk } = await ask('begin', { secret: hidden, from: here, files: some.map((f, i) => ({ name: names[first + i], type: f.type, size: f.size })) });
       // Three at a time.
       const left = [...some.keys()];
       await Promise.all([0, 1, 2].map(async () => {
@@ -219,7 +218,7 @@ async function send() {
     say('Sent', hidden ? 'Kept in Private' : list.length === 1 ? 'It’s on its way to your computers' : `${list.length} files are on their way`);
   }
   // The list catches up by itself, without holding up the button.
-  const after = guest ? Promise.resolve() : Promise.resolve(noted).then(() => refresh(true));
+  const after = guest ? Promise.resolve() : refresh(true);
   if (done && !hidden && !guest) after.then(tidy);
   await (failed ? after : new Promise((ok) => setTimeout(ok, 1800)));
   // What didn't go stays, for another try.
