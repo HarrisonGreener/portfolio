@@ -12,8 +12,9 @@ body{margin:0 auto;max-width:560px;min-height:100dvh;padding:calc(env(safe-area-
 .logo span{font-size:1.45em;font-weight:500;font-stretch:115%;line-height:1}
 header{position:relative;padding:4px 2px 22px}
 #view{position:absolute;right:0;bottom:20px;display:grid;place-items:center;width:48px;height:48px}
+#other{position:absolute;right:56px;bottom:20px;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--raise)}
 #view path{fill:#fff}#view .lines,#view[aria-pressed=true] .tiles{display:none}#view[aria-pressed=true] .lines{display:block}
-#status{margin:20px 60px 0 0;min-width:0}
+#status{margin:20px 116px 0 0;min-width:0}
 #status b{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.15}
 #status i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--green)}
 #status.wait i{background:var(--wait)}#status.bad i{background:var(--bad)}

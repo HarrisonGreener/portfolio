@@ -22,7 +22,8 @@
 <header>
   <div class="logo"><img src="greener.svg" alt="Greener"><i></i><svg id="mark" aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#F2F2F0" d="M36 0A36 36 0 0 0 36 72H72V36A36 36 0 0 0 36 0Z"/><path fill="#73956F" d="M114 150A36 36 0 0 0 114 78H78V114A36 36 0 0 0 114 150Z"/></svg><span>Share</span></div>
   <p id="status" role="status"><b><i></i><span id="title">Ready</span></b><small id="under"></small></p>
-  <button id="view" aria-label="Gallery" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="tiles" d="M2 2h6.5v6.5H2zM11.5 2H18v6.5h-6.5zM2 11.5h6.5V18H2zM11.5 11.5H18V18h-6.5z"/><path class="lines" d="M2 3h16v2.6H2zM2 8.7h16v2.6H2zM2 14.4h16V17H2z"/></svg></button>
+  <a id="other" class="inside" href="../sorted/" aria-label="Open Sorted" hidden><svg width="22" height="22" aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#73956F" d="M22 0A22 22 0 0 1 44 22V150H22A22 22 0 0 1 0 128V22A22 22 0 0 1 22 0ZM75 0A22 22 0 0 1 97 22V150H75A22 22 0 0 1 53 128V22A22 22 0 0 1 75 0Z"/><path fill="#F2F2F0" d="M128 44A22 22 0 0 1 150 66V150H128A22 22 0 0 1 106 128V66A22 22 0 0 1 128 44Z"/></svg></a>
+  <button id="view" class="inside" aria-label="Gallery" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="tiles" d="M2 2h6.5v6.5H2zM11.5 2H18v6.5h-6.5zM2 11.5h6.5V18H2zM11.5 11.5H18V18h-6.5z"/><path class="lines" d="M2 3h16v2.6H2zM2 8.7h16v2.6H2zM2 14.4h16V17H2z"/></svg></button>
 </header>
 
 <main id="linked" hidden>
@@ -73,6 +74,7 @@
   <button id="undo" hidden>Put its old name back</button>
   <button id="close">Close</button>
 </dialog>
+<script src="common.js"></script>
 <script src="share.js"></script>
 </body>
 </html>

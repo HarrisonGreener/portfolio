@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sorted</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://www.googleapis.com; form-action 'none'; base-uri 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sorted">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c1f1d">
+<!-- No manifest on purpose: without one, an iPhone keeps the whole address, code included, when
+     the page is added to the Home Screen, so the phone stays linked. -->
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="../share/share.css">
+<link rel="stylesheet" href="sorted.css">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="../share/greener.svg" alt="Greener"><i></i><svg id="mark" aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#73956F" d="M22 0A22 22 0 0 1 44 22V150H22A22 22 0 0 1 0 128V22A22 22 0 0 1 22 0Z"/><path fill="#73956F" d="M75 0A22 22 0 0 1 97 22V150H75A22 22 0 0 1 53 128V22A22 22 0 0 1 75 0Z"/><path fill="#F2F2F0" d="M128 44A22 22 0 0 1 150 66V150H128A22 22 0 0 1 106 128V66A22 22 0 0 1 128 44Z"/></svg><span>Sorted</span></div>
+  <p id="status" role="status"><b><i></i><span id="title">Ready</span></b><small id="under"></small></p>
+</header>
+
+<main id="linked" hidden>
+  <div class="rail" id="headings"><nav aria-label="Headings"></nav><p aria-hidden="true"></p></div>
+  <div class="rail" id="albums" hidden><nav aria-label="Albums"></nav><p aria-hidden="true"></p></div>
+  <div id="files" aria-live="polite"></div>
+  <p id="none" hidden></p>
+  <i id="end"></i>
+  <div id="bar">
+    <label id="find"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 3a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11M13 13l4 4"/></svg><input id="words" type="search" placeholder="Find anything" aria-label="Find anything" autocomplete="off" enterkeyhint="search"></label>
+    <a id="other" href="../share/" aria-label="Open Share"><svg width="26" height="26" aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#F2F2F0" d="M36 0A36 36 0 0 0 36 72H72V36A36 36 0 0 0 36 0Z"/><path fill="#73956F" d="M114 150A36 36 0 0 0 114 78H78V114A36 36 0 0 0 114 150Z"/></svg><span>Share</span></a>
+  </div>
+</main>
+
+<main id="locked" hidden>
+  <h1 id="ask">Enter your code</h1>
+  <p id="hint"></p>
+  <form id="lock"><input id="digits" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-labelledby="ask"></form>
+  <div id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</main>
+
+<main id="install" hidden>
+  <h1>Add it to your phone</h1>
+  <p>Tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>. Open it from there to finish.</p>
+</main>
+
+<main id="unlinked" hidden>
+  <a class="logo" href="/" aria-label="Sorted, by Harrison Greener"><img src="/brand/greener-solid-black.svg" alt=""><i></i><svg aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#F2F2F0" d="M22 0A22 22 0 0 1 44 22V150H22A22 22 0 0 1 0 128V22A22 22 0 0 1 22 0Z"/><path fill="#F2F2F0" d="M75 0A22 22 0 0 1 97 22V150H75A22 22 0 0 1 53 128V22A22 22 0 0 1 75 0Z"/><path fill="#F2F2F0" d="M128 44A22 22 0 0 1 150 66V150H128A22 22 0 0 1 106 128V66A22 22 0 0 1 128 44Z"/></svg><span>Sorted</span></a>
+  <h1>Hello<br>there.</h1>
+  <p class="note">You’ve found a little tool.</p>
+  <p>I made it for keeping my own files in order. The work I do for other people is this way.</p>
+  <a class="b" href="/">See my work</a>
+</main>
+
+<dialog id="sheet">
+  <img id="big" alt="" hidden>
+  <h2 id="name"></h2><input id="rename" aria-label="New name" maxlength="120" autocomplete="off" hidden><p id="about"></p>
+  <p id="before" hidden></p>
+  <button id="save" class="main">Save a copy</button>
+  <div class="two"><button id="call">Rename</button><button id="bin">Delete</button></div>
+  <button id="undo" hidden>Put its old name back</button>
+  <button id="close">Close</button>
+</dialog>
+<script src="../share/common.js"></script>
+<script src="sorted.js"></script>
+</body>
+</html>
