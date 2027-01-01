@@ -131,11 +131,19 @@ function named(file, n) {
   const d = new Date(file.lastModified || Date.now()), p = (v) => String(v).padStart(2, '0');
   return `Photo ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}.${p(d.getMinutes())}.${p(d.getSeconds())}${n ? ` ${n + 1}` : ''}.${plain[1].toLowerCase()}`;
 }
-async function send(list) {
-  busy = true; $('pick').disabled = true; $('send').classList.add('busy');
-  const label = $('send').querySelector('span'), all = list.reduce((n, f) => n + f.size, 0) || 1;
-  let sent = 0, done = 0;
-  const bar = () => $('send').style.setProperty('--done', sent / all);
+// What's chosen waits for the button.
+let chosen = [];
+const many = (n) => n === 1 ? '1 file' : `${n} files`;
+function offer() {
+  $('send').hidden = chosen.length > 0; $('ready').hidden = !chosen.length;
+  $('go').querySelector('span').textContent = `Share ${many(chosen.length)}`;
+}
+async function send() {
+  const list = chosen, go = $('go'), label = go.querySelector('span');
+  busy = true; go.disabled = true; go.classList.add('busy'); $('not').hidden = true;
+  const all = list.reduce((n, f) => n + f.size, 0) || 1;
+  let sent = 0, done = 0, failed = null;
+  const bar = () => go.style.setProperty('--done', sent / all);
   bar();
   try {
     for (const [n, file] of list.entries()) {
@@ -150,17 +158,29 @@ async function send(list) {
       }
       done++;
     }
-    say('Sent', done === 1 ? 'It’s on its way to your computers' : `${done} files are on their way`);
-  } catch (error) {
-    sorry(error);
+  } catch (error) { failed = error; }
+  if (failed) {
+    sorry(failed);
     if (done) $('under').textContent += `. ${done} of ${list.length} were sent`;
+  } else {
+    // Full for a moment, then it lights up, ticks, and the logo turns.
+    await new Promise((ok) => setTimeout(ok, 300));
+    label.textContent = 'Sent'; go.classList.remove('busy'); go.classList.add('sent');
+    $('mark').classList.add('turn'); navigator.vibrate?.(12);
+    say('Sent', list.length === 1 ? 'It’s on its way to your computers' : `${list.length} files are on their way`);
   }
-  busy = false; $('pick').disabled = false; $('pick').value = '';
-  $('send').classList.remove('busy'); label.textContent = 'Send photos or files';
   const kept = [$('title').textContent, $('under').textContent, $('status').className];
-  await refresh(true); say(...kept);
+  const wait = failed ? null : new Promise((ok) => setTimeout(ok, 2000));
+  await refresh(true); say(...kept); await wait;
+  // What didn't go stays, for another try.
+  chosen = list.slice(done); $('pick').value = '';
+  busy = false; go.disabled = false; $('not').hidden = false;
+  go.classList.remove('busy', 'sent'); $('mark').classList.remove('turn');
+  offer();
 }
-$('pick').onchange = () => { const list = [...$('pick').files]; if (list.length) send(list); };
+$('pick').onchange = () => { chosen = [...$('pick').files]; offer(); };
+$('go').onclick = send;
+$('not').onclick = () => { chosen = []; $('pick').value = ''; offer(); };
 
 // ---- Opening one
 

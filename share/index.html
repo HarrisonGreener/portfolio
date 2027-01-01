@@ -20,12 +20,13 @@
 </head>
 <body>
 <header>
-  <img src="mark.svg" width="56" height="56" alt="Greener Share">
+  <svg id="mark" width="56" height="56" role="img" aria-label="Greener Share" viewBox="-2 -2 154 154"><path fill="#F2F2F0" d="M36 0A36 36 0 0 0 36 72H72V36A36 36 0 0 0 36 0Z"/><path fill="#73956F" d="M114 150A36 36 0 0 0 114 78H78V114A36 36 0 0 0 114 150Z"/></svg>
   <p id="status" role="status"><b><i></i><span id="title">Ready</span></b><small id="under"></small></p>
 </header>
 
 <main id="linked" hidden>
-  <label class="send" id="send"><input id="pick" type="file" multiple><span>Send photos or files</span></label>
+  <label class="send" id="send"><input id="pick" type="file" multiple><span>Choose photos or files</span></label>
+  <div id="ready" hidden><button id="go" class="send"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path pathLength="1" d="M4 11.5L9 16.5L18 5.5"/></svg><span></span></button><button id="not" aria-label="Don’t share"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15"/></svg></button></div>
   <nav id="devices" aria-label="Sent from">
     <button aria-pressed="false" data-from="phone"><img src="phone.svg" width="24" height="24" alt="">Phone</button><button aria-pressed="false" data-from="laptop"><img src="laptop.svg" width="24" height="24" alt="">Laptop</button><button aria-pressed="false" data-from="pc"><img src="pc.svg" width="24" height="24" alt="">PC</button>
   </nav>

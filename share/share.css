@@ -5,7 +5,7 @@
 html{background:var(--back)}
 body{margin:0 auto;max-width:560px;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 24px);color:#fff;font:500 16px/1.35 Archivo,system-ui,sans-serif}
 header{display:flex;align-items:center;gap:22px;padding:4px 2px 22px}
-header img{display:block;flex:none}
+#mark{display:block;flex:none}
 #status{margin:0;min-width:0}
 #status b{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.15}
 #status i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--green)}
@@ -16,6 +16,19 @@ small{display:block;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
 .send:active{opacity:.85}.send:focus-within{outline:3px solid #fff;outline-offset:3px}
 .send.busy{background:var(--raise);color:#fff}
 .send.busy::before{content:"";position:absolute;inset:0;background:rgba(143,227,160,.28);transform-origin:left;transform:scaleX(var(--done,0));transition:transform .3s}
+#ready{display:flex;gap:8px}
+#go{flex:1;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .18s}
+#go:active{transform:scale(.97);opacity:1}#go:disabled{cursor:default;transform:none}
+#go svg{display:none;position:relative;margin-right:9px}
+#ready svg path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#not{flex:none;display:grid;place-items:center;width:76px;border-radius:18px}
+#go.sent{animation:land .3s}#go.sent svg{display:block}
+#go.sent path{stroke-dasharray:1;animation:draw .28s .06s both}
+@keyframes land{50%{transform:scale(1.03)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+#mark path{transform-box:fill-box;transform-origin:center}
+#mark.turn path{animation:turn .6s ease-in-out}
+@keyframes turn{50%{transform:rotate(180deg) scale(.84)}to{transform:rotate(360deg)}}
 .send span{position:relative;pointer-events:none}
 nav{display:flex;gap:6px;margin:20px 0 10px}
 button{font:inherit;color:#fff;background:var(--raise);border:0;border-radius:14px;cursor:pointer}
@@ -64,4 +77,4 @@ h2{margin:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
 dialog button{display:block;width:100%;height:54px;margin-top:10px}
 dialog .main{background:var(--green);color:#10130f;font-weight:700}
 dialog button:disabled{opacity:.6}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
