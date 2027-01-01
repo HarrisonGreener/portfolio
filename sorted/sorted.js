@@ -2,6 +2,7 @@
 // Everything that's been shared, newest first, under the headings it was sorted into.
 
 let files = [], next = '', stamp = '', busy = false;
+let guess = { words: '', got: null };
 let place = '', album = '', sought = '', heads = { places: [], albums: [] };
 const spread = new Set();
 const about = (f) => [f.in || 'Not sorted', f.album, ago(f.when), f.size && size(f.size)].filter(Boolean).join(' · ');
@@ -13,8 +14,21 @@ const wanted = () => ({ place, album, words: sought });
 async function refresh(quiet) {
   const view = JSON.stringify(wanted());
   try {
-    const got = await ask('find', wanted());
+    let got = await ask('find', wanted());
     if (view !== JSON.stringify(wanted())) return;
+    if (sought.length > 3 && !got.files.length) {
+      // Nothing has those words, so the AI works out what's meant, once they've stopped typing.
+      if (guess.words !== sought) {
+        $('none').textContent = 'Having a think';
+        await new Promise((done) => setTimeout(done, 700));
+        if (view !== JSON.stringify(wanted())) return;
+        const words = sought, found = await ask('guess', { words });
+        if (view !== JSON.stringify(wanted())) return;
+        guess = { words, got: found };
+      }
+      got = guess.got;
+    }
+    guessed = !!got.guessed && got.files.length > 0;
     const now = view + JSON.stringify(got.files);
     if (now !== stamp) {
       const same = stamp.startsWith(view), ids = new Set(got.files.map((f) => f.id)), last = got.files.at(-1);
@@ -33,11 +47,11 @@ async function count() {
 /** Shows something else: a heading, an album or a search. */
 function turn(to) {
   ({ place = '', album = '', words: sought = '' } = to);
-  files = []; next = stamp = ''; rails(); draw(true); scrollTo(0, 0);
+  files = []; next = stamp = ''; guessed = false; rails(); draw(true); scrollTo(0, 0);
   refresh();
 }
 
-let fetching = false;
+let fetching = false, guessed = false;
 async function more() {
   if (!next || fetching || !pass) return;
   fetching = true;
@@ -134,8 +148,8 @@ function set(list) {
   top.append(text, device(list[0])); box.append(top, tiles(list)); return box;
 }
 function draw(waiting) {
-  const days = new Map(), list = sought ? [...files].sort((a, b) => a.when < b.when ? 1 : -1) : files;
-  for (const f of list) { const d = dayOf(f.when); if (!days.has(d)) days.set(d, []); days.get(d).push(f); }
+  const days = new Map(), list = sought && !guessed ? [...files].sort((a, b) => a.when < b.when ? 1 : -1) : files;
+  for (const f of list) { const d = guessed ? 'Closest to that' : dayOf(f.when); if (!days.has(d)) days.set(d, []); days.get(d).push(f); }
   $('files').replaceChildren(...[...days].map(([day, some]) => {
     const part = make('section'); part.append(make('h2', '', day));
     for (const g of groups(some)) part.append(place === 'Photos' && isPhoto(g[0]) ? tiles(g) : g.length > 1 ? set(g) : row(g[0]));
