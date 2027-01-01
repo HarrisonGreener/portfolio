@@ -16,12 +16,13 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="share.css">
+<link rel="stylesheet" href="wide.css">
 </head>
 <body>
 <header>
   <div class="logo"><img src="greener.svg" alt="Greener"><i></i><svg id="mark" aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#F2F2F0" d="M36 0A36 36 0 0 0 36 72H72V36A36 36 0 0 0 36 0Z"/><path fill="#73956F" d="M114 150A36 36 0 0 0 114 78H78V114A36 36 0 0 0 114 150Z"/></svg><span>Share</span></div>
   <p id="status" role="status"><b><i></i><span id="title">Ready</span></b><small id="under"></small></p>
-  <a id="other" class="inside" href="../sorted/" aria-label="Open Sorted" hidden><svg width="22" height="22" aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#73956F" d="M22 0A22 22 0 0 1 44 22V150H22A22 22 0 0 1 0 128V22A22 22 0 0 1 22 0ZM75 0A22 22 0 0 1 97 22V150H75A22 22 0 0 1 53 128V22A22 22 0 0 1 75 0Z"/><path fill="#F2F2F0" d="M128 44A22 22 0 0 1 150 66V150H128A22 22 0 0 1 106 128V66A22 22 0 0 1 128 44Z"/></svg></a>
+  <a id="other" class="inside" href="../sorted/" aria-label="Open Sorted" hidden><svg width="22" height="22" aria-hidden="true" viewBox="-2 -2 154 154"><path fill="#73956F" d="M22 0A22 22 0 0 1 44 22V150H22A22 22 0 0 1 0 128V22A22 22 0 0 1 22 0ZM75 0A22 22 0 0 1 97 22V150H75A22 22 0 0 1 53 128V22A22 22 0 0 1 75 0Z"/><path fill="#F2F2F0" d="M128 44A22 22 0 0 1 150 66V150H128A22 22 0 0 1 106 128V66A22 22 0 0 1 128 44Z"/></svg><span class="wide">Sorted</span></a>
   <button id="view" class="inside" aria-label="Gallery" aria-pressed="false" hidden><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path class="tiles" d="M2 2h6.5v6.5H2zM11.5 2H18v6.5h-6.5zM2 11.5h6.5V18H2zM11.5 11.5H18V18h-6.5z"/><path class="lines" d="M2 3h16v2.6H2zM2 8.7h16v2.6H2zM2 14.4h16V17H2z"/></svg></button>
 </header>
 
@@ -39,7 +40,7 @@
     <nav id="hows" aria-label="How to send photos" hidden>
       <button aria-pressed="true" data-how="">Original<small></small></button><button aria-pressed="false" data-how="small">Compress<small></small></button><button aria-pressed="false" data-how="jpg">JPG<small></small></button><button aria-pressed="false" data-how="png">PNG<small></small></button>
     </nav>
-    <label class="send" id="send"><input id="pick" type="file" multiple><span>Choose photos or files</span></label>
+    <label class="send" id="send"><input id="pick" type="file" multiple><span>Choose photos or files</span><span class="wide">Drop files here, or choose them</span></label>
     <div id="ready" hidden><button id="go" class="send"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path pathLength="1" d="M4 11.5L9 16.5L18 5.5"/></svg><span></span></button><button id="hide" aria-label="Private: never shown to the naming helper" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 9V6.5a4 4 0 0 1 8 0V9M4 9h12v8.5H4z"/></svg></button><button id="not" aria-label="Don’t share"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15"/></svg></button></div>
   </div>
 </main>

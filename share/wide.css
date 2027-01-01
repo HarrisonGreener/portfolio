@@ -1,0 +1,32 @@
+/* Share on a computer: devices down the side, files on the right, as Sorted is. */
+.wide{display:none}
+@media(min-width:900px){
+  html:not(.visitor) body{max-width:1180px;padding:0 32px}
+  html:not(.visitor) header{position:fixed;z-index:2;top:0;width:220px;padding:30px 0 0}
+  .logo{font-size:13px}
+  #status{margin:30px 0 0}#status b{font-size:18px}#status i{width:9px;height:9px}#under{margin-top:3px}
+  #linked{display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:48px;padding-bottom:60px!important}
+  #linked>*{grid-column:2}
+  #devices{position:fixed;top:190px;width:220px;flex-direction:column;gap:2px}
+  #devices button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;height:44px;padding:0 12px;border-radius:10px;background:none;font-size:15px}
+  #devices button:hover{background:#242826}#devices button[aria-pressed=true]{background:#3d5743}
+  #bar{position:sticky;grid-row:1;top:0;bottom:auto;max-width:none;margin:0;padding:24px 72px 14px 0;background:linear-gradient(var(--back) 88%,transparent)}
+  .send{height:64px;border-radius:14px;font-size:16px}
+  #send{border:1.5px dashed rgba(255,255,255,.22);background:#212522;color:#fff;font-weight:600;transition:background .15s,border-color .15s}
+  #send:hover{background:var(--raise)}
+  .drop #send{border-color:var(--green);background:#2f4335}
+  #send span{display:none}#send .wide{display:block}
+  #not,#hide{width:64px;border-radius:14px}
+  #hows button{height:52px}
+  #view{position:fixed;top:24px;bottom:auto;right:max(32px,calc(50% - 558px));width:64px;height:64px}
+  body:has(#hows:not([hidden])) #view{height:52px}
+  #view:hover,#other:hover,#account:hover{background:#323733}
+  #kinds{justify-content:flex-start;margin:4px 0 12px}
+  #kinds button{flex:none;height:38px;padding:0 18px}#kinds button[aria-pressed=false]:hover{background:#323733}
+  li button{padding:8px 12px}li button:hover{background:#212522}
+  .grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  .grid button{padding:0}.grid button:hover{background:var(--raise);filter:brightness(1.12)}
+  #account{position:fixed;top:auto;right:auto;bottom:26px;left:max(32px,calc(50% - 558px));width:48px;height:48px;border-radius:12px}
+  #other{position:fixed;right:auto;bottom:26px;left:calc(max(32px,50% - 558px) + 56px);display:flex;align-items:center;gap:10px;width:164px;height:48px;padding:0 14px;border-radius:12px;color:#fff;text-decoration:none}
+  #other .wide{display:block}
+}

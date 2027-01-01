@@ -244,6 +244,24 @@ $('hide').onclick = () => { hide = !hide; offer(); say(hide ? 'Private' : 'Ready
 $('pick').onchange = () => choose([...$('pick').files]);
 holding($('go'), () => send());
 $('not').onclick = () => { $('pick').value = ''; choose([]); };
+// On a computer, files can be dropped anywhere on the page.
+const dragging = (on) => document.documentElement.classList.toggle('drop', on);
+const canDrop = () => !busy && !$('linked').hidden && !document.querySelector('dialog[open]');
+addEventListener('dragover', (e) => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = canDrop() ? 'copy' : 'none'; dragging(canDrop());
+});
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) dragging(false); });
+addEventListener('drop', (e) => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault(); dragging(false);
+  if (!canDrop()) return;
+  // A folder can't be sent as it is.
+  const items = [...e.dataTransfer.items].filter((i) => i.kind === 'file');
+  const list = items.filter((i) => !i.webkitGetAsEntry?.()?.isDirectory).map((i) => i.getAsFile()).filter(Boolean);
+  if (list.length < items.length) say('Folders can’t be sent', 'Open it and choose the files inside', 'wait');
+  if (list.length) choose([...chosen, ...list]);
+});
 
 // ---- Begin
 
