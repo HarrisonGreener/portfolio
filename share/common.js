@@ -146,6 +146,7 @@ let opened = null, ready = null;
 function open(f) {
   opened = f; ready = null;
   $('name').textContent = f.name; $('about').textContent = about(f);
+  $('note').textContent = f.note || ''; $('note').hidden = !f.note;
   $('before').textContent = `Was ${f.was}`; $('before').hidden = $('undo').hidden = !f.was;
   naming(false); $('bin').disabled = false; $('bin').textContent = 'Hold to delete';
   $('undo').disabled = false; $('undo').textContent = 'Put its old name back';

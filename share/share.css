@@ -105,6 +105,7 @@ dialog{width:min(100%,560px);max-width:none;margin:auto auto 0;padding:22px 20px
 dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog img{display:block;max-width:100%;max-height:38vh;margin:0 auto 16px;border-radius:12px}
 h2{margin:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+#note{margin:10px 0 0;overflow-wrap:anywhere;font-size:16px;line-height:1.4}
 #about,#before{margin:4px 0 0;overflow-wrap:anywhere;color:var(--soft);font-size:15px}
 dialog button{display:block;width:100%;height:54px;margin-top:10px}
 #save{margin-top:20px}

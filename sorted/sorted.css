@@ -43,7 +43,7 @@ header{padding-bottom:18px}
   #headings nav button{flex:none;display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 12px;border-radius:10px;background:none;text-align:left;font-size:15px}
   #headings nav button:hover{background:#242826}#headings nav button[aria-pressed=true]{background:#3d5743}#headings nav small{display:block;flex:none;margin-left:8px}
   #headings p{display:none}
-  #albums nav button{flex-basis:calc((100% - 40px)/6)}
+  #albums{margin-bottom:22px}#albums nav button{flex-basis:calc((100% - 40px)/6)}
   #bar{position:sticky;grid-row:1;top:0;bottom:auto;max-width:none;margin:0;padding:24px 0 18px;background:linear-gradient(var(--back) 85%,transparent)}
   #find{height:48px;border-radius:13px}
   #other{position:fixed;bottom:26px;width:164px;height:48px;border-radius:12px;display:flex;align-items:center;gap:10px;padding:0 14px;left:calc(max(32px,50% - 558px) + 56px)}#other span{display:block}

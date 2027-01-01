@@ -73,15 +73,16 @@ near.observe($('end'));
 
 function rails() {
   rail($('headings'), 'All', heads.places, place, (name) => { $('words').value = ''; turn({ place: name }); });
-  $('albums').hidden = place !== 'Photos' || !heads.albums.length;
-  if (!$('albums').hidden) rail($('albums'), 'All', heads.albums, album, (name) => turn({ place, album: name }));
+  const inside = heads.inside?.[place] || [];
+  $('albums').hidden = !inside.length;
+  if (inside.length) rail($('albums'), 'All', inside, album, (name) => turn({ place, album: name }));
 }
 function rail(box, first, list, chosen, pick) {
   const nav = box.firstElementChild, names = JSON.stringify(list);
   if (nav.dataset.names !== names) {
     nav.dataset.names = names;
     nav.replaceChildren(...[{ name: '', count: '' }, ...list].map(({ name, count: n }) => {
-      const b = make('button'); b.dataset.name = name; b.append(make('span', '', name || first), make('small', '', n)); return b;
+      const b = make('button'); b.dataset.name = name; b.append(make('span', '', name || first), make('small', '', n || '')); b.classList.toggle('empty', n === 0); return b;
     }));
     const marks = () => {
       const pages = Math.ceil(nav.scrollWidth / nav.clientWidth - 0.05) || 1, dots = box.lastElementChild;
