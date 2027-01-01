@@ -4,9 +4,14 @@
 [hidden]{display:none!important}
 html{background:var(--back)}
 body{margin:0 auto;max-width:560px;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 24px);color:#fff;font:500 16px/1.35 Archivo,system-ui,sans-serif}
-header{display:flex;align-items:center;gap:22px;padding:4px 2px 22px}
-#mark{display:block;flex:none}
-#status{margin:0;min-width:0}
+/* The Greener logo, a thin line, the tool's own mark and its name: as on Greener Home. */
+.logo{display:flex;align-items:center;font-size:17px;color:#f2f2f0;text-decoration:none}
+.logo img{display:block;flex:none;height:1.62em;width:auto}
+.logo svg{flex:none;width:1.9em;height:1.9em;margin-right:.5em;overflow:visible}
+.logo i{flex:none;width:1.5px;height:2.5em;margin:0 .95em;background:currentColor;opacity:.24}
+.logo span{font-size:1.45em;font-weight:500;font-stretch:115%;line-height:1}
+header{padding:4px 2px 22px}
+#status{margin:20px 0 0;min-width:0}
 #status b{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:800;font-stretch:112%;letter-spacing:-.02em;line-height:1.15}
 #status i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--green)}
 #status.wait i{background:var(--wait)}#status.bad i{background:var(--bad)}
@@ -62,7 +67,7 @@ html.visitor{color-scheme:light;background:#73956f}
 .visitor body{max-width:none;min-height:100vh;display:grid;place-items:center;padding:24px;color:#1f1f1f;font:400 18px/1.5 Archivo,Arial,sans-serif}
 .visitor header{display:none}
 #unlinked{width:100%;max-width:560px;padding:0;text-align:left;color:inherit}
-#unlinked img{display:block;height:28px;width:auto;margin-bottom:48px}
+#unlinked .logo{width:max-content;margin-bottom:48px;color:#1f1f1f}
 #unlinked h1{margin:0;color:inherit;font-size:clamp(64px,14vw,140px);line-height:.9;letter-spacing:-.04em}
 #unlinked p{margin:18px 0 0;font-size:19px}
 #unlinked .note{font-family:Hibble,cursive;font-size:clamp(28px,5vw,40px);line-height:1.2;transform:rotate(-2deg)}
