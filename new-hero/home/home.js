@@ -133,5 +133,30 @@
   roller.style.overflow = 'hidden'; show(0 + 1000); addB.addEventListener('change', price); addG.addEventListener('change', price);
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { price(); o.disconnect(); } }, { threshold: 0.5 }).observe(roller);
 
+  /* The radio by the footer. It crackles now and then to tempt people over; a click plays the jingle, another stops it.
+     Browsers keep the static silent until something on the page has been clicked. Weak phones keep the flat drawing */
+  { const radio = $('radio'), AC = window.AudioContext || window.webkitAudioContext; let song = null, ac = null, hiss = null, near = false, timer = 0;
+    const muted = () => { try { return localStorage.getItem('quiet') === '1'; } catch (e) { return false; } };
+    const static_ = (secs, loud) => {
+      if (!AC || !(navigator.userActivation ? navigator.userActivation.hasBeenActive : ac)) return; ac = ac || new AC(); if (ac.state !== 'running') ac.resume();
+      const n = ac.sampleRate * secs | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), g = ac.createGain(), f = ac.createBiquadFilter(); let v = 0.5;
+      for (let k = 0; k < n; k++) { if (k % 900 === 0) v = 0.15 + Math.random() * 0.85; d[k] = (Math.random() * 2 - 1) * v * Math.min(1, k / 1500, (n - k) / 4000) + (Math.random() > 0.9996 ? 0.8 : 0); }
+      f.type = 'bandpass'; f.frequency.value = 2100; f.Q.value = 0.5; g.gain.value = loud; hiss = ac.createBufferSource(); hiss.buffer = b; hiss.connect(f); f.connect(g); g.connect(ac.destination); hiss.start();
+    };
+    const quietNow = () => { clearTimeout(timer); radio.classList.remove('tease'); if (hiss) { try { hiss.stop(); } catch (e) {} hiss = null; } };
+    const tempt = () => { clearTimeout(timer); if (!near || document.hidden || radio.classList.contains('on')) return; const s = 0.7 + Math.random() * 0.9; if (!less) radio.classList.add('tease'); if (!muted()) static_(s, 0.09); timer = setTimeout(() => { radio.classList.remove('tease'); timer = setTimeout(tempt, 1600 + Math.random() * 2200); }, s * 1000); };
+    const hush = () => { quietNow(); radio.classList.remove('on'); radio.setAttribute('aria-pressed', 'false'); if (song) { song.pause(); song.currentTime = 0; } if (near) timer = setTimeout(tempt, 6000); };
+    radio.addEventListener('click', () => {
+      if (radio.classList.contains('on')) { hush(); return; }
+      quietNow(); radio.classList.add('on'); radio.setAttribute('aria-pressed', 'true'); gc('home/radio', 'Found the radio');
+      if (!song) { song = new Audio('/new-hero/home/jingle.mp3'); song.volume = 0.8; song.addEventListener('ended', hush); }
+      static_(0.6, 0.2); song.muted = true;   // started silently inside the click, so phones allow it, then again from the top after the crackle
+      song.play().then(() => { song.pause(); song.currentTime = 0; song.muted = false; setTimeout(() => { if (radio.classList.contains('on')) song.play().catch(hush); }, 480); }).catch(hush);
+    });
+    new IntersectionObserver((es) => { near = es[0].isIntersecting; if (near) tempt(); else if (!radio.classList.contains('on')) quietNow(); }, { threshold: 0.6 }).observe(radio);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else tempt(); });
+    if (!document.documentElement.classList.contains('lite')) { const soon = new IntersectionObserver((es) => { if (!es[0].isIntersecting) return; soon.disconnect(); import('/new-hero/home/radio.js?v=myeassw3').then((m) => { window.radio3d = m.start(radio); }).catch(() => {}); }, { rootMargin: '900px 0px' }); soon.observe(radio); }
+  }
+
   size();
 })();
