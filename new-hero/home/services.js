@@ -1,4 +1,4 @@
-/* Services and prices: tap things, and your list adds itself up. The chat takes the list with it (window.picked). */
+/* Services and prices: tap things, and your cart adds itself up. The chat takes the cart with it (window.picked). */
 (() => {
   const $ = (id) => document.getElementById(id), less = matchMedia('(prefers-reduced-motion: reduce)').matches, bar = $('bar');
   const adds = [...document.querySelectorAll('.add')], all = new Map(adds.map((b) => [b.dataset.id, { id: b.dataset.id, name: b.dataset.name, price: +b.dataset.price || 0, one: b.dataset.one, b, label: b.textContent }]));
@@ -11,10 +11,10 @@
   }
   function show(fresh) {
     const { off, n, quoted } = sum(), ul = $('lines'); ul.textContent = '';
-    const row = (name, price, id) => { const li = document.createElement('li'), t = document.createElement('div'), p = document.createElement('span'); t.textContent = name; p.textContent = price; li.append(t, p); if (id) { const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Take ' + name + ' off your list'); x.onclick = () => { flip(id); ($('lines').querySelector('button') || $('askList')).focus({ preventScroll: true }); }; li.append(x); } else p.className = 'off'; if (id !== fresh) li.style.animation = 'none'; ul.append(li); };
+    const row = (name, price, id) => { const li = document.createElement('li'), t = document.createElement('div'), p = document.createElement('span'); t.textContent = name; p.textContent = price; li.append(t, p); if (id) { const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Take ' + name + ' out of your cart'); x.onclick = () => { flip(id); ($('lines').querySelector('button') || $('askList')).focus({ preventScroll: true }); }; li.append(x); } else p.className = 'off'; if (id !== fresh) li.style.animation = 'none'; ul.append(li); };
     list.forEach((id) => { const i = all.get(id); row(i.name, i.price ? money(i.price) : 'quoted', id); }); if (off) row('Website and logo together', '−£200');
-    all.forEach((i) => { const on = list.includes(i.id); i.b.classList.toggle('on', on); i.b.setAttribute('aria-pressed', on); i.b.setAttribute('aria-label', (on ? 'Take off your list: ' : 'Add to your list: ') + i.name); if (!i.b.closest('.job-r')) i.b.textContent = on ? 'On your list' : i.label; i.b.closest('.job-r')?.classList.toggle('has', on); });
-    const both = list.includes('website') && list.includes('brand'); $('addBoth').classList.toggle('on', both); $('addBoth').textContent = both ? 'On your list' : 'Add both';
+    all.forEach((i) => { const on = list.includes(i.id); i.b.classList.toggle('on', on); i.b.setAttribute('aria-pressed', on); i.b.setAttribute('aria-label', (on ? 'Take out of your cart: ' : 'Add to your cart: ') + i.name); if (!i.b.closest('.job-r')) i.b.textContent = on ? 'In your cart' : i.label; i.b.closest('.job-r')?.classList.toggle('has', on); });
+    const both = list.includes('website') && list.includes('brand'); $('addBoth').classList.toggle('on', both); $('addBoth').textContent = both ? 'In your cart' : 'Add both to cart';
     $('none').hidden = !!list.length; $('tot').hidden = !n; roll(n); $('plus').hidden = !quoted.length; $('plus').textContent = quoted.length ? (n ? 'Plus ' : '') + quoted.map((id) => all.get(id).name.replace(/^S/, 's')).join(' and ') + ', which I’ll price for you.' : '';
     $('askList').textContent = list.length ? 'Ask for a fixed price' : 'Ask me anything'; $('tabT').textContent = (list.length === 1 ? '1 thing' : list.length + ' things') + (n ? ', from ' + money(n) : ''); tab();
     try { sessionStorage.setItem('my-list', JSON.stringify(list)); } catch (e) {}
@@ -25,7 +25,7 @@
   }
   adds.forEach((b) => b.addEventListener('click', () => flip(b.dataset.id)));
   $('addBoth').addEventListener('click', () => { const both = ['website', 'brand'], on = both.every((id) => list.includes(id)); list = on ? list.filter((id) => !both.includes(id)) : [...new Set([...list, ...both])]; if (!on) gc('packages/both', 'Added both'); show(on ? '' : 'brand'); });
-  window.picked = () => { if (!list.length) return null; const { off, n, quoted } = sum(); return { names: list.map((id) => all.get(id).name), text: list.map((id) => { const i = all.get(id); return '- ' + i.name + (i.price ? ', from ' + money(i.price) : ', to be quoted'); }).join('\n') + (off ? '\n- Website and logo together, £200 off' : '') + (n ? '\nComes to: from ' + money(n) + (quoted.length ? ', plus the quoted part' : '') : '') }; };
+  window.picked = () => { if (!list.length) return null; const { off, n, quoted } = sum(); return { rows: [...list.map((id) => { const i = all.get(id); return [i.name, i.price ? money(i.price) : 'quoted']; }), ...(off ? [['Website and logo together', '−£200']] : []), ...(n ? [['Starts from', money(n)]] : [])], names: list.map((id) => all.get(id).name), text: list.map((id) => { const i = all.get(id); return '- ' + i.name + (i.price ? ', from ' + money(i.price) : ', to be quoted'); }).join('\n') + (off ? '\n- Website and logo together, £200 off' : '') + (n ? '\nComes to: from ' + money(n) + (quoted.length ? ', plus the quoted part' : '') : '') }; };
 
   // the little bar on phones, out of the way once the list itself or the chat is on screen
   let away = new Set(); const tab = () => { $('tab').hidden = !list.length || away.size > 0; };

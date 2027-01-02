@@ -94,7 +94,7 @@
 .paper{pointer-events:auto;position:sticky;top:96px;background:#fff;color:#1F1F1F;padding:26px 24px 40px;filter:drop-shadow(0 18px 22px rgba(31,31,31,.22));transform:rotate(1.1deg);--z:12px;clip-path:none;
   -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/var(--z) calc(var(--z)/2) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)/2 + .5px) no-repeat;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/var(--z) calc(var(--z)/2) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)/2 + .5px) no-repeat}
 .sv .paper h2{font-size:30px}.paper .none{margin:14px 0 20px;font-weight:550;line-height:1.35}
-#lines{margin-top:12px;max-height:42svh;overflow:auto}
+#lines{margin-top:12px;max-height:42svh;overflow:auto}#lines:not(:has(li:nth-child(6))){overflow:visible}
 #lines li{display:grid;grid-template-columns:1fr auto 34px;gap:8px;align-items:center;border-bottom:1px solid #D9D9D5;font-weight:650;font-size:16px;line-height:1.2;min-height:46px;animation:line .5s cubic-bezier(.3,1.4,.5,1) backwards}
 @keyframes line{from{opacity:0;transform:translateY(-16px) rotate(-2deg)}}
 #lines span{font-variant-numeric:tabular-nums}#lines .off{color:#3C6637}
@@ -141,3 +141,8 @@
   .steps ol{flex-direction:column;align-items:stretch}.steps ol li{width:66%;flex:none;margin:0 0 -5% 0}.steps ol li:nth-child(even){align-self:flex-end}.steps ol li::before{font-size:13vw}.steps ol b{font-size:5.4vw}.steps .incl{margin-top:70px}
 }
 @media (prefers-reduced-motion:reduce){.sv *{animation:none!important;transition:none!important}}
+/* the cart, already filled in above the contact chat */
+.incart{background:#fff;color:#1F1F1F;border-radius:22px;padding:20px 22px;margin:0 0 18px;font-size:16px}
+.incart[hidden]{display:none}.incart b{font-size:20px;font-weight:800}.incart ul{list-style:none;margin:10px 0 12px;padding:0}
+.incart li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid #0002}.incart li span{font-weight:700;white-space:nowrap}
+.incart a{display:inline-block;padding:8px 0;color:inherit;font-weight:600}
