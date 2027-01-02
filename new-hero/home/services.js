@@ -45,7 +45,7 @@
   function wear({ colors, head, theme }) {
     const c = colors.map(num).sort((a, b) => lum(a) - lum(b)), W = [255, 255, 255], K = [0, 0, 0], ink = nudge(c[0], K, (d) => lum(d) < 0.022), paper = nudge(c[c.length - 1], W, (d) => lum(d) > 0.78), vivid = (q) => Math.max(...q) - Math.min(...q), mid = c.slice(1, -1).sort((a, b) => vivid(b) - vivid(a));
     const on = (q) => nudge(q, W, (d) => ratio(d, ink) >= 5), deep = nudge(mid.slice().sort((a, b) => lum(a) - lum(b))[0], K, (d) => ratio(d, paper) >= 6);
-    const go = () => { const set = { '--ink': ink, '--paper': paper, '--pink': on(mid[0]), '--green': on(mid[1]), '--orange': on(mid[2] || mid[0]), '--sun': on(mid[1]), '--sun2': on(mid[2] || mid[0]), '--navy2': deep }; for (const k in set) style.setProperty(k, hex(set[k])); style.setProperty('--head', '"' + head + '"'); document.body.classList.add('spun'); fitHeads(); };
+    const go = () => { const set = { '--ink': ink, '--paper': paper, '--pink': on(mid[0]), '--green': on(mid[1]), '--orange': on(mid[2] || mid[0]), '--sun': on(mid[1]), '--navy2': deep }; for (const k in set) style.setProperty(k, hex(set[k])); style.setProperty('--head', '"' + head + '"'); document.body.classList.add('spun'); fitHeads(); };
     const say = () => { $('oddT').textContent = theme + ', set in ' + head + '. Now look at the rest of the page.'; $('back').hidden = false; $('chips').replaceChildren(...colors.map((h, i) => { const d = document.createElement('i'); d.style.background = h; d.style.setProperty('--i', i); return d; })); pull.textContent = 'Pull it again'; pull.disabled = false; busy = 0; };
     if (!type) { type = document.createElement('link'); type.rel = 'stylesheet'; document.head.append(type); }
     type.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(head).replace(/%20/g, '+') + '&display=swap';
@@ -54,7 +54,7 @@
   }
   function swap(f) { if (less || lite || !document.startViewTransition) { f(); return; } const r = mach.getBoundingClientRect(); root.style.setProperty('--vx', r.left + r.width / 2 + 'px'); root.style.setProperty('--vy', r.top + r.height * 0.7 + 'px'); const v = document.startViewTransition(f); v.ready.catch(() => {}); v.finished.catch(() => {}); }
   function fitHeads() { document.querySelectorAll('.sv h1,.sv h2').forEach((h) => { h.style.fontSize = ''; if (!document.body.classList.contains('spun')) return; let size = parseFloat(getComputedStyle(h).fontSize); for (let i = 0; i < 8 && h.scrollWidth > h.clientWidth + 2; i++) h.style.fontSize = (size *= 0.9) + 'px'; }); }
-  $('back').addEventListener('click', () => swap(() => { ['--ink', '--paper', '--pink', '--green', '--orange', '--sun', '--sun2', '--navy2', '--head'].forEach((k) => style.removeProperty(k)); document.body.classList.remove('spun'); fitHeads(); $('back').hidden = true; $('chips').textContent = ''; $('oddT').textContent = 'Back to normal. Until you pull it again.'; }));
+  $('back').addEventListener('click', () => swap(() => { ['--ink', '--paper', '--pink', '--green', '--orange', '--sun', '--navy2', '--head'].forEach((k) => style.removeProperty(k)); document.body.classList.remove('spun'); fitHeads(); $('back').hidden = true; $('chips').textContent = ''; $('oddT').textContent = 'Back to normal. Until you pull it again.'; }));
   const load = () => { if (frame || lite) return; frame = document.createElement('iframe'); frame.title = 'The Great Brandomizer, a 3D fruit machine'; frame.tabIndex = -1; frame.src = '/new-hero/home/machine.html'; mach.append(frame); setTimeout(() => { if (!ready) { frame.remove(); flat = true; if (want) flatSpin(); } }, 15000); };
   let flat = lite; const flatSpin = () => { want = false; const [theme, head, colors] = FLAT[turn++ % FLAT.length]; setTimeout(() => wear({ colors, head, theme }), 250); };
   pull.addEventListener('click', () => { if (busy) return; busy = 1; pull.disabled = true; if (flat) { flatSpin(); return; } if (!ready) { want = true; $('oddT').textContent = 'Warming up the bulbs…'; load(); return; } $('oddT').textContent = 'Here it goes…'; frame.contentWindow.machine.pull(); if (innerWidth <= 820) mach.scrollIntoView({ behavior: less ? 'auto' : 'smooth', block: 'center' }); });
@@ -65,5 +65,13 @@
   new IntersectionObserver(([e]) => { if (e.isIntersecting) load(); }, { rootMargin: '900px 0px' }).observe(mach);
   new IntersectionObserver(([e]) => { near = e.isIntersecting; if (ready && frame) frame.contentWindow.machine.run(near); }).observe(mach);
   new IntersectionObserver(([e]) => $('list').classList.toggle('away', e.isIntersecting), { rootMargin: '-38% 0px -50% 0px' }).observe($('custom'));   // the list steps aside for the machine
+  /* the Stack brand guidelines, opened from the book: the pages only load once it's opened. Page 1 is a copy without the student details, page 24 only points at the pitch site */
+  const pages = $('pages'), close = () => pages.close();
+  $('book').addEventListener('click', () => {
+    if (!$('sheets').children.length) for (let i = 1; i < 24; i++) { const p = new Image(900, 506); p.loading = i < 3 ? 'eager' : 'lazy'; p.alt = 'Stack brand guidelines, page ' + i; p.src = i === 1 ? $('book').querySelector('.cov').src : '/assets/projects/stack/brand/p-' + String(i).padStart(2, '0') + '.jpg'; $('sheets').append(p); }
+    pages.showModal(); pages.scrollTop = 0; root.style.overflow = 'hidden'; gc('services/guidelines', 'Opened the Stack guidelines');
+  });
+  $('shut').addEventListener('click', close); pages.addEventListener('click', (e) => { if (e.target === pages || e.target === $('sheets')) close(); }); pages.addEventListener('close', () => { root.style.overflow = ''; });
+
   show(); tone();
 })();

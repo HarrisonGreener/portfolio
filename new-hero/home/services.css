@@ -1,5 +1,5 @@
 /* Services and prices. Sits on top of home.css */
-.sv{--navy2:#24120D;--sun:#F2AE3D;--sun2:#C8452B;background:var(--paper)}
+.sv{--navy2:#24120D;--sun:#F2AE3D;;background:var(--paper)}
 /* a spin of the machine: new colours, and its headline font */
 .sv.spun h1,.sv.spun h2{font-family:var(--head),Archivo,sans-serif;font-stretch:normal;font-weight:var(--headw,400);letter-spacing:-.01em;line-height:1;font-size-adjust:.53}
 ::view-transition-old(root){animation:none}::view-transition-new(root){animation:spread .9s cubic-bezier(.3,0,.2,1);mix-blend-mode:normal}::view-transition-old(root){mix-blend-mode:normal}
@@ -22,7 +22,7 @@
 @keyframes dot{from{transform:scale(0)}}
 
 /* each offer is a full scene that rises over the last one; the list floats on top */
-.shop{--till:clamp(290px,25vw,370px);--dome:min(13svh,11vw);position:relative;background:linear-gradient(var(--green) 50%,var(--paper) 50%)}
+.shop{--till:clamp(290px,25vw,370px);--dome:min(13svh,11vw);position:relative;background:linear-gradient(#0000 var(--dome),var(--green) 0 50%,var(--paper) 50%)}
 .sc{position:relative;scroll-margin-top:calc(var(--dome)*-.35);min-height:100svh;display:flex;flex-direction:column;justify-content:center;margin-top:calc(var(--dome)*-1);border-radius:50% 50% 0 0/var(--dome) var(--dome) 0 0;overflow:clip;color:var(--ink);background:var(--pink);
   padding:calc(var(--dome) + clamp(30px,5svh,60px)) calc(var(--pad) + var(--till) + clamp(20px,2.6vw,44px)) calc(var(--dome) + clamp(40px,7svh,80px)) var(--pad)}
 .shelf .sc:first-child{z-index:0}
@@ -38,9 +38,15 @@
 .pic:hover img{transform:rotate(-2deg) scale(1.02)}
 .web .pic{right:calc(var(--till)*.62);bottom:-3%;width:min(50vw,94svh)}
 .wear{background:var(--navy2);color:var(--paper)}
-.wear .pic{right:calc(var(--till) + 2.6vw);top:13%;width:min(38vw,62svh);aspect-ratio:1}
-.wear .pic::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(var(--sun),var(--sun2))}
-.wear .pic img{position:absolute}.wear .jb{width:86%!important;left:11%;top:31%}.wear .jf{width:66%!important;left:-7%;top:6%;rotate:-9deg}
+.wear .pic{right:calc(var(--till) + 2.6vw);top:13%;width:min(34vw,62svh)}
+.book{position:absolute;z-index:2;right:var(--pad);bottom:calc(var(--dome) + 34px);width:var(--till);padding:0;border:0;background:none;color:inherit;cursor:pointer;font:800 17px/1 Archivo,Arial,sans-serif;text-align:left}
+.book .cov{display:block;width:100%;height:auto;border-radius:8px;transform:rotate(-3deg);box-shadow:5px 5px 0 #EFE2CD,10px 10px 0 #E87A2B,15px 15px 0 #EFE2CD,0 30px 40px -10px #000;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.book .dj{display:none;position:absolute;right:16%;bottom:calc(100% - 50px);width:31%;height:auto}
+.sits{position:absolute;right:26px;bottom:calc(100% - 34px);height:min(21svh,176px);width:auto;pointer-events:none}
+.book span{display:block;margin:34px 0 0 4px;text-decoration:underline;text-underline-offset:.22em}
+.book:hover .cov{transform:rotate(-1deg) translateY(-6px)}
+.pages{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:84px max(14px,calc(50vw - 500px)) 40px;border:0;background:none;overflow:auto}.pages::backdrop{background:#120906f2}
+.pages img{display:block;width:100%;height:auto;border-radius:8px;margin:0 0 14px}.pages .btn{position:fixed;z-index:1;top:18px;right:18px;background:#F2F2F0;color:#1F1F1F}
 .wear .btn:not(.on){background:var(--sun);color:var(--ink)}
 .extra{position:relative;z-index:2;display:flex;gap:20px;align-items:center;justify-content:space-between;margin-top:clamp(30px,5svh,60px);padding-top:clamp(20px,2vw,30px);border-top:2px solid color-mix(in srgb,currentColor 35%,transparent)}
 .extra p{max-width:34em;font-size:17px;font-weight:550}.extra b{display:block;font-size:clamp(20px,1.8vw,28px);letter-spacing:-.03em;margin-bottom:3px}.extra .btn{flex:none}
@@ -66,7 +72,6 @@
 @supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
   html:not(.lite) .web .pic{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 62%}@keyframes rise{from{transform:translateY(38%) rotate(9deg)}to{transform:none}}
   html:not(.lite) .wear .pic{animation:sunup linear both;animation-timeline:view();animation-range:entry 0% cover 48%}@keyframes sunup{from{transform:translateY(55%)}to{transform:none}}
-  html:not(.lite) .wear .jb{animation:swing linear both;animation-timeline:view();animation-range:entry 30% cover 58%}@keyframes swing{from{transform:translateX(70%) rotate(24deg)}to{transform:none}}
   html:not(.lite) .both .pr{animation:slide linear both;animation-timeline:view();animation-range:entry 0% cover 50%}@keyframes slide{from{transform:translateX(-30%)}to{transform:none}}
   html:not(.lite) .parts li{animation:dot linear both;animation-timeline:view();animation-range:entry 0% entry 160%}
 }}
@@ -115,6 +120,8 @@
 .sv .talk{padding-bottom:clamp(50px,6vw,90px)}
 
 @media (max-width:1040px){
+  .sits{display:none}.book .dj{display:block}
+  .book{position:relative;right:auto;bottom:auto;width:min(88%,440px);margin:150px auto 10px}
   .shop{--till:0px;padding-bottom:clamp(40px,7vw,80px)}.sc{padding-right:var(--pad)}
   .till.away{transform:none}.till{position:relative;right:auto;top:auto;bottom:auto;width:auto;padding:0 var(--pad);margin-top:-30px}.paper{position:relative;top:0;max-width:460px;margin:0 auto}#lines{max-height:none}
   .web .pic{right:-4%}.mach{right:0;left:34%}.fan{right:var(--pad)}
@@ -129,6 +136,8 @@
   .shop{--dome:13vw}.sc{min-height:0;padding-top:calc(var(--dome) + 34px);padding-bottom:calc(var(--dome) + 44px)}
   .sc h2{font-size:12.6vw}.sc .tx,.odd .tx{max-width:none}.pr{font-size:23.5vw}
   .web{padding-bottom:112vw}.web .pic{width:88%;right:-4%;bottom:10vw}
+  .sits{display:none}.book .dj{display:block}
+  .book{position:relative;right:auto;bottom:auto;width:88%;margin:150px auto 10px}
   .wear .pic{position:relative;right:auto;top:auto;width:82%;margin:40px auto 8px}
   .extra{flex-direction:column;align-items:flex-start}
   .sc.both{min-height:0}.both .pr{font-size:27vw}
