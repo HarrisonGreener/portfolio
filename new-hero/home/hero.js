@@ -37,7 +37,7 @@
   const prog = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.bindAttribLocation(p, 0, 'P'); gl.bindAttribLocation(p, 1, 'N'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
   const TURN = 'vec3 tn(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}';
   const PCF = 'uniform sampler2DShadow M;float lit(vec4 s){vec3 c=s.xyz*.5+.5;if(c.x<0.||c.y<0.||c.x>1.||c.y>1.)return 1.;float r=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)r+=texture(M,c+vec3(vec2(x,y)*.0011,-.0022));return r/9.;}';
-  let flat, dark, floorVao, map, fbo, soft, glow, vao, skinTex, haze, veil, mist, mistAt = [0, 0], night = 0, spot = 0, aim = [0, 0], aimTo = [0, 0];
+  let flat, dark, floorVao, map, fbo, soft, glow, vao, skinTex, haze, veil, mist, mistAt = [0, 0], night = 0, spot = 0, small = 0, aim = [0, 0], aimTo = [0, 0];
   const LIGHT = norm(mood ? [-0.34, 0.52, 1] : [-0.62, 1, 0.78]);
   // the moody version's spotlight stands behind whoever is looking, like a lamp in front of a film set. Y: how dark it is, how wide the spotlight is, and where it points. B: how far on it is
   const CONE = 'uniform float B;uniform vec4 Y;float cone(vec3 g,vec3 D){vec3 q=g-vec3(Y.zw,0.);float t=dot(q,D),c=length(q-D*t),r=Y.y*max(.25,1.-t/30.);return B*(1.-smoothstep(r*.4,r*1.08,c));}';
@@ -112,7 +112,7 @@ if(Y.x>0.){float c=cone(g,D)*l*(I==1?.45:I==2?.72:1.);vec3 dk=k*(vec3(.40,.44,.4
       const j = l.jelly; gl.uniform3f(u.T, l.p[0], l.p[1] + (l.ride || 0), l.p[2]); gl.uniform3fv(u.S, l.size); gl.uniform4fv(u.Q, l.q); gl.uniform4f(u.J, j ? j.q : 0, j ? j.s : 0, j ? reach(l.q, l.half)[1] : 1, 0);
       if (full) { gl.uniform4fv(u.C, l.pic); gl.uniform1i(u.I, l.kind); gl.uniform1f(u.O, l.lit); } gl.drawElements(gl.TRIANGLES, l.s[1], gl.UNSIGNED_SHORT, l.s[0] * 2); } };
     gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, 1024, 1024); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(dark.p); gl.uniformMatrix4fv(dark.u.L, false, lightM); each(dark.u);
-    const Y = [night, tower.height * (tall ? 0.72 : 0.95), aim[0], MID + aim[1]], misty = mist && night > 0;
+    const Y = spot ? [night, tower.height * (tall ? 0.72 : 0.95), aim[0], MID + aim[1]] : [night, 6.6, 0, slab.height * 0.5], misty = mist && night > 0;
     if (misty) { gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.bindVertexArray(floorVao); gl.useProgram(haze.p); gl.viewport(0, 0, ...mistAt); gl.uniformMatrix4fv(haze.u.L, false, lightM); gl.uniform3fv(haze.u.D, LIGHT); gl.uniform3fv(haze.u.E, e); gl.uniform4fv(haze.u.Y, Y); gl.uniform1f(haze.u.B, lamp());
       for (const [i, z0, z1, k] of [[0, DEEP / 2, -5, 0.022], [1, 6, DEEP / 2, 0.012]]) { gl.bindFramebuffer(gl.FRAMEBUFFER, mist[i].f); gl.uniform2f(haze.u.Z, z0, z1); gl.uniform4f(haze.u.X, tx, ty, shift, k); gl.drawArrays(gl.TRIANGLES, 0, 3); } }
     const lay = (i) => { if (!misty) return; gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.bindVertexArray(floorVao); gl.useProgram(veil.p); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, mist[i].t); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(veil.u.H, 2); gl.uniform2f(veil.u.W, 1 / mistAt[0], 1 / mistAt[1]); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); };
@@ -123,12 +123,15 @@ if(Y.x>0.){float c=cone(g,D)*l*(I==1?.45:I==2?.72:1.);vec3 dk=k*(vec3(.40,.44,.4
     gl.useProgram(glow.p); gl.uniformMatrix4fv(glow.u.V, false, V); gl.uniform1i(glow.u.K, 1); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); for (const l of on) if (l.halo) { gl.uniform3f(glow.u.T, l.p[0], l.p[1] + (l.ride || 0), l.p[2]); gl.uniform3fv(glow.u.S, l.size); gl.uniform4fv(glow.u.Q, l.q); gl.uniform4fv(glow.u.H, l.halo); gl.uniform1f(glow.u.O, l.lit * (1 + (l.kind === 3 ? 0.35 : -0.25) * night)); gl.uniform2f(glow.u.B, l.s[2] / 2 + WORDS.pad, l.s[3] / 2 + WORDS.pad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(true); gl.disable(gl.BLEND); lay(1);
   }
   // once every word has landed the lamp catches twice, then comes up
-  const lamp = () => spot < 0.16 ? spot * 3 : spot < 0.3 ? 0.06 : spot < 0.4 ? 0.7 : spot < 0.5 ? 0.2 : Math.min(1, 0.2 + (spot - 0.5) * 1.3);
+  const lamp = () => !spot ? small : spot < 0.16 ? spot * 3 : spot < 0.3 ? 0.06 : spot < 0.4 ? 0.7 : spot < 0.5 ? 0.2 : Math.min(1, 0.2 + (spot - 0.5) * 1.3);
   // the lights go down as the boring website falls; after that the spotlight leans towards the mouse
   function dusk(dt) {
     if (!mood) return false; const on = !root.classList.contains('intro') || root.classList.contains('fallen'); root.classList.toggle('night', on); night = on ? Math.min(1, night + dt / 1.1) : 0;
     if (!on || tower.some((l) => !l.show)) spot = 0; else if (spot > 0 || done || tower.every((l) => l.down)) spot = Math.min(1.2, spot + dt);
-    for (const i of [0, 1]) aim[i] += (aimTo[i] - aim[i]) * Math.min(1, dt * 5); return (on && night < 1) || (spot > 0 && spot < 1.2) || Math.abs(aimTo[0] - aim[0]) + Math.abs(aimTo[1] - aim[1]) > 0.01;
+    for (const i of [0, 1]) aim[i] += (aimTo[i] - aim[i]) * Math.min(1, dt * 5); 
+    // before that, a small one of its own for the china words: on as the old site falls, out once they are smashed
+    const was = small; small = on && !spot && slab.some((l) => l.show) ? Math.min(1, small + dt / 0.35) : on ? Math.max(0, small - dt / 0.5) : 0;
+    return small !== was || (on && night < 1) || (spot > 0 && spot < 1.2) || Math.abs(aimTo[0] - aim[0]) + Math.abs(aimTo[1] - aim[1]) > 0.01;
   }
   // a full stop's shape sits at the foot of its line; this moves it to the middle of its own little box
   const rot = (q, v) => { const c = cross(q, v), d = [c[0] + q[3] * v[0], c[1] + q[3] * v[1], c[2] + q[3] * v[2]], f = cross(q, d); return [v[0] + 2 * f[0], v[1] + 2 * f[1], v[2] + 2 * f[2]]; };
