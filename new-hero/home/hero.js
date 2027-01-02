@@ -119,7 +119,7 @@ if(Y.x>0.){float c=cone(g,D)*l*(I==1?.45:I==2?.72:1.);vec3 dk=k*(vec3(.40,.44,.4
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); lay(0);
     const neon = tower.filter((l) => l.halo && l.kind === 3), bright = neon.every((l) => l.down) ? neon.reduce((a, l) => a + l.lit, 0) / neon.length : 0, panes = tower.filter((l) => l.kind === 1), lights = panes.every((l) => l.down);
     gl.useProgram(soft.p); gl.uniformMatrix4fv(soft.u.V, false, V); gl.uniformMatrix4fv(soft.u.L, false, lightM); gl.uniform3fv(soft.u.D, LIGHT); gl.uniform3fv(soft.u.E, e); gl.uniform1i(soft.u.K, 1); gl.uniform4fv(soft.u.Y, Y); gl.uniform1f(soft.u.B, lamp()); gl.uniform4f(soft.u.U, Math.max(...neon.map((l) => l.home[1] + l.half[1])), lights ? Math.min(...panes.map((l) => l.home[1] - l.half[1])) : 99, lights ? Math.max(...panes.map((l) => l.home[1] + l.half[1])) : 99, bright); each(soft.u, true);
-    gl.useProgram(flat.p); gl.uniformMatrix4fv(flat.u.V, false, V); gl.uniformMatrix4fv(flat.u.L, false, lightM); gl.uniform4fv(flat.u.Y, Y); gl.uniform1f(flat.u.B, lamp()); gl.uniform3fv(flat.u.D, LIGHT); gl.uniform3f(flat.u.G, bright, W / 2, DEEP / 2); gl.bindVertexArray(floorVao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.useProgram(flat.p); gl.uniformMatrix4fv(flat.u.V, false, V); gl.uniformMatrix4fv(flat.u.L, false, lightM); gl.uniform4fv(flat.u.Y, Y); gl.uniform1f(flat.u.B, lamp()); gl.uniform3fv(flat.u.D, LIGHT); gl.uniform3f(flat.u.G, bright, W / 2, DEEP / 2); gl.bindVertexArray(floorVao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); if (!mood || night > 0) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);   // no shadows on the boring site while it is still standing
     gl.useProgram(glow.p); gl.uniformMatrix4fv(glow.u.V, false, V); gl.uniform1i(glow.u.K, 1); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); for (const l of on) if (l.halo) { gl.uniform3f(glow.u.T, l.p[0], l.p[1] + (l.ride || 0), l.p[2]); gl.uniform3fv(glow.u.S, l.size); gl.uniform4fv(glow.u.Q, l.q); gl.uniform4fv(glow.u.H, l.halo); gl.uniform1f(glow.u.O, l.lit * (1 + (l.kind === 3 ? 0.35 : -0.25) * night)); gl.uniform2f(glow.u.B, l.s[2] / 2 + WORDS.pad, l.s[3] / 2 + WORDS.pad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.depthMask(true); gl.disable(gl.BLEND); lay(1);
   }
   // once every word has landed the lamp catches twice, then comes up
@@ -440,8 +440,8 @@ if(Y.x>0.){float c=cone(g,D)*l*(I==1?.45:I==2?.72:1.);vec3 dk=k*(vec3(.40,.44,.4
   }
 
   /* ---- set it off: the first scroll, tap or key, or by itself ---- */
-  let asked = false, moved = 0, was = null;
-  const roam = (e) => { if (e.pointerType !== 'mouse') return; if (was) moved += Math.hypot(e.clientX - was[0], e.clientY - was[1]); was = [e.clientX, e.clientY]; if (moved > 700) { removeEventListener('pointermove', roam); fire(); } };   // a proper move of the mouse, not a nudge
+  let asked = false, locked = false, moved = 0, was = null;
+  const roam = (e) => { if (e.pointerType !== 'mouse') return; if (was) moved += Math.hypot(e.clientX - was[0], e.clientY - was[1]); was = [e.clientX, e.clientY]; if (moved > 700 && !locked) { removeEventListener('pointermove', roam); fire(); } };   // a proper move of the mouse, not a nudge
   for (const n of ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend']) addEventListener(n, (e) => { if (e.target !== mute) listen(); }, { passive: true });
   label(); mute.addEventListener('click', (e) => { e.stopPropagation(); quiet = !quiet; try { localStorage.setItem('quiet', quiet ? '1' : '0'); } catch (x) {} label(); if (quiet) { if (ac) ac.suspend(); } else listen(); });
   const fire = async () => { if (fired) return; asked = true; if (!ready) { collapse(); return; } fired = true; show(intro); };
@@ -449,7 +449,8 @@ if(Y.x>0.){float c=cone(g,D)*l*(I==1?.45:I==2?.72:1.);vec3 dk=k*(vec3(.40,.44,.4
   const key = (e) => { if (done || free || e.metaKey || e.ctrlKey || e.altKey) return; if ([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'End'].includes(e.key)) e.preventDefault(); fire(); };
   if (intro) {
     addEventListener('wheel', hold, { passive: false }); addEventListener('touchmove', hold, { passive: false }); addEventListener('pointerdown', (e) => { if (e.target !== mute) fire(); }); addEventListener('keydown', key); addEventListener('pointermove', roam, { passive: true });
-    setTimeout(fire, 1500); setTimeout(() => { if (!ready) { done = true; collapse().then(bail); } }, 9000);
+    // no website can play sound before a click, so a naff pop-up asks for one. If the browser already allows sound (or it is switched off), there is nothing to wait for
+    listen(); setTimeout(() => { if (quiet || !AC || (ac && ac.state === 'running')) { setTimeout(fire, 400); return; } locked = true; dull.classList.add('nag'); setTimeout(fire, 5000); }, 1100); setTimeout(() => { if (!ready) { done = true; collapse().then(bail); } }, 9000);
   } else { root.classList.add('wreck'); dull.style.transform = FLAT; }
   file.then((files) => {
     if (!root.classList.contains('three')) return; setup(files); fit(); ready = true; if (intro) fetchSounds(); new ResizeObserver(() => { fit(); go(); }).observe(cv); addEventListener('scroll', () => { if (seen() && (scene || (world && bodies.some((b) => b.sleepState !== 2)))) go(); }, { passive: true });
