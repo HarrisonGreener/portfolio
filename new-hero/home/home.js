@@ -149,13 +149,13 @@
     radio.addEventListener('click', () => {
       if (radio.classList.contains('on')) { hush(); return; }
       quietNow(); radio.classList.add('on'); radio.setAttribute('aria-pressed', 'true'); gc('home/radio', 'Found the radio');
-      if (!song) { song = new Audio('/new-hero/home/jingle-2.mp3'); song.volume = 0.8; song.addEventListener('ended', hush); }
+      if (!song) { song = new Audio('/new-hero/home/jingle-3.mp3'); song.volume = 0.8; song.addEventListener('ended', hush); }
       static_(0.6, 0.2); song.muted = true;   // started silently inside the click, so phones allow it, then again from the top after the crackle
       song.play().then(() => { song.pause(); song.currentTime = 0; song.muted = false; setTimeout(() => { if (radio.classList.contains('on')) song.play().catch(hush); }, 480); }).catch(hush);
     });
     new IntersectionObserver((es) => { near = es[0].isIntersecting; if (near) tempt(); else if (!radio.classList.contains('on')) quietNow(); }, { threshold: 0.6 }).observe(radio);
     document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); else tempt(); });
-    if (!document.documentElement.classList.contains('lite')) { const soon = new IntersectionObserver((es) => { if (!es[0].isIntersecting) return; soon.disconnect(); import('/new-hero/home/radio.js?v=myeavvva').then((m) => { window.radio3d = m.start(radio); }).catch(() => {}); }, { rootMargin: '900px 0px' }); soon.observe(radio); }
+    if (!document.documentElement.classList.contains('lite')) { const soon = new IntersectionObserver((es) => { if (!es[0].isIntersecting) return; soon.disconnect(); import('/new-hero/home/radio.js?v=myeb2y8q').then((m) => { window.radio3d = m.start(radio); }).catch(() => {}); }, { rootMargin: '900px 0px' }); soon.observe(radio); }
   }
 
   size();
