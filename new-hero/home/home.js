@@ -13,6 +13,11 @@
     draw();
   }
 
+  // sat at the top for a while without scrolling? A little push, gone as soon as they move
+  const nudge = $('nudge'); let idle = performance.now(); const still = setInterval(() => { if (document.hidden || document.documentElement.classList.contains('intro')) idle = performance.now(); else if (performance.now() - idle > 7000 && scrollY < 40) nudge.classList.add('on'); }, 500);
+  const moved = () => { if (scrollY < 40) return; clearInterval(still); nudge.classList.remove('on'); removeEventListener('scroll', moved); }; addEventListener('scroll', moved, { passive: true });
+  addEventListener('pointerdown', () => { idle = performance.now(); }, { passive: true }); nudge.addEventListener('click', () => scrollTo({ top: innerHeight * 1.35, behavior: less ? 'auto' : 'smooth' }));
+
   const duo = $('both'), rolls = [...document.querySelectorAll('.roll span')];
   // fun or business: the side the mouse is on (or the link a keyboard is on) opens up
   let mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, was = ''; const split = (x) => { const v = x.toFixed(1) + '%'; if (v !== was) duo.style.setProperty('--x', was = v); };
@@ -26,7 +31,7 @@
         let ring = 0; const k = clamp((y - b.top) / (vh * 0.9)), [sx, sy] = b.seed, x = sx / 100 * vw, sY = sy / 100 * vh;
         if (k >= 1) b.pin.style.clipPath = 'none';
         else if (k <= 0) b.pin.style.clipPath = 'circle(0 at 50% 50%)';
-        else { const far = Math.hypot(Math.max(x, vw - x), Math.max(sY, vh - sY)), r0 = i === 1 ? 28 : 0, e = k * k * (1.6 - 0.6 * k); ring = r0 + (far - r0) * e; b.pin.style.clipPath = `circle(${(r0 + (far - r0) * e).toFixed(1)}px at ${x}px ${sY}px)`; }
+        else { const far = Math.hypot(Math.max(x, vw - x), Math.max(sY, vh - sY)), r0 = 0, e = k * k * (1.6 - 0.6 * k); ring = r0 + (far - r0) * e; b.pin.style.clipPath = `circle(${(r0 + (far - r0) * e).toFixed(1)}px at ${x}px ${sY}px)`; }
         if (i === 1 && ring !== b.ring) { b.ring = ring; if (k < 1) dispatchEvent(new CustomEvent('hero-circle', { detail: { r: ring, x, y: sY } })); }   // the letters in the hero ride up on it
         b.pin.style.visibility = k <= 0 ? 'hidden' : '';
         if (k > 0.72 && !b.on) { b.on = true; b.el.classList.add('on'); if (b.el.classList.contains('qt')) quote(); }

@@ -70,11 +70,11 @@
   new IntersectionObserver(([e]) => { near = e.isIntersecting; if (ready && frame) frame.contentWindow.machine.run(near); }).observe(mach);
   new IntersectionObserver(([e]) => $('list').classList.toggle('away', e.isIntersecting), { rootMargin: '-38% 0px -50% 0px' }).observe($('custom'));   // the list steps aside for the machine
   // the price circles turn into real balls once the page has settled
-  if (!lite && !less) { const roll = () => Promise.all([import('/new-hero/home/balls.js?v=mye9maxa'), document.fonts.load('800 60px Archivo')]).then(([m]) => { window.balls = m.start(document.querySelector('.top'), $('services')); }).catch(() => {}); const soon = () => setTimeout(roll, 900); document.readyState === 'complete' ? soon() : addEventListener('load', soon); }
+  if (!lite && !less) { const roll = () => Promise.all([import('/new-hero/home/balls.js?v=mye9rzj5'), document.fonts.load('800 60px Archivo')]).then(([m]) => { window.balls = m.start(document.querySelector('.top'), $('services')); }).catch(() => {}); const soon = () => setTimeout(roll, 900); document.readyState === 'complete' ? soon() : addEventListener('load', soon); }
 
   // DJ Selector sits up in 3D once he is close to the screen; weak phones, and anyone who has turned movement off, keep the picture
   const djs = [...document.querySelectorAll('.dj')];
-  if (!lite && !less) { const soon = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; soon.disconnect(); import('/new-hero/home/selector.js?v=mye9maxa').then((m) => { window.dj = m.start(djs); }).catch(() => {}); }, { rootMargin: '700px 0px' }); djs.forEach((d) => soon.observe(d)); }
+  if (!lite && !less) { const soon = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; soon.disconnect(); import('/new-hero/home/selector.js?v=mye9rzj5').then((m) => { window.dj = m.start(djs); }).catch(() => {}); }, { rootMargin: '700px 0px' }); djs.forEach((d) => soon.observe(d)); }
 
   /* the Stack brand guidelines, opened from the book: the pages only load once it's opened. Page 1 is a copy without the student details, page 24 only points at the pitch site */
   const pages = $('pages'), close = () => pages.close();

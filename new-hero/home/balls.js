@@ -59,12 +59,13 @@ export function start(top, nav) {
   const ball = new T.SphereGeometry(1, 72, 48); ball.rotateY(-Math.PI / 2); const A = 1.34, cap = new T.SphereGeometry(1.003, 40, 40, Math.PI - A / 2, A, Math.PI / 2 - A / 2, A); cap.rotateY(-Math.PI / 2);
   const KIT = [[bowling, '#1F1F1F', false, 1], [football, '#1F1F1F', false, 0.86], [basket, '#1F1712', false, 1], [pool, '#141414', true, 1]];
   const B = links.map((a, i) => { const [f, ink, white, k] = KIT[i], m = new T.Group(), o = f(), s = new T.Mesh(ball, new T.MeshPhysicalMaterial({ envMapIntensity: 0.75, ...o })), l = new T.Mesh(cap, new T.MeshPhysicalMaterial({ envMapIntensity: 0.6, roughness: o.roughness, clearcoat: o.clearcoat, clearcoatRoughness: o.clearcoatRoughness, map: label(a.querySelector('span').textContent, a.querySelector('b').textContent, ink, white, k), transparent: true })); s.castShadow = s.receiveShadow = true; m.add(s, l); scene.add(m); return { a, m, x: 0, y: 0, r: 1, vx: 0, vy: 0, w: new T.Vector3(), q: m.quaternion, held: null, mass: 1 }; });
-  let W = 0, H = 0, left = 0, peak = 0, dome = 1, seen = true, raf = 0, last = 0, quiet = 0, born = false;
+  let W = 0, H = 0, CH = 0, left = 0, peak = 0, dome = 1, seen = true, raf = 0, last = 0, quiet = 0, born = false;
   const pink = top.nextElementSibling.querySelector('.sc') || top.nextElementSibling;
   function measure() {
     const t = top.getBoundingClientRect(), n = nav.getBoundingClientRect(), ow = W; W = Math.round(t.width); H = Math.round(t.height); if (!W) return; peak = pink.getBoundingClientRect().top - t.top; dome = Math.max(1, H - peak); left = innerWidth > 820 ? n.left - t.left - 24 : 8;
-    R.setSize(W, H, false); cam.left = 0; cam.right = W; cam.top = 0; cam.bottom = -H; cam.updateProjectionMatrix(); wall.scale.set(W * 1.5, H * 1.5, 1); wall.position.set(W / 2, -H / 2, -190);
-    sun.position.set(W * 0.5 - 420, -H * 0.5 + 760, 900); sun.target.position.set(W / 2, -H / 2, 0); const z = Math.max(W, H) * 0.62; Object.assign(sun.shadow.camera, { left: -z, right: z, top: z, bottom: -z, near: 10, far: 3000 }); sun.shadow.camera.updateProjectionMatrix();
+    CH = H + 280; cv.style.height = CH + 'px';   // the picture carries on below the opening, so the shadows fall across the curve
+    R.setSize(W, CH, false); cam.left = 0; cam.right = W; cam.top = 0; cam.bottom = -CH; cam.updateProjectionMatrix(); wall.scale.set(W * 1.5, CH * 1.5, 1); wall.position.set(W / 2, -CH / 2, -190);
+    sun.position.set(W * 0.5 - 420, -CH * 0.5 + 760, 900); sun.target.position.set(W / 2, -CH / 2, 0); const z = Math.max(W, CH) * 0.62; Object.assign(sun.shadow.camera, { left: -z, right: z, top: z, bottom: -z, near: 10, far: 3000 }); sun.shadow.camera.updateProjectionMatrix();
     for (const b of B) { const x = n.left - t.left + b.a.offsetLeft, y = n.top - t.top + b.a.offsetTop, r = b.a.offsetWidth / 2, was = b.r; b.ox = b.a.offsetLeft; b.oy = b.a.offsetTop; b.nx = n.left - t.left; b.ny = n.top - t.top; b.r = r; b.mass = r * r; if (!born) { b.x = x + r; b.y = y + r; } else if (ow && ow !== W) { b.x *= W / ow; b.y += was - r; } b.m.scale.setScalar(r); }
     born = true; wake();
   }
@@ -83,7 +84,7 @@ export function start(top, nav) {
   }
   const spin = new T.Quaternion(), ax = new T.Vector3();
   function paint() { for (const b of B) { b.m.position.set(b.x, -b.y, 0); b.a.style.transform = `translate(${(b.x - b.r - b.nx - b.ox).toFixed(1)}px,${(b.y - b.r - b.ny - b.oy).toFixed(1)}px)`; } R.render(scene, cam); }
-  function tick(now) { raf = 0; if (!seen || document.hidden) return; if (now - last > 27 && now - last < 200) slow++; else if (slow) slow -= 0.5; if (slow > 14 && dpr > 0.9) { slow = 0; dpr = Math.max(0.9, dpr * 0.78); R.setPixelRatio(dpr); R.setSize(W, H, false); }   // struggling: draw it a little softer instead of slower
+  function tick(now) { raf = 0; if (!seen || document.hidden) return; if (now - last > 27 && now - last < 200) slow++; else if (slow) slow -= 0.5; if (slow > 14 && dpr > 0.9) { slow = 0; dpr = Math.max(0.9, dpr * 0.78); R.setPixelRatio(dpr); R.setSize(W, CH, false); }   // struggling: draw it a little softer instead of slower
     let d = Math.min(0.034, (now - last) / 1000); last = now; const n = Math.max(1, Math.round(d / 0.0042)); for (let i = 0; i < n; i++) step(d / n); paint(); const calm = B.every((b) => !b.held && Math.hypot(b.vx, b.vy) < 14 && b.w.length() < 0.06 && Math.abs(b.q.w) > 0.9995); quiet = calm ? quiet + d : 0; if (quiet < 0.5) raf = requestAnimationFrame(tick); else for (const b of B) { b.vx = b.vy = 0; } }
   function wake() { quiet = 0; if (!raf && seen && born) { last = performance.now(); raf = requestAnimationFrame(tick); } }
 

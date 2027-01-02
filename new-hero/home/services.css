@@ -6,7 +6,7 @@
 @keyframes spread{from{clip-path:circle(0 at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(150% at var(--vx,50%) var(--vy,50%))}}
 .sv .bar>a{transition:opacity .25s,visibility .25s}.sv .bar.past>a{opacity:0;visibility:hidden}
 .sv h1,.sv h2{font-family:'Greener Sans',Archivo,sans-serif;font-weight:400;font-stretch:normal;letter-spacing:0;line-height:1.02}.sv h2{font-size:clamp(36px,4.4vw,70px)}
-.top{--dome:min(18svh,16vw);background:var(--green);padding:clamp(120px,17svh,180px) var(--pad) clamp(50px,7vw,110px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(24px,4vw,70px);align-items:center;min-height:min(100svh,920px);overflow:clip}
+.top{--dome:min(18svh,16vw);background:var(--green);padding:clamp(120px,17svh,180px) var(--pad) clamp(50px,7vw,110px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:clamp(24px,4vw,70px);align-items:center;min-height:min(100svh,920px);overflow-x:clip}
 .top h1{font-size:clamp(42px,5.5vw,92px)}
 .top p{font-size:clamp(18px,1.6vw,24px);font-weight:600;line-height:1.35;max-width:24em;margin-top:26px}
 .dots{position:relative;aspect-ratio:1.12;width:100%;max-width:760px;justify-self:center}
@@ -118,13 +118,9 @@
 .paper .btn{width:100%;margin:16px 0 14px}.paper .btn:hover{background:var(--green);color:var(--ink)}
 .tab{display:none}
 
-.steps{--dome:min(18svh,16vw)}
-.steps ol{list-style:none;margin:clamp(30px,4vw,60px) 0 0;padding:0;display:flex;align-items:center;counter-reset:s}
-.steps ol li{counter-increment:s;flex:1;aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5%;margin-right:-1.6%;font-size:clamp(16px,1.2vw,19px);font-weight:600;line-height:1.25;background:var(--paper);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
-.steps ol li:hover{transform:translateY(-10px) rotate(-2deg);z-index:1}
-.steps ol li::before{content:counter(s);font-weight:800;font-stretch:112%;font-size:clamp(44px,5vw,84px);line-height:.9;letter-spacing:-.05em}
-.steps ol b{font-size:clamp(20px,1.8vw,29px);letter-spacing:-.04em;line-height:1;font-weight:800;margin:.35em 0 .3em}
-.steps ol li:nth-child(2){background:var(--orange)}.steps ol li:nth-child(3){background:var(--pink)}.steps ol li:nth-child(4){background:var(--ink);color:var(--paper)}
+.steps{--dome:min(18svh,16vw)}.st{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(30px,6vw,100px);align-items:center}.st p{font-size:clamp(17px,1.35vw,21px);font-weight:600;line-height:1.4;max-width:24em;margin-top:22px}
+.steps ol{list-style:none;margin:0;padding:0;counter-reset:s}.steps ol li{counter-increment:s;display:flex;align-items:center;gap:.7em;border-top:2px solid var(--ink);padding:.5em 0;font-size:clamp(24px,2.7vw,44px);letter-spacing:-.04em;line-height:1.05}.steps ol li:last-child{border-bottom:2px solid var(--ink)}
+.steps ol li::before{content:counter(s);font-weight:800;font-stretch:112%;color:var(--paper);min-width:.8em}.steps ol b{font-weight:800}
 .where{font-weight:700;font-size:clamp(22px,2.2vw,36px);letter-spacing:-.035em;line-height:1.15}.where>p:first-child{max-width:22em}.link2{display:flex;flex-wrap:wrap;gap:0 26px;font-size:17px;letter-spacing:-.01em;margin-top:12px}
 .sv .talk{--dome:min(18svh,16vw)}.sv .talk h2{max-width:9em}.mail{margin-top:26px;font-size:17px}.mail a{display:inline-block;padding:10px 0}
 .sv .talk{padding-bottom:clamp(50px,6vw,90px)}
@@ -156,7 +152,7 @@
   .fan{position:relative;right:auto;top:auto;margin:-14px auto 20px;font-size:min(2.55vw,10.5px);width:34em;height:30em}.fan .gs{width:18em;height:12em}.fan .gs b{font-size:3.1em}.fan .hb i{display:none}.fan .hb{left:16.5em;top:1.6em;width:17.5em;height:11.5em}.fan .hb b{font-size:3.5em}
   .fan img{top:10.5em}.fan img:nth-of-type(1){left:0}.fan img:nth-of-type(2){left:10.3em;top:9.6em}.fan img:nth-of-type(3){left:20.6em;top:10.8em}
   .job-r{gap:4px 14px}.job-r a,.job-r p{font-size:20px}.job-r p small{display:block;margin:0;text-align:right;font-size:14px}
-  .steps ol{flex-direction:column;align-items:stretch}.steps ol li{width:66%;flex:none;margin:0 0 -5% 0}.steps ol li:nth-child(even){align-self:flex-end}.steps ol li::before{font-size:13vw}.steps ol b{font-size:5.4vw}.steps .incl{margin-top:70px}
+  .st{grid-template-columns:1fr;gap:26px}.st p{margin-top:12px}
 }
 @media (prefers-reduced-motion:reduce){.sv *{animation:none!important;transition:none!important}}
 /* the cart, already filled in above the contact chat */
@@ -164,3 +160,4 @@
 .incart[hidden]{display:none}.incart b{font-size:20px;font-weight:800}.incart ul{list-style:none;margin:10px 0 12px;padding:0}
 .incart li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid #0002}.incart li span{font-weight:700;white-space:nowrap}
 .incart a{display:inline-block;padding:8px 0;color:inherit;font-weight:600}
+.steps .where{margin-top:clamp(36px,4vw,60px)}
