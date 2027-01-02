@@ -1,5 +1,5 @@
 /* Services and prices. Sits on top of home.css */
-.sv{--navy2:#0E3F5F;--sun:#FDB815;background:var(--paper)}
+.sv{--navy2:#24120D;--sun:#F2AE3D;--sun2:#C8452B;background:var(--paper)}
 /* a spin of the machine: new colours, and its headline font */
 .sv.spun h1,.sv.spun h2{font-family:var(--head),Archivo,sans-serif;font-stretch:normal;font-weight:var(--headw,400);letter-spacing:-.01em;line-height:1;font-size-adjust:.53}
 ::view-transition-old(root){animation:none}::view-transition-new(root){animation:spread .9s cubic-bezier(.3,0,.2,1);mix-blend-mode:normal}::view-transition-old(root){mix-blend-mode:normal}
@@ -16,7 +16,7 @@
 .dots span{font-size:clamp(15px,1.5vw,23px);letter-spacing:-.03em}.dots small{font-size:clamp(14px,1vw,16px);font-weight:600;margin:.5em 0 .1em}
 .dots b{font-stretch:112%;letter-spacing:-.06em;font-size:clamp(32px,4vw,68px)}
 .d1{width:56%;left:0;top:0;background:var(--pink);color:var(--ink);font-size:1.2em}.dots .d1 b{font-size:clamp(46px,6.1vw,104px)}.dots .d1 span{font-size:clamp(18px,1.9vw,30px)}
-.d2{width:40%;right:1%;top:7%;background:var(--navy2);color:var(--paper);animation-delay:.09s!important}
+.d2{width:40%;right:1%;top:7%;background:var(--paper);color:var(--ink);animation-delay:.09s!important}
 .d3{width:43%;right:10%;bottom:0;background:var(--orange);color:var(--ink);animation-delay:.18s!important}
 .d4{width:33%;left:9%;bottom:2%;background:var(--ink);color:var(--paper);animation-delay:.27s!important}
 @keyframes dot{from{transform:scale(0)}}
@@ -37,8 +37,11 @@
 .pic{position:absolute;z-index:1;display:block}.pic img{width:100%;height:auto;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
 .pic:hover img{transform:rotate(-2deg) scale(1.02)}
 .web .pic{right:calc(var(--till)*.62);bottom:-3%;width:min(50vw,94svh)}
-.pat{background:var(--navy2);color:var(--paper)}.pat .pic{right:calc(var(--till) + 5vw);top:17%;width:min(34vw,62svh);transform:rotate(-5deg)}
-.pat .btn:not(.on){background:var(--sun);color:var(--ink)}
+.wear{background:var(--navy2);color:var(--paper)}
+.wear .pic{right:calc(var(--till) + 2.6vw);top:13%;width:min(38vw,62svh);aspect-ratio:1}
+.wear .pic::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(var(--sun),var(--sun2))}
+.wear .pic img{position:absolute}.wear .jb{width:86%!important;left:11%;top:31%}.wear .jf{width:66%!important;left:-7%;top:6%;rotate:-9deg}
+.wear .btn:not(.on){background:var(--sun);color:var(--ink)}
 .extra{position:relative;z-index:2;display:flex;gap:20px;align-items:center;justify-content:space-between;margin-top:clamp(30px,5svh,60px);padding-top:clamp(20px,2vw,30px);border-top:2px solid color-mix(in srgb,currentColor 35%,transparent)}
 .extra p{max-width:34em;font-size:17px;font-weight:550}.extra b{display:block;font-size:clamp(20px,1.8vw,28px);letter-spacing:-.03em;margin-bottom:3px}.extra .btn{flex:none}
 .sc.both{background:var(--orange);min-height:min(100svh,780px)}.both .pr{font-size:min(19.5vw,46svh);margin:.08em 0 .1em -.04em}.both .acts p{font-weight:650;font-size:clamp(17px,1.4vw,22px)}
@@ -62,7 +65,8 @@
 .fine{font-size:16px;font-weight:550;line-height:1.4}.plan .fine{margin-top:26px}
 @supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
   html:not(.lite) .web .pic{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 62%}@keyframes rise{from{transform:translateY(38%) rotate(9deg)}to{transform:none}}
-  html:not(.lite) .pat .pic{animation:swing linear both;animation-timeline:view();animation-range:entry 20% cover 55%}@keyframes swing{from{transform:translateX(60%) rotate(28deg)}to{transform:rotate(-5deg)}}
+  html:not(.lite) .wear .pic{animation:sunup linear both;animation-timeline:view();animation-range:entry 0% cover 48%}@keyframes sunup{from{transform:translateY(55%)}to{transform:none}}
+  html:not(.lite) .wear .jb{animation:swing linear both;animation-timeline:view();animation-range:entry 30% cover 58%}@keyframes swing{from{transform:translateX(70%) rotate(24deg)}to{transform:none}}
   html:not(.lite) .both .pr{animation:slide linear both;animation-timeline:view();animation-range:entry 0% cover 50%}@keyframes slide{from{transform:translateX(-30%)}to{transform:none}}
   html:not(.lite) .parts li{animation:dot linear both;animation-timeline:view();animation-range:entry 0% entry 160%}
 }}
@@ -73,7 +77,7 @@
 
 .sc.jobs{background:var(--paper);display:block}
 .jobs h3{font-size:18px;font-weight:700;letter-spacing:-.02em;margin:clamp(30px,3vw,46px) 0 6px}
-.fan{position:absolute;right:calc(var(--pad) + var(--till) + 30px);top:calc(var(--dome) + 10px);height:170px;width:330px;pointer-events:none}.fan img{position:absolute;bottom:0;right:0;width:118px;height:166px;object-fit:cover;border-radius:8px;transform-origin:50% 130%;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+.fan{z-index:1;position:absolute;right:calc(var(--pad) + var(--till) + 30px);top:calc(var(--dome) + 10px);height:170px;width:330px;pointer-events:none}.fan img{position:absolute;bottom:0;right:0;width:118px;height:166px;object-fit:cover;border-radius:8px;transform-origin:50% 130%;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
 .fan img:nth-child(1){transform:translateX(-175px) rotate(-13deg)}.fan img:nth-child(2){transform:translateX(-95px) rotate(-1deg)}.fan img:nth-child(3){transform:translateX(-14px) rotate(11deg)}
 .job-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 20px;align-items:center;border-top:2px solid var(--ink);padding:12px 0;position:relative;transition:padding .35s cubic-bezier(.3,1.4,.5,1)}
 .job-r::before{content:"";position:absolute;inset:0 -14px;border-radius:18px;background:var(--green);opacity:0;transform:scaleX(.96);transition:opacity .2s,transform .35s cubic-bezier(.3,1.4,.5,1)}
@@ -125,7 +129,7 @@
   .shop{--dome:13vw}.sc{min-height:0;padding-top:calc(var(--dome) + 34px);padding-bottom:calc(var(--dome) + 44px)}
   .sc h2{font-size:12.6vw}.sc .tx,.odd .tx{max-width:none}.pr{font-size:23.5vw}
   .web{padding-bottom:112vw}.web .pic{width:88%;right:-4%;bottom:10vw}
-  .pat .pic{position:relative;right:auto;top:auto;width:74%;margin:38px auto 4px}
+  .wear .pic{position:relative;right:auto;top:auto;width:82%;margin:40px auto 8px}
   .extra{flex-direction:column;align-items:flex-start}
   .sc.both{min-height:0}.both .pr{font-size:27vw}
   .sc.odd{min-height:0;padding-top:62px;padding-bottom:calc(var(--dome) + 44px)}.mach{position:relative;left:auto;right:auto;height:118vw;margin:0 calc(var(--pad)*-1) -4vw;-webkit-mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(#0000,#000 12%,#000 88%,#0000)}
