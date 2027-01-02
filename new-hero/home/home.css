@@ -45,6 +45,8 @@ a{color:inherit;text-underline-offset:.22em}
 .hi .pin{--desk:0px;background:var(--green)}
 .hi h1{position:absolute;left:var(--pad);right:var(--pad);top:calc((100svh - var(--desk) + 60px)/2);transform:translateY(-50%);font-size:min(10vw,15svh)}
 .hi h1 em{font-family:'Greener Sans',Archivo,sans-serif;font-style:normal;font-weight:400;letter-spacing:-.01em;color:var(--paper)}.hi h1 span{display:block}
+/* the studio lighting; ?bright turns it off */
+.mood .hi .pin{transition:background-color 1.2s}.night .hi .pin{background-color:#33472F}.mood .dull{transition:filter 1.2s}.night .dull{filter:brightness(.6)}.night .bar:not(.past) .logo{color:var(--paper)}.night .hi .sound,.night .hi .again{background:var(--paper);color:var(--ink)}.night .nudge{color:var(--paper);text-shadow:0 0 6px #000,0 0 10px #000}
 .three .hi h1{clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 #tower{position:absolute;left:0;top:0;width:100%;height:calc(100% - var(--desk));touch-action:pan-y;z-index:3}
 #tower.over{cursor:var(--grab)}#tower.hold{cursor:var(--grab)}
@@ -127,15 +129,17 @@ a{color:inherit;text-underline-offset:.22em}
 .stamp.in{opacity:1;transform:rotate(-7deg);transition:transform .28s cubic-bezier(.5,0,.9,.5),opacity .1s}
 
 /* 4. More work, sliding sideways */
-/* fun on one side, business on the other: the side you move towards opens up (home.js sets --x) */
-@property --x{syntax:'<percentage>';inherits:true;initial-value:50%}
-.more{--hold:.45;background:none}.more .pin{background:#F0894B;--x:50%;transition:--x .45s cubic-bezier(.2,.7,.2,1)}
-.fun,.biz{position:absolute;inset:0;color:var(--ink)}.biz{background:var(--paper);clip-path:inset(0 0 0 var(--x))}
-.more h2{position:absolute;top:clamp(96px,15svh,150px);font-size:min(4.9vw,10svh);line-height:.95}.fun h2{left:var(--pad);width:44vw;font-family:'Greener Sans',Archivo,sans-serif;font-weight:400;letter-spacing:0;font-size:min(4.3vw,9.2svh);line-height:1.02;rotate:-2deg}.biz h2{left:53.5vw;right:var(--pad)}
-.more a{position:absolute;text-decoration:none;color:inherit;line-height:1.15}.more a img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}.more a b{display:block;font-size:clamp(16px,1.25vw,20px);letter-spacing:-.03em;margin-top:10px}.more a small{font-size:clamp(14px,1vw,16px);font-weight:500}
-.fun a{width:min(22.5vw,44svh);transition:transform .4s cubic-bezier(.3,1.7,.5,1)}.fun a img{border-radius:12px;box-shadow:0 18px 30px -14px #0009}.fun a:hover{transform:rotate(3deg) scale(1.06);z-index:3}
-.fun a:nth-of-type(1){left:3.5vw;bottom:9svh;rotate:-5deg}.fun a:nth-of-type(2){left:27vw;bottom:19svh;rotate:4deg}.fun a:nth-of-type(3){left:51vw;top:15svh;rotate:-3deg}.fun a:nth-of-type(4){left:53vw;bottom:8svh;rotate:5deg}
-.biz a{width:20.5vw;bottom:13svh;border-top:2px solid var(--ink);padding-top:14px}.biz a:nth-of-type(1){left:31vw}.biz a:nth-of-type(2){left:53.5vw}.biz a:nth-of-type(3){left:76vw}.biz a:hover b{text-decoration:underline;text-underline-offset:4px}
+/* one still screen: pick a button and that kind of work appears. Fun lands as a messy pile, corporate lines up */
+.more{--hold:.3;background:none}.more .pin{background:#F0894B;color:var(--ink);transition:background-color .35s}.more .pin[data-pick=biz]{background:var(--paper)}
+.pick{position:absolute;left:var(--pad);width:min(36vw,560px);top:calc(50svh + 24px);transform:translateY(-50%)}.pick h2{font-size:min(6.4vw,13svh);line-height:.92;margin:0 0 clamp(20px,4.5svh,44px)}
+.pick button{display:block;width:100%;text-align:left;font:700 clamp(19px,1.9vw,30px)/1.1 Archivo,sans-serif;letter-spacing:-.02em;color:var(--ink);background:none;border:3px solid var(--ink);border-radius:18px;padding:clamp(16px,2.8svh,26px) clamp(18px,1.7vw,28px);margin-top:12px;cursor:pointer;transition:background-color .2s,color .2s,transform .2s}.pick button[data-for=fun]{font-family:'Greener Sans',Archivo,sans-serif;font-weight:400;letter-spacing:0}
+.pick button:hover{transform:translateX(6px)}.pick button[aria-pressed=true]{background:var(--ink);color:var(--paper);transform:none}
+.fun,.biz{position:absolute;right:var(--pad);top:calc(50svh + 30px);transform:translateY(-50%);display:grid;grid-template-columns:repeat(2,var(--w));gap:3svh 2.2vw}.fun{--w:min(23vw,58svh - 92px)}.biz{--w:min(23vw,52svh - 84px)}
+.more a{text-decoration:none;color:inherit;line-height:1.15;transition:opacity .25s,transform .5s cubic-bezier(.3,1.5,.5,1)}.more a img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}.more a b{display:block;font-size:clamp(16px,1.25vw,20px);letter-spacing:-.03em;margin-top:10px}.more a small{font-size:clamp(14px,1vw,16px);font-weight:500}
+.fun a img{border-radius:12px;box-shadow:0 18px 30px -14px #0009}.fun a:nth-child(1){rotate:-5deg}.fun a:nth-child(2){rotate:4deg}.fun a:nth-child(3){rotate:3deg}.fun a:nth-child(4){rotate:-4deg}.fun a:hover{transform:scale(1.05)}
+.biz a{border-top:2px solid var(--ink);padding-top:10px;transition-timing-function:cubic-bezier(.2,.7,.2,1)}.biz a:first-child{grid-column:1/3}.biz a:first-child img{aspect-ratio:16/7}.biz a:hover b{text-decoration:underline;text-underline-offset:4px}
+.more a:nth-child(2){transition-delay:.05s}.more a:nth-child(3){transition-delay:.1s}.more a:nth-child(4){transition-delay:.15s}
+[data-pick=biz] .fun,[data-pick=fun] .biz{visibility:hidden;pointer-events:none;transition:visibility 0s .25s}[data-pick=biz] .fun a{opacity:0;transform:translateY(60px) rotate(8deg) scale(.8);transition-delay:0s}[data-pick=fun] .biz a{opacity:0;transform:translateX(50px);transition-delay:0s}
 
 /* 6. The offer */
 .deal{--dome:min(24svh,22vw);position:relative;z-index:2;background:var(--green);margin-top:calc(var(--dome)*-1);border-radius:50% 50% 0 0/var(--dome) var(--dome) 0 0;padding:calc(var(--dome) + clamp(36px,5vw,80px)) var(--pad) calc(min(20svh,17vw) + clamp(50px,6vw,90px))}
@@ -221,9 +225,8 @@ dialog iframe{flex:1;width:100%;border:0;background:#EEE8E2}
   .job{min-height:4.2em;margin:.5em 0 .2em;padding:.6em .8em}
   .stamp{font-size:19px;left:2%;bottom:-4%}
   .slip li{padding:.36em 0}.slip li small{display:none}.qt .pin{padding-bottom:40px}
-  .more{--hold:.9}.more .pin{transition:none}.fun h2{font-size:9.2vw;width:auto;right:0;top:92px}.biz h2{left:var(--pad);font-size:12vw;top:92px}
-  .fun a{width:min(56vw,30svh)}.fun a:nth-of-type(1){left:5vw;top:28svh;bottom:auto}.fun a:nth-of-type(2){left:auto;right:5vw;top:50svh;bottom:auto}.fun a:nth-of-type(3){left:7vw;top:73svh;bottom:auto}.fun a:nth-of-type(4){display:none}
-  .biz a{left:var(--pad)!important;right:var(--pad);width:auto;bottom:auto;display:grid;grid-template-columns:min(40vw,24svh) 1fr;grid-template-rows:1fr 1fr;column-gap:16px;padding-top:12px}.biz a img{grid-row:1/3}.biz a b{align-self:end;margin:0;font-size:19px}.biz a small{font-size:15px}.biz a:nth-of-type(1){top:35svh}.biz a:nth-of-type(2){top:55svh}.biz a:nth-of-type(3){top:75svh}
+  .pick{width:auto;right:var(--pad);top:88px;transform:none}.pick h2{font-size:min(14vw,8svh);margin-bottom:14px}.pick button{font-size:19px;padding:13px 16px;border-radius:14px;margin-top:8px}.pick button:hover{transform:none}
+  .fun,.biz{left:var(--pad);top:auto;bottom:max(20px,3.5svh);transform:none;justify-content:center;gap:2svh 16px}.fun{--w:min(42vw,28svh - 30px)}.biz{--w:min(42vw,24svh - 30px)}.more a b{font-size:15px;margin-top:7px}.biz a:first-child img{aspect-ratio:16/6}
   .incl{grid-template-columns:1fr 1fr}
   .big{flex-direction:column;align-items:flex-start;gap:8px}.big span{padding:0}
   .roller{font-size:25vw}
@@ -235,7 +238,7 @@ dialog iframe{flex:1;width:100%;border:0;background:#EEE8E2}
 /* Short windows, and anyone who prefers less movement: the same sections, simply stacked */
 .calm .band,.calm .band:first-child,.calm .band:last-child{height:auto;margin:0;pointer-events:auto}
 .calm .pin{position:relative;height:auto;min-height:min(100svh,760px);clip-path:none!important;padding-bottom:80px}
-.calm .more .pin{padding:0!important;min-height:0;display:block}.calm .fun,.calm .biz{position:relative;clip-path:none;display:flex;flex-wrap:wrap;gap:26px;padding:clamp(70px,10vw,120px) var(--pad)}.calm .more h2{position:static;width:100%}.calm .more a{position:static;display:block;flex:1 1 240px;width:auto;max-width:420px}.calm .deal{margin-top:0}
+.calm .more .pin{padding:0!important;min-height:0;display:block}.calm .pick{position:static;width:auto;max-width:620px;transform:none;padding:clamp(70px,10vw,110px) var(--pad) 0}.calm .fun,.calm .biz{position:static;transform:none;--w:minmax(0,1fr);max-width:900px;padding:36px var(--pad) clamp(70px,10vw,110px)}.calm [data-pick=biz] .fun,.calm [data-pick=fun] .biz{display:none}.calm .deal{margin-top:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.on .pc::after{display:none}}
 
 /* The light version (weak phones, data saver): flat pictures, sections simply stacked */
