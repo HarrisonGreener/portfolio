@@ -10,11 +10,14 @@
     vh = calm ? innerHeight : bands[0].pin.offsetHeight;
     bands.forEach((b) => { b.top = b.el.getBoundingClientRect().top + scrollY; });
     bands.forEach((b, i) => { const n = bands[i + 1], open = i ? b.top + vh : b.top; b.open = open; b.end = n ? n.top : b.top + b.el.offsetHeight - vh; });
-    strip.travel = Math.max(0, strip.el.scrollWidth - vw);
     draw();
   }
 
-  const strip = { el: $('strip'), travel: 0 }, rolls = [...document.querySelectorAll('.roll span')];
+  const duo = $('both'), rolls = [...document.querySelectorAll('.roll span')];
+  // fun or business: the side the mouse is on (or the link a keyboard is on) opens up
+  let mouse = matchMedia('(hover:hover) and (pointer:fine)').matches, was = ''; const split = (x) => { const v = x.toFixed(1) + '%'; if (v !== was) duo.style.setProperty('--x', was = v); };
+  addEventListener('pointermove', (e) => { if (calm || vw <= 820) return; mouse = e.pointerType === 'mouse'; if (mouse) split(50 + 27 * Math.max(-1, Math.min(1, (0.5 - e.clientX / vw) * 3.2))); }, { passive: true });
+  duo.addEventListener('focusin', (e) => { if (!calm) split(e.target.closest('.fun') ? 77 : 23); });
 
   function draw() {
     raf = 0; const y = scrollY;
@@ -32,7 +35,7 @@
     });
     const at = (c) => bands.find((b) => b.el.classList.contains(c)), prog = (b) => clamp((y - b.open + vh * 0.25) / Math.max(1, b.end - b.open + vh * 0.25));
     rolls.forEach((r, i) => { const d = (y - at('mf').top) * 0.22; r.style.transform = `translate3d(${i % 2 ? -vw * 0.6 + d : -d}px,0,0)`; });
-    if (!calm) strip.el.style.transform = `translate3d(${(-strip.travel * clamp((y - at('more').open) / Math.max(1, at('more').end - vh * 0.3 - at('more').open))).toFixed(1)}px,0,0)`;
+    if (!calm && !(mouse && vw > 820)) { const q = clamp((y - at('more').open) / Math.max(1, at('more').end - vh * 0.25 - at('more').open)), e = vw > 820 ? 24 : 0, k = clamp((q - 0.3) / 0.5); split(100 - e - (100 - 2 * e) * k * k * (3 - 2 * k)); }   // touch: the scroll turns fun into business
     // the logo changes colour with whatever is behind it
     let tone = 'dark'; const probe = 40;
     if (calm) { for (const e of document.querySelectorAll('[data-tone]')) { const r = e.getBoundingClientRect(); if (r.top <= probe && r.bottom > probe) tone = e.dataset.tone; } }

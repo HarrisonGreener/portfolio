@@ -15,18 +15,18 @@ function bowling() {
   g.globalAlpha = 1; for (const [lo, la] of [[-15, 57], [15, 57], [0, 41]]) { const [x, y] = px(c, lo, la), q = 1 / Math.cos(la * Math.PI / 180), r = 14; g.save(); g.translate(x, y); g.scale(q, 1); const d = g.createRadialGradient(0, 3, 2, 0, 0, r); d.addColorStop(0, '#3a0420'); d.addColorStop(0.82, '#6b0d3f'); d.addColorStop(1, '#ffb3d9'); g.fillStyle = d; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore(); }
   return { map: tex(c), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.04 };
 }
-/* 2. Logo and look: blue and white china, like the headline on the homepage */
-function china() {
-  const [c, g] = canvas(1536, 768), B = '#2450a4'; g.fillStyle = '#f7f5ef'; g.fillRect(0, 0, 1536, 768); g.strokeStyle = g.fillStyle = B; const S = 768 / 180;
-  const line = (la, w) => { g.lineWidth = w; const y = px(c, 0, la)[1]; g.beginPath(); g.moveTo(0, y); g.lineTo(1536, y); g.stroke(); };
-  const petal = (x, y, a, l, w) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, -l * 0.5, 0, -l); g.quadraticCurveTo(-w, -l * 0.5, 0, 0); g.fill(); g.restore(); };
-  for (const s of [1, -1]) {
-    line(s * 32, 6); line(s * 34.6, 2); line(s * 62, 5); line(s * 64.5, 2);
-    for (let i = 0; i < 12; i++) { const [x, y] = px(c, i * 30 + 15, s * 48); g.save(); g.translate(x, y); g.scale(1.32, 1);
-      for (let k = 0; k < 8; k++) { g.globalAlpha = k % 2 ? 0.55 : 1; petal(0, 0, k * TAU / 8, 8.6 * S, 3.3 * S); } g.globalAlpha = 1; g.fillStyle = '#f7f5ef'; g.beginPath(); g.arc(0, 0, 2 * S, 0, TAU); g.fill(); g.fillStyle = B; g.beginPath(); g.arc(0, 0, 1.1 * S, 0, TAU); g.fill(); g.restore();
-      const [u, v] = px(c, i * 30, s * 48); g.lineWidth = 3; g.beginPath(); g.moveTo(u, v - 10 * S); g.bezierCurveTo(u + 5 * S, v - 4 * S, u - 5 * S, v + 4 * S, u, v + 10 * S); g.stroke(); petal(u + 4, v - 3 * S, 1.1, 5 * S, 2 * S); petal(u - 4, v + 3 * S, -2, 5 * S, 2 * S); }
-    for (let i = 0; i < 24; i++) { const [x, y] = px(c, i * 15, s * 72); petal(x, y, s > 0 ? 0 : Math.PI, 6 * S, 7 * S); } }
-  return { map: tex(c), roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.03 };
+/* 2. Logo and look: a football. Worked out panel by panel (12 black, 20 white), with the white one at the front stretched so the price has room */
+function football() {
+  const w = 1280, h = 640, [c, g] = canvas(w, h), [d, e] = canvas(w, h), I = g.createImageData(w, h), J = e.createImageData(w, h), P = (1 + Math.sqrt(5)) / 2, F = [];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); }, add = (v, black) => { for (let k = 0; k < 3; k++) F.push([unit([v[k % 3], v[(k + 1) % 3], v[(k + 2) % 3]]), black]); };
+  for (const s of [1, -1]) for (const q of [1, -1]) { add([0, s, q * P], true); add([0, s / P, q * P], false); for (const r of [1, -1]) F.push([unit([s, q, r]), false]); }
+  const f = unit([1, 1, 1]), p = unit([0, 1, P]), pf = dot(p, f), u = unit(p.map((x, i) => x - f[i] * pf)), r = [u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]];
+  const S = F.map(([v, black]) => [dot(v, r) / (black ? 2.327 : 2.267), dot(v, u) / (black ? 2.327 : 2.267), dot(v, f) / (black ? 2.327 : 2.267), black]), step = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  for (let y = 0, i = 0; y < h; y++) { const la = (0.5 - (y + 0.5) / h) * Math.PI, cl = Math.cos(la), sl = Math.sin(la); for (let x = 0; x < w; x++, i += 4) {
+    const lo = ((x + 0.5) / w - 0.5) * TAU, X = cl * Math.sin(lo), Z = cl * Math.cos(lo), th = Math.acos(Math.max(-1, Math.min(1, Z))), k = th - 0.34 * Math.sin(th), m = Math.sin(k) / (Math.sin(th) || 1), A = X * m, B = sl * m, C = Math.cos(k);
+    let one = -9, two = -9, black = false; for (const s of S) { const v = A * s[0] + B * s[1] + C * s[2]; if (v > one) { two = one; one = v; black = s[3]; } else if (v > two) two = v; }
+    const gap = one - two, line = step(gap / 0.006), v = black ? 30 : 60 + 185 * line; I.data[i] = v; I.data[i + 1] = v; I.data[i + 2] = black ? 30 : v * 0.975; I.data[i + 3] = 255; J.data[i] = J.data[i + 1] = J.data[i + 2] = 255 * step(gap / 0.022); J.data[i + 3] = 255; } }
+  g.putImageData(I, 0, 0); e.putImageData(J, 0, 0); return { map: tex(c), bumpMap: tex(d, false), bumpScale: 3, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.18 };
 }
 /* 3. Both: a basketball */
 function basket() {
@@ -57,7 +57,7 @@ export function start(top, nav) {
   const sun = new T.DirectionalLight('#fff6e8', 1.9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 9; sun.shadow.bias = -0.002; sun.shadow.normalBias = 2; scene.add(sun, sun.target);
   const wall = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: 0.15 })); wall.receiveShadow = true; scene.add(wall);
   const ball = new T.SphereGeometry(1, 72, 48); ball.rotateY(-Math.PI / 2); const A = 1.34, cap = new T.SphereGeometry(1.003, 40, 40, Math.PI - A / 2, A, Math.PI / 2 - A / 2, A); cap.rotateY(-Math.PI / 2);
-  const KIT = [[bowling, '#1F1F1F', false, 1], [china, '#183f93', false, 0.86], [basket, '#1F1712', false, 1], [pool, '#141414', true, 1]];
+  const KIT = [[bowling, '#1F1F1F', false, 1], [football, '#1F1F1F', false, 0.86], [basket, '#1F1712', false, 1], [pool, '#141414', true, 1]];
   const B = links.map((a, i) => { const [f, ink, white, k] = KIT[i], m = new T.Group(), o = f(), s = new T.Mesh(ball, new T.MeshPhysicalMaterial({ envMapIntensity: 0.75, ...o })), l = new T.Mesh(cap, new T.MeshPhysicalMaterial({ envMapIntensity: 0.6, roughness: o.roughness, clearcoat: o.clearcoat, clearcoatRoughness: o.clearcoatRoughness, map: label(a.querySelector('span').textContent, a.querySelector('b').textContent, ink, white, k), transparent: true })); s.castShadow = s.receiveShadow = true; m.add(s, l); scene.add(m); return { a, m, x: 0, y: 0, r: 1, vx: 0, vy: 0, w: new T.Vector3(), q: m.quaternion, held: null, mass: 1 }; });
   let W = 0, H = 0, left = 0, peak = 0, dome = 1, seen = true, raf = 0, last = 0, quiet = 0, born = false;
   const pink = top.nextElementSibling.querySelector('.sc') || top.nextElementSibling;
