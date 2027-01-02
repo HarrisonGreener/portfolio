@@ -1,10 +1,3 @@
-/* Visitor stats (GoatCounter, no cookies). Only counts on the live domain */
-(function () {
-  const on = location.hostname === 'harrisongreener.co.uk';
-  window.gc = (p, t) => { try { if (on && window.goatcounter && goatcounter.count) goatcounter.count({ path: p, title: t || p, event: true }); } catch (e) {} };
-  if (!on) return; const s = document.createElement('script'); s.async = true; s.src = 'https://gc.zgo.at/count.js'; s.setAttribute('data-goatcounter', 'https://harrygreener.goatcounter.com/count'); document.head.appendChild(s);
-})();
-
 (() => {
   const $ = (id) => document.getElementById(id), less = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -13,7 +6,7 @@
   let vh = 0, vw = 0, calm = false, raf = 0;
 
   function size() {
-    vw = document.documentElement.clientWidth; calm = less || innerHeight < 540; document.documentElement.classList.toggle('calm', calm);
+    vw = document.documentElement.clientWidth; calm = less || innerHeight < 540 || document.documentElement.classList.contains('lite'); document.documentElement.classList.toggle('calm', calm);
     vh = calm ? innerHeight : bands[0].pin.offsetHeight;
     bands.forEach((b) => { b.top = b.el.getBoundingClientRect().top + scrollY; });
     bands.forEach((b, i) => { const n = bands[i + 1], open = i ? b.top + vh : b.top; b.open = open; b.end = n ? n.top : b.top + b.el.offsetHeight - vh; });
@@ -134,24 +127,6 @@
   const price = () => show(1200 + (addB.checked ? 300 : 0) + (addG.checked ? 400 : 0));
   roller.style.overflow = 'hidden'; show(0 + 1000); addB.addEventListener('change', price); addG.addEventListener('change', price);
   new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { price(); o.disconnect(); } }, { threshold: 0.5 }).observe(roller);
-
-  /* The chat */
-  const form = $('form'), chat = $('chat'), note = $('note'), asks = [...chat.querySelectorAll('.ask')], said = {};
-  const bubble = (t, who, before) => { const p = document.createElement('p'); p.className = 'b ' + who; p.textContent = t; chat.insertBefore(p, before); };
-  const val = (n) => form.elements[n].value.trim();
-  function step(i, mine, next) { note.textContent = ''; asks[i].hidden = true; bubble(mine, 'y', asks[0]); setTimeout(() => { bubble(next, 'h', asks[0]); asks[i + 1].hidden = false; asks[i + 1].querySelector('input,button').focus({ preventScroll: true }); }, less ? 0 : 500); }
-  const first = () => { if (!val('about')) { note.textContent = 'Just a few words is fine.'; form.elements.about.focus(); return; } step(0, val('about'), 'Nice. What do you need?'); };
-  chat.querySelector('[data-next]').addEventListener('click', first);
-  form.elements.about.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); first(); } });
-  asks[1].querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { said.need = b.textContent; step(1, b.textContent, 'Got it. Where should I reply?'); }));
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault(); if (asks[2].hidden) return;
-    const miss = ['name', 'email'].find((n) => !val(n)); if (miss) { note.textContent = miss === 'name' ? 'What’s your name?' : 'I need an email to reply to.'; form.elements[miss].focus(); return; }
-    if (!form.elements.email.validity.valid) { note.textContent = 'Please check your email address.'; form.elements.email.focus(); return; }
-    const who = val('name'); gc('contact/home-form', 'Sent the home page chat');
-    const ok = await sendHarry(form, { name: who, email: val('email'), subject: 'Website enquiry from ' + who, message: `Hi Harry,\n\nMy business: ${val('about')}\nWhat I need: ${said.need}\n\n${who}\n${val('email')}` }, (t) => { note.textContent = t; });
-    if (ok) { asks[2].hidden = true; bubble('Thanks! I’ll write back soon.', 'h', asks[0]); }
-  });
 
   size();
 })();

@@ -239,3 +239,12 @@ dialog iframe{flex:1;width:100%;border:0;background:#EEE8E2}
 .calm .pin{position:relative;height:auto;min-height:min(100svh,760px);clip-path:none!important;padding-bottom:80px}
 .calm .strip{width:auto;overflow-x:auto}.calm .peek{display:none}.calm .deal{margin-top:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.on .pc::after{display:none}}
+
+/* The light version (weak phones, data saver): flat pictures, sections simply stacked */
+.flat{position:absolute;z-index:3;left:50%;bottom:calc(var(--desk) + 2.2svh);width:min(68vw,calc((100svh - var(--desk) - 110px)*1.525));aspect-ratio:1110/728;transform:translateX(-50%)}.flat img{position:absolute;max-width:none}.flat.wait{visibility:hidden}
+.flat-say{position:absolute;z-index:2;left:0;right:0;bottom:calc(var(--desk) + 5svh);text-align:center;font-weight:800;font-stretch:112%;font-size:min(15vw,20svh);line-height:.9;letter-spacing:-.05em;color:#1B3F8F}.flat-say span{display:block;animation:thump .5s cubic-bezier(.5,0,1,.7) backwards}.flat-say span:first-child{animation-delay:.3s}@keyframes thump{from{transform:translateY(-100svh) rotate(-4deg)}}
+.flat-say.hit{transition:opacity .12s .36s;opacity:0}
+.lite.calm .band+.band .pin{--d:min(13vw,13svh);margin-top:calc(var(--d)*-1);border-radius:50% 50% 0 0/var(--d) var(--d) 0 0;padding-top:calc(var(--d) + 50px);padding-bottom:calc(var(--d) + 60px)}
+@media (max-width:820px){.flat{width:min(84vw,calc((100svh - var(--desk) - 104px)*.7247));aspect-ratio:832/1148}}
+.lite.calm .hi .pin{height:100svh;min-height:0;padding:0}.lite.calm .mf{background:var(--ink)}.lite.calm .mf .pin{margin-top:0}.calm .pc::after{display:none}
+

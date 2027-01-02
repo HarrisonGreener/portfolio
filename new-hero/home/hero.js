@@ -107,13 +107,14 @@ else{if(I>4){float o=I==5?f.z:-f.z;if(o<.5)a=o<-.5?vec3(.90,.91,.92):vec3(.84,.8
   [...slab, ...tower].forEach((l) => { Object.defineProperty(l, 'dyNow', { get() { return l.dy ? -rot(l.q, [0, l.dy, 0])[1] : 0; } }); });
 
   /* ---- the show ---- */
-  let raf = 0, last = 0, scene = null, ready = false, world = null, C = null, messy = false, slow = 0, frames = 0;
+  let raf = 0, last = 0, scene = null, ready = false, world = null, C = null, messy = false, slow = 0, crawl = 0, frames = 0;
   let inside = false, more = false;   // one clock only: asking for a frame from inside a frame must never start a second one
   const go = () => { if (inside) { more = true; return; } if (!raf && ready) { last = performance.now(); raf = requestAnimationFrame(tick); } };
   const seen = () => scrollY < hero.offsetTop + hero.offsetHeight - innerHeight;
   function tick(now) {
     raf = 0; const real = (now - last) / 1000, dt = Math.min(0.034, real || 0.016); last = now;
     if (!seen()) return; inside = true; more = false;
+    if (frames > 20 && cap <= 1 && real > 0.05 && real < 0.2 && ++crawl === 70) try { localStorage.setItem('slow', Date.now()); } catch (e) {}   // under 20 frames a second even at the lowest sharpness: the light version next time
     if (++frames > 20 && real > 0.026 && real < 0.2) { if (++slow > 25 && cap > 1) { cap = Math.max(1, cap - 0.5); slow = 0; fit(); } } else slow = Math.max(0, slow - 1);
     let busy = shove(dt);
     if (scene) { busy = scene(dt) || busy; if (ring.r > touch()) [...slab, ...tower].forEach((l) => { if (l.show) clearOf(l.p, l.q, l.half); }); if (!scene) busy = true; }
@@ -137,6 +138,10 @@ else{if(I>4){float o=I==5?f.z:-f.z;if(o<.5)a=o<-.5?vec3(.90,.91,.92):vec3(.84,.8
     for (const l of tower) if (l.kind === 3) { if (l.zap > 0) { l.zap -= dt; any = true; const n = Math.sin(l.zap * 61 + l.i * 2.1) * Math.sin(l.zap * 23 + l.i); l.lit = l.zap <= 0 ? 1 : n > 0.12 ? 0.95 : n > -0.25 ? 0.35 : 0.06; } }
     return any;
   }
+  // and now and then one letter of the sign flickers by itself, as old neon does
+  (function buzz() {
+    setTimeout(() => { const on = tower.filter((l) => l.kind === 3 && l.down && l.show && !(l.zap > 0)); if (on.length && !document.hidden && seen() && !carried) { on[Math.floor(Math.random() * on.length)].zap = 0.22 + Math.random() * 0.4; go(); } buzz(); }, 1800 + Math.random() * 3600);
+  })();
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const thud = (n) => { shake = Math.max(shake, n); go(); };
 

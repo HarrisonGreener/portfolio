@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<script>(function(d){try{var s=sessionStorage.getItem('seen-intro')}catch(e){}if(matchMedia('(prefers-reduced-motion: reduce)').matches||!window.WebGL2RenderingContext)return;d.classList.add('three');if(true&&!location.hash)d.classList.add('intro')})(document.documentElement)</script>
+<script>(function(d){try{var n=navigator,c=n.connection||{},q=/[?&]lite(=0)?/.exec(location.search),m=n.deviceMemory,k=matchMedia('(pointer:coarse)').matches;if(q?!q[1]:(c.saveData||/2g|3g/.test(c.effectiveType||'')||(m&&m<=3)||(k&&!m&&/Android/.test(n.userAgent)&&n.hardwareConcurrency<=4)||Date.now()-(localStorage.getItem('slow')||0)<2e9))d.classList.add('lite')}catch(e){}try{var s=sessionStorage.getItem('seen-intro')}catch(e){}if(matchMedia('(prefers-reduced-motion: reduce)').matches||!window.WebGL2RenderingContext)return;d.classList.add('three');if(true&&!location.hash)d.classList.add('intro')})(document.documentElement)</script>
 <link rel="stylesheet" href="/new-hero/home/home.css">
 </head>
 <body>
@@ -103,7 +103,7 @@
     <label><input type="checkbox" id="addGuide"><i></i>And full brand guidelines</label>
   </div>
   <ul class="incl"><li>Up to 12 pages, designed for you</li><li>Made for phones first</li><li>Set up so Google can find it</li><li>Two rounds of changes</li></ul>
-  <div class="acts"><a class="btn" href="#start">Tell me about your business</a><a class="link" href="/work-with-me/">All prices</a></div>
+  <div class="acts"><a class="btn" href="#start">Tell me about your business</a><a class="link" href="/new-hero/services/">See all prices</a></div>
 </section>
 
 <!-- A real review goes here once there is one. Never add a made-up one. -->
@@ -118,18 +118,18 @@
 <section class="talk" id="start" data-tone="light">
   <div class="two">
     <div><h2>Let’s make one people remember.</h2>
-      <div class="hey"><img src="/assets/me/me-photo.webp?v=5" alt="Harry Greener" width="1200" height="1200" loading="lazy">
+      <div class="hey"><img src="/new-hero/home/me.webp" alt="Harry Greener" width="440" height="440" loading="lazy">
       <p>I’m Harry. I design your website and build it myself, so you only ever deal with me.</p></div></div>
     <form id="form" novalidate>
       <input class="hp" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="chat" id="chat" aria-live="polite"><p class="b h">Hi! What’s your business called, and what do you do?</p>
-        <div class="ask" data-step="0"><label>Your business<input name="about" autocomplete="organization"></label><button class="btn" type="button" data-next>Next</button></div>
-        <div class="ask" data-step="1" hidden><button class="btn opt" type="button">A new website</button><button class="btn opt" type="button">A better website</button><button class="btn opt" type="button">A website and a logo</button><button class="btn opt" type="button">Not sure yet</button></div>
-        <div class="ask" data-step="2" hidden><label>Your name<input name="name" autocomplete="name"></label><label>Your email<input name="email" type="email" autocomplete="email"></label><button class="btn" type="submit">Send</button></div>
+      <div class="chat" id="chat" aria-live="polite"><p class="b h" id="hi">Hi! What’s your business called, and what do you do?</p>
+        <div class="ask"><label><span id="aboutL">Your business</span><input name="about" autocomplete="organization"></label><button class="btn" type="button" data-next>Next</button></div>
+        <div class="ask" data-q="need" hidden><button class="btn opt" type="button">A new website</button><button class="btn opt" type="button">A better website</button><button class="btn opt" type="button">A website and a logo</button><button class="btn opt" type="button">Something else</button><button class="btn opt" type="button">Not sure yet</button></div>
+        <div class="ask" data-q="when" hidden><button class="btn opt" type="button">As soon as possible</button><button class="btn opt" type="button">Within a month</button><button class="btn opt" type="button">In the next few months</button><button class="btn opt" type="button">No rush</button></div>
+        <div class="ask" hidden><label>Your name<input name="name" autocomplete="name"></label><label>Your email<input name="email" type="email" autocomplete="email"></label><button class="btn" type="submit">Send</button></div>
       </div>
       <p id="note" role="status"></p>
-    </form>
-  </div>
+    </form>  </div>
   <div class="mf-pit" id="mfPit" role="group" aria-label="Ways to get in touch">
         <a class="mf-orb" href="mailto:harrygreener@hotmail.co.uk" aria-label="Email me" title="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 6.5 9 7 9-7"/></svg></a>
         <a class="mf-orb g" href="/" aria-label="My portfolio" title="My portfolio"><img src="/brand/greener-g-black.svg" alt="" width="52" height="52"></a>
@@ -144,13 +144,15 @@
 </section>
 </main>
 
-<footer data-tone="light"><a href="/">Portfolio</a><a href="/work-with-me/">Services and prices</a><a href="/free-website-review/">Free website review</a><a href="/freelance-web-designer-manchester/">Manchester</a><a href="/freelance-web-designer-brighton/">Brighton</a><span>© 2027 Harrison Greener</span></footer>
+<footer data-tone="light"><a href="/">Portfolio</a><a href="/new-hero/services/">Services and prices</a><a href="/free-website-review/">Free website review</a><a href="/freelance-web-designer-manchester/">Manchester</a><a href="/freelance-web-designer-brighton/">Brighton</a><span>© 2027 Harrison Greener</span></footer>
 
 <dialog id="live" aria-label="The MyFace website"><div class="dbar"><span>MyFace, the real website</span><button class="btn" type="button" id="shut">Close</button></div></dialog>
 
 <script src="/assets/contact.js?v=2" defer></script>
-<script src="/new-hero/home/hero.js" defer></script>
+<script>(function(s){s.src=document.documentElement.classList.contains('lite')?'/new-hero/home/lite.js':'/new-hero/home/hero.js';document.head.append(s)})(document.createElement('script'))</script>
+<script src="/new-hero/home/stats.js" defer></script>
 <script src="/new-hero/home/home.js" defer></script>
+<script src="/new-hero/home/chat.js" defer></script>
 <script src="/new-hero/home/play.js" defer></script>
 </body>
 </html>
