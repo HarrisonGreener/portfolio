@@ -115,7 +115,7 @@ else{if(I>4){float o=I==5?f.z:-f.z;if(o<.5)a=o<-.5?vec3(.90,.91,.92):vec3(.84,.8
     raf = 0; const real = (now - last) / 1000, dt = Math.min(0.034, real || 0.016); last = now;
     if (!seen()) return; inside = true; more = false;
     if (++frames > 20 && real > 0.026 && real < 0.2) { if (++slow > 25 && cap > 1) { cap = Math.max(1, cap - 0.5); slow = 0; fit(); } } else slow = Math.max(0, slow - 1);
-    let busy = false; if (sweep || ring.r > touch()) { sweep = ring.r > touch(); for (const c of bits) if (c.home) { c.p = [...c.home]; c.q = [...c.to.q]; if (sweep) aside(c); } }
+    let busy = shove(dt);
     if (scene) { busy = scene(dt) || busy; if (ring.r > touch()) [...slab, ...tower].forEach((l) => { if (l.show) clearOf(l.p, l.q, l.half); }); if (!scene) busy = true; }
     else if (world) { if (!carried && ring.r > touch()) lifted(true); busy = step(dt) || busy; }
     else if (done) tower.forEach((l) => { l.p = [...l.home]; clearOf(l.p, l.q, l.half); });
@@ -317,13 +317,39 @@ else{if(I>4){float o=I==5?f.z:-f.z;if(o<.5)a=o<-.5?vec3(.90,.91,.92):vec3(.84,.8
     }
     return mx || my ? [mx, my] : null;
   }
-  /* broken china stays on the floor: the circle parts it down the middle and it slides out to both sides, spread out rather than piled against the edge */
-  function aside(c) {
-    const f = ch / 2 / ty, Z = dist + DEEP / 2 - c.p[2], k = Z / f, pad = (c.to.r[0] + 0.12) / k, dy = (c.p[1] - eye) / Z * f + ring.y - ch / 2 + shift * ch / 2, mid = 0.2 + (ring.x - cw / 2) * k;
-    const grow = Math.min(1, Math.max(0, (ring.r - touch()) / 70)), rad = ring.r + 5 + pad * grow, gap = Math.sqrt(Math.max(0, rad * rad - dy * dy)) * k; if (!gap) return;
-    const x = c.p[0] - mid, to = (x < 0 ? -1 : 1) * Math.sqrt(gap * gap + x * x); c.p[0] = mid + to; c.q = qmul(turn([0, 1, 0], (to - x) * 0.22 * c.way), c.q);   // turning a little as it goes
+  /* broken china is light: the circle shoves it, so pieces kick up, tumble, skid and get bulldozed out to both sides. They go back to where they fell when the circle does */
+  let awake = false, rang = 0;
+  function shove(dt) {
+    const on = ring.r > touch(); if (!on && !awake) return false;
+    const f = ch / 2 / ty, oy = ring.y - ch / 2 + shift * ch / 2, ox = ring.x - cw / 2; let any = false, now = performance.now();
+    for (const c of bits) {
+      if (!c.home) continue;
+      if (!on) {   // home again, in one little hop
+        if (!c.v && c.back === undefined) continue; if (c.back === undefined) { c.back = 0; c.was = [c.p, c.q]; c.v = null; }
+        c.back = Math.min(1, c.back + dt / (0.45 + (c.room || 0) * 0.3)); const u = c.back, e = u * u * (3 - 2 * u), [p, q] = c.was, d = q.reduce((a, v, n) => a + v * c.to.q[n], 0) < 0 ? -1 : 1, m = q.map((v, n) => v * (1 - e) + c.to.q[n] * d * e), l = Math.hypot(...m) || 1;
+        c.q = m.map((v) => v / l); c.p = p.map((v, n) => v + (c.home[n] - v) * e); c.p[1] = Math.max(c.p[1] + 4 * 0.35 * u * (1 - u), reach(c.q, c.half)[1] * 0.96); if (u === 1) { c.p = [...c.home]; c.q = [...c.to.q]; c.back = undefined; } any = true; continue;
+      }
+      c.back = undefined; if (c.room === undefined) { c.room = Math.random() * Math.random(); c.tip = norm([Math.random() - 0.5, (Math.random() - 0.5) * 0.7, Math.random() - 0.5]); }
+      const Z = dist + DEEP / 2 - c.p[2], k = Z / f, X = (c.p[0] - 0.2) / k - ox, Y = (c.p[1] - eye) / k + oy, d = Math.hypot(X, Y) || 1, rad = ring.r + 5 + (c.to.r[0] * 0.8 + c.room * (tall ? 0.7 : 1.3)) / k * Math.min(1, (ring.r - touch()) / 90), side = X < 0 ? -1 : 1;
+      if (!c.v && d > rad) continue; if (!c.v) { c.v = [0, 0, 0]; c.w = [0, 0, 0]; }
+      const v = c.v, w = c.w; let hit = false;
+      if (d < rad) {   // pushed: mostly sideways, partly up
+        let ux = side * 0.8 + X / d * 0.5, uy = Math.max(0.12, Y / d * 0.55); const l = Math.hypot(ux, uy); ux /= l; uy /= l; const b = X * ux + Y * uy, t = (-b + Math.sqrt(Math.max(0, b * b - d * d + rad * rad))) * k, go2 = Math.min(13, t / dt * 0.55), out = v[0] * ux + v[1] * uy;
+        const m = Math.min(t, 16 * dt + t * 0.35); c.p[0] += ux * m; c.p[1] += uy * m; hit = true;
+        if (out < go2) { const g = go2 - out; v[0] += ux * g; v[1] += uy * g + g * (0.12 + c.room * 0.55); v[2] += (c.tip[2]) * g * 0.35; const s = g * (0.5 + c.room * 0.9); w[0] += c.tip[0] * s; w[1] += c.tip[1] * s; w[2] += c.tip[2] * s - side * g * 0.45; const n = Math.hypot(...w); if (n > 13) for (let a = 0; a < 3; a++) w[a] *= 13 / n; }
+      }
+      v[1] -= 24 * dt; for (let a = 0; a < 3; a++) c.p[a] += v[a] * dt; const sp = Math.hypot(...w); if (sp > 0.01) c.q = qmul(turn(w.map((a) => a / sp), sp * dt), c.q);
+      const low = reach(c.q, c.half)[1] * 0.96;
+      if (c.p[1] <= low) {
+        if (v[1] < -3.2 && now - rang > 120 && Math.abs(X) < cw / 2) { rang = now; sound('china', Math.min(0.2, 0.05 - v[1] * 0.012), 1.7 + c.room * 0.9, c.p[0]); }
+        c.p[1] = low; v[1] = v[1] < -1.2 ? -v[1] * 0.34 : 0; const g = Math.exp(-dt * 5); v[0] *= g; v[2] *= g; for (let a = 0; a < 3; a++) w[a] *= Math.exp(-dt * 7);
+        if (sp < 4) { const e = 1 - Math.exp(-dt * 9), dd = c.q.reduce((a, q, n) => a + q * c.to.q[n], 0) < 0 ? -1 : 1, m = c.q.map((q, n) => q * (1 - e) + c.to.q[n] * dd * e), l = Math.hypot(...m) || 1; c.q = m.map((q) => q / l); }   // and flops flat
+      }
+      if (hit || c.p[1] > low + 0.02 || Math.hypot(...v) > 0.08 || sp > 0.15) any = true;
+    }
+    awake = on || any; return any;
   }
-  let sweep = false, ring = { r: 0, x: 0, y: 1e9 }, carried = false;
+  let ring = { r: 0, x: 0, y: 1e9 }, carried = false;
   function lifted(on) { carried = on; if (on) sound('clatter', 0.8, 1, 0); if (on) tower.forEach((l) => { l.down = false; }); sides.forEach((b) => { b.position.x = b.out * (on ? 60 : 1); b.aabbNeedsUpdate = true; }); if (on) { bodies.forEach((b) => b.wakeUp()); calmFor = 0; } }
   function lift() {
     bodies.forEach((b, i) => {
@@ -337,7 +363,7 @@ else{if(I>4){float o=I==5?f.z:-f.z;if(o<.5)a=o<-.5?vec3(.90,.91,.92):vec3(.84,.8
     const was = ring.r; ring = e.detail; if (!ch) return;
     if (carried && ring.r < was && ring.r <= touch() && !scene) { lifted(false); rebuild(); }
     else if (carried && !scene) { calmFor = 0; bodies.forEach((b) => b.wakeUp()); }
-    if (carried || scene || ring.r > touch() || (!world && done)) go();
+    if (carried || scene || awake || ring.r > touch() || (!world && done)) go();
   });
   const rouse = () => { tower.forEach((l) => { l.down = false; }); bodies.forEach((b) => b.wakeUp()); calmFor = 0; go(); if (!messy) { messy = true; again.hidden = false; window.gc && gc('home/tower', 'Knocked the tower'); } };
   function ray(e) { const b = cv.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width * 2 - 1) * tx, y = (1 - (e.clientY - b.top) / b.height * 2 - shift) * ty; return norm([0, 1, 2].map((i) => cam.x[i] * x + cam.y[i] * y - cam.z[i])); }
