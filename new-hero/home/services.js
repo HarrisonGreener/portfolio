@@ -31,7 +31,8 @@
   let away = new Set(); const tab = () => { $('tab').hidden = !list.length || away.size > 0; };
   const io = new IntersectionObserver((es) => { es.forEach((e) => away[e.isIntersecting ? 'add' : 'delete'](e.target)); tab(); }); io.observe($('list')); io.observe($('how')); io.observe($('start'));
   const tones = [...document.querySelectorAll('[data-tone]')]; let q = 0;
-  const tone = () => { q = 0; let t = 'dark'; for (const e of tones) { const r = e.getBoundingClientRect(); if (r.top <= 40 && r.bottom > 40) t = e.dataset.tone; } bar.classList.toggle('light', t === 'light'); bar.classList.toggle('past', scrollY > 90); };
+  const tone = () => { q = 0; let t = 'dark'; for (const e of tones) { const r = e.getBoundingClientRect(); if (r.top <= 40 && r.bottom > 40) t = e.dataset.tone; } bar.classList.toggle('light', t === 'light'); bar.style.setProperty('--up', Math.max(0, Math.min(scrollY, 160))); bar.classList.toggle('past', scrollY >= 160);   // the logo belongs to the opening: it slides off with it, so it never sits on top of anything
+  };
   addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(tone); }, { passive: true });
   if (!less) document.querySelectorAll('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => { const to = document.querySelector(a.getAttribute('href')); if (!to) return; e.preventDefault(); to.scrollIntoView({ behavior: 'smooth' }); history.replaceState(null, '', a.getAttribute('href')); }));
 
@@ -70,11 +71,11 @@
   new IntersectionObserver(([e]) => { near = e.isIntersecting; if (ready && frame) frame.contentWindow.machine.run(near); }).observe(mach);
   new IntersectionObserver(([e]) => $('list').classList.toggle('away', e.isIntersecting), { rootMargin: '-38% 0px -50% 0px' }).observe($('custom'));   // the list steps aside for the machine
   // the price circles turn into real balls once the page has settled
-  if (!lite && !less) { const roll = () => Promise.all([import('/new-hero/home/balls.js?v=mye9ub8a'), document.fonts.load('800 60px Archivo')]).then(([m]) => { window.balls = m.start(document.querySelector('.top'), $('services')); }).catch(() => {}); const soon = () => setTimeout(roll, 900); document.readyState === 'complete' ? soon() : addEventListener('load', soon); }
+  if (!lite && !less) { const roll = () => Promise.all([import('/new-hero/home/balls.js?v=myea2jjg'), document.fonts.load('800 60px Archivo')]).then(([m]) => { window.balls = m.start(document.querySelector('.top'), $('services')); }).catch(() => {}); const soon = () => setTimeout(roll, 900); document.readyState === 'complete' ? soon() : addEventListener('load', soon); }
 
   // DJ Selector sits up in 3D once he is close to the screen; weak phones, and anyone who has turned movement off, keep the picture
   const djs = [...document.querySelectorAll('.dj')];
-  if (!lite && !less) { const soon = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; soon.disconnect(); import('/new-hero/home/selector.js?v=mye9ub8a').then((m) => { window.dj = m.start(djs); }).catch(() => {}); }, { rootMargin: '700px 0px' }); djs.forEach((d) => soon.observe(d)); }
+  if (!lite && !less) { const soon = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; soon.disconnect(); import('/new-hero/home/selector.js?v=myea2jjg').then((m) => { window.dj = m.start(djs); }).catch(() => {}); }, { rootMargin: '700px 0px' }); djs.forEach((d) => soon.observe(d)); }
 
   /* the Stack brand guidelines, opened from the book: the pages only load once it's opened. Page 1 is a copy without the student details, page 24 only points at the pitch site */
   const pages = $('pages'), close = () => pages.close();

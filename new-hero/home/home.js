@@ -45,7 +45,7 @@
     let tone = 'dark'; const probe = 40;
     if (calm) { for (const e of document.querySelectorAll('[data-tone]')) { const r = e.getBoundingClientRect(); if (r.top <= probe && r.bottom > probe) tone = e.dataset.tone; } }
     else { bands.forEach((b, i) => { if (!i) return; const k = (y - b.top) / (vh * 0.9); if (k > 0.8) tone = b.el.dataset.tone; }); for (const e of tones) { const r = e.getBoundingClientRect(); if (r.top <= probe && r.bottom > probe) tone = e.dataset.tone; } }
-    bar.classList.toggle('light', tone === 'light');
+    bar.classList.toggle('light', tone === 'light'); bar.style.setProperty('--up', Math.max(0, Math.min(scrollY, 160))); bar.classList.toggle('past', scrollY >= 160);   // the logo belongs to the opening: it slides off with it, so it never sits on top of anything
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
   addEventListener('scroll', kick, { passive: true });

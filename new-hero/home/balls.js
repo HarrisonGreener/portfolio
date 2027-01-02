@@ -15,16 +15,16 @@ function bowling() {
   g.globalAlpha = 1; for (const [lo, la] of [[-15, 57], [15, 57], [0, 41]]) { const [x, y] = px(c, lo, la), q = 1 / Math.cos(la * Math.PI / 180), r = 14; g.save(); g.translate(x, y); g.scale(q, 1); const d = g.createRadialGradient(0, 3, 2, 0, 0, r); d.addColorStop(0, '#3a0420'); d.addColorStop(0.82, '#6b0d3f'); d.addColorStop(1, '#ffb3d9'); g.fillStyle = d; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore(); }
   return { map: tex(c), roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.04 };
 }
-/* 2. Logo and look: a football. Worked out panel by panel (12 black, 20 white), with the white one at the front stretched so the price has room */
+/* 2. Logo and look: a football, worked out panel by panel (12 black, 20 white), all true size. The badge with the price sits over the front one */
 function football() {
   const w = 1280, h = 640, [c, g] = canvas(w, h), [d, e] = canvas(w, h), I = g.createImageData(w, h), J = e.createImageData(w, h), P = (1 + Math.sqrt(5)) / 2, F = [];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); }, add = (v, black) => { for (let k = 0; k < 3; k++) F.push([unit([v[k % 3], v[(k + 1) % 3], v[(k + 2) % 3]]), black]); };
   for (const s of [1, -1]) for (const q of [1, -1]) { add([0, s, q * P], true); add([0, s / P, q * P], false); for (const r of [1, -1]) F.push([unit([s, q, r]), false]); }
-  const f = unit([1, 1, 1]), p = unit([0, 1, P]), pf = dot(p, f), u = unit(p.map((x, i) => x - f[i] * pf)), r = [u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]];
+  const f = unit([0, 1, P]), p = unit([0, -1, P]), pf = dot(p, f), u = unit(p.map((x, i) => x - f[i] * pf)), r = [u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]];
   const S = F.map(([v, black]) => [dot(v, r) / (black ? 2.327 : 2.267), dot(v, u) / (black ? 2.327 : 2.267), dot(v, f) / (black ? 2.327 : 2.267), black]), step = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
   for (let y = 0, i = 0; y < h; y++) { const la = (0.5 - (y + 0.5) / h) * Math.PI, cl = Math.cos(la), sl = Math.sin(la); for (let x = 0; x < w; x++, i += 4) {
-    const lo = ((x + 0.5) / w - 0.5) * TAU, X = cl * Math.sin(lo), Z = cl * Math.cos(lo), th = Math.acos(Math.max(-1, Math.min(1, Z))), k = th - 0.34 * Math.sin(th), m = Math.sin(k) / (Math.sin(th) || 1), A = X * m, B = sl * m, C = Math.cos(k);
-    let one = -9, two = -9, black = false; for (const s of S) { const v = A * s[0] + B * s[1] + C * s[2]; if (v > one) { two = one; one = v; black = s[3]; } else if (v > two) two = v; }
+    const lo = ((x + 0.5) / w - 0.5) * TAU, X = cl * Math.sin(lo), Z = cl * Math.cos(lo);
+    let one = -9, two = -9, black = false; for (const s of S) { const v = X * s[0] + sl * s[1] + Z * s[2]; if (v > one) { two = one; one = v; black = s[3]; } else if (v > two) two = v; }
     const gap = one - two, line = step(gap / 0.006), v = black ? 30 : 60 + 185 * line; I.data[i] = v; I.data[i + 1] = v; I.data[i + 2] = black ? 30 : v * 0.975; I.data[i + 3] = 255; J.data[i] = J.data[i + 1] = J.data[i + 2] = 255 * step(gap / 0.022); J.data[i + 3] = 255; } }
   g.putImageData(I, 0, 0); e.putImageData(J, 0, 0); return { map: tex(c), bumpMap: tex(d, false), bumpScale: 3, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.18 };
 }
@@ -32,10 +32,13 @@ function football() {
 function basket() {
   const [c, g] = canvas(1536, 768), [d, b] = canvas(1536, 768); g.fillStyle = '#ee8544'; g.fillRect(0, 0, 1536, 768); b.fillStyle = '#777'; b.fillRect(0, 0, 1536, 768);
   for (let la = -87; la < 88; la += 1.5) { const n = Math.round(226 * Math.cos(la * Math.PI / 180)) + 4; for (let i = 0; i < n; i++) { const [x, y] = px(c, (i + (Math.round(la / 1.5) & 1) / 2) * 360 / n - 180, la), q = 1 / Math.max(0.1, Math.cos(la * Math.PI / 180)); b.fillStyle = '#eee'; b.beginPath(); b.ellipse(x, y, 2.1 * q, 2.1, 0, 0, TAU); b.fill(); g.fillStyle = '#f59a5c66'; g.fillRect(x - q, y - 1, 2 * q, 2); } }
-  // the seams keep clear of the price at the front
-  const seam = (f) => { for (const [k, col, w] of [[b, '#111', 11], [g, '#1f1712', 9]]) { k.strokeStyle = col; k.lineWidth = w; k.lineCap = 'round'; k.beginPath(); let on = false; for (let i = 0; i <= 200; i++) { const p = f(i / 200); if (!p) { on = false; continue; } const [x, y] = px(c, p[0], p[1]); on ? k.lineTo(x, y) : k.moveTo(x, y); on = true; } k.stroke(); } };
-  seam((u) => { const l = u * 360 - 180; return Math.abs(l) < 57 ? null : [l, 0]; }); seam((u) => { const a = u * 180 - 90; return Math.abs(a) < 40 ? null : [0, a]; }); seam((u) => [180, u * 180 - 90]); seam((u) => [-180, u * 180 - 90]);
-  for (const s of [1, -1]) seam((u) => { const a = u * TAU, x = Math.cos(a) * 46, y = Math.sin(a) * 52; return [s * 90 + x / Math.max(0.5, Math.cos(y * Math.PI / 180)) * 0.72, y]; });
+  // a real ball's lines: two circles round the middle and a loop at each end, every one unbroken. The ball is turned so the price sits in the gap between two of them
+  const t = 21 * Math.PI / 180, r = 47 * Math.PI / 180, I = g.getImageData(0, 0, 1536, 768), J = b.getImageData(0, 0, 1536, 768);
+  for (let y = 0, i = 0; y < 768; y++) { const la = (0.5 - (y + 0.5) / 768) * Math.PI, cl = Math.cos(la), sl = Math.sin(la); for (let x = 0; x < 1536; x++, i += 4) {
+    const z = cl * Math.cos(((x + 0.5) / 1536 - 0.5) * TAU), u = Math.acos(Math.max(-1, Math.min(1, sl * Math.cos(t) + z * Math.sin(t)))), v = Math.asin(Math.max(-1, Math.min(1, z * Math.cos(t) - sl * Math.sin(t))));
+    const far = Math.min(Math.abs(u - Math.PI / 2), Math.abs(u - r), Math.abs(u - Math.PI + r), Math.abs(v)) * 180 / Math.PI, k = Math.min(1, Math.max(0, (1.45 - far) / 0.4)); if (!k) continue;
+    [31, 23, 18].forEach((q, n) => { I.data[i + n] += (q - I.data[i + n]) * k; J.data[i + n] += (17 - J.data[i + n]) * k; }); } }
+  g.putImageData(I, 0, 0); b.putImageData(J, 0, 0);
   return { map: tex(c), bumpMap: tex(d, false), bumpScale: 1.6, roughness: 0.62, clearcoat: 0.12, clearcoatRoughness: 0.5 };
 }
 /* 4. Smaller jobs: a pool ball */
@@ -43,8 +46,8 @@ function pool() { return { color: '#141414', roughness: 0.08, clearcoat: 1, clea
 
 /* the words, printed on the front */
 function label(name, price, ink, white, k = 1) {
-  const [c, g] = canvas(1024, 1024); if (white) { g.fillStyle = '#f6f4ec'; g.beginPath(); g.arc(512, 512, 430, 0, TAU); g.fill(); }
-  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const wide = white ? 690 : 930;
+  const [c, g] = canvas(1024, 1024); if (white) { g.fillStyle = '#f6f4ec'; g.beginPath(); g.arc(512, 512, white, 0, TAU); g.fill(); if (white > 440) { g.strokeStyle = ink; g.lineWidth = 12; g.stroke(); } }
+  g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const wide = white ? white * 1.6 : 930;
   const put = (t, y, size, weight, st, sp) => { g.fontStretch = st; g.letterSpacing = sp * size + 'px'; g.font = `${weight} ${size}px Archivo, Arial`; const w = g.measureText(t).width; if (w > wide) { size *= wide / w; g.letterSpacing = sp * size + 'px'; g.font = `${weight} ${size}px Archivo, Arial`; } g.fillText(t, 512, y); };
   put(name, 372, 128 * k, 800, 'normal', -0.03); put('from', 468, 78, 650, 'normal', -0.01); put(price, 700, 290, 800, 'semi-expanded', -0.055); return tex(c);
 }
@@ -57,7 +60,7 @@ export function start(top, nav) {
   const sun = new T.DirectionalLight('#fff6e8', 1.9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 9; sun.shadow.bias = -0.002; sun.shadow.normalBias = 2; scene.add(sun, sun.target);
   const wall = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShadowMaterial({ opacity: 0.15 })); wall.receiveShadow = true; scene.add(wall);
   const ball = new T.SphereGeometry(1, 72, 48); ball.rotateY(-Math.PI / 2); const A = 1.34, cap = new T.SphereGeometry(1.003, 40, 40, Math.PI - A / 2, A, Math.PI / 2 - A / 2, A); cap.rotateY(-Math.PI / 2);
-  const KIT = [[bowling, '#1F1F1F', false, 1], [football, '#1F1F1F', false, 0.86], [basket, '#1F1712', false, 1], [pool, '#141414', true, 1]];
+  const KIT = [[bowling, '#1F1F1F', false, 1], [football, '#1F1F1F', 490, 1], [basket, '#1F1712', false, 0.9], [pool, '#141414', 430, 1]];
   const B = links.map((a, i) => { const [f, ink, white, k] = KIT[i], m = new T.Group(), o = f(), s = new T.Mesh(ball, new T.MeshPhysicalMaterial({ envMapIntensity: 0.75, ...o })), l = new T.Mesh(cap, new T.MeshPhysicalMaterial({ envMapIntensity: 0.6, roughness: o.roughness, clearcoat: o.clearcoat, clearcoatRoughness: o.clearcoatRoughness, map: label(a.querySelector('span').textContent, a.querySelector('b').textContent, ink, white, k), transparent: true })); s.castShadow = s.receiveShadow = true; m.add(s, l); scene.add(m); return { a, m, x: 0, y: 0, r: 1, vx: 0, vy: 0, w: new T.Vector3(), q: m.quaternion, held: null, mass: 1 }; });
   let W = 0, H = 0, CH = 0, left = 0, peak = 0, dome = 1, seen = true, raf = 0, last = 0, quiet = 0, born = false;
   const pink = top.nextElementSibling.querySelector('.sc') || top.nextElementSibling;
